@@ -63,7 +63,7 @@ export function ShopView({ shop, draft, saving, message, actions, kit = KIT }: {
           <button type="button" key={item.id} className="btn btn-quiet koin-shoprow" onClick={() => actions.onOpen({ id: item.id, name: item.name, picture: item.picture, price: String(item.price) })}>
             <span className="koin-picture-box" data-picture={shopPictureKey(item.picture)} aria-hidden="true"><KitPicture place="shop" name={shopPictureKey(item.picture)} on="card" size={PICTURE_PX} kit={kit} /></span><b>{item.name}</b><span className="koin-shoprow-price">{item.price} Koin</span><span className="koin-shoprow-go">Change</span>
           </button>
-        )) : <p className="koin-empty">The shop is empty. Add the first thing the kids can ask for.</p>}
+        )) : <p className="koin-empty">The shop is empty. Add the first reward.</p>}
         <button type="button" className="btn koin-send" onClick={() => actions.onOpen({ id: null, name: '', picture: '', price: '' })}>Add a thing</button>
       </section>
       {message ? <p className="koin-message" role="status">{message}</p> : null}
@@ -104,7 +104,7 @@ export function ShopSection({ go }: WallSettingsSectionProps) {
   };
   return (
     <section className="koin-page" aria-label="The shop">
-      <KoinHead title="The shop" sub={family ? `${family.shop.length} ${family.shop.length === 1 ? 'thing' : 'things'} to ask for` : 'the price list the kids see'} go={go} />
+      <KoinHead title="The shop" sub={family ? `${family.shop.length} ${family.shop.length === 1 ? 'thing' : 'things'} to ask for` : 'the price list on the wall'} go={go} />
       {family ? <ShopView shop={family.shop} draft={draft} saving={saving} message={message} actions={actions} /> : <KoinWaiting problem={problem} message={message} opening="Opening the shop…" />}
     </section>
   );

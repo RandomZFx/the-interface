@@ -10,7 +10,7 @@ import { isProvidedHabit } from '../../daily-habits.ts';
 import { now, sha256 } from '../../lib/ids.ts';
 import { dayOf, shiftDay } from '../calendar/time.ts';
 import { validTaskDay } from './rules.ts';
-import { assigned, currentPart, definitionOn, occurrenceDefinition, occurrenceVersion, dueFor, editedTask, eventsFor, family, folded, listFor, objectBody, person, saveTask, streakFor, taskById, taskParts, tasksIn, todayKey, type Part } from './model.ts';
+import { assigned, currentPart, definitionOn, occurrenceDefinition, occurrenceVersion, dueFor, editedTask, eventsFor, family, folded, household, listFor, objectBody, person, saveTask, streakFor, taskById, taskParts, tasksIn, todayKey, type Part } from './model.ts';
 import { seedTasks } from './seed.ts';
 import { openWall, setPin, wallActor } from './pin.ts';
 import { readAloud } from './prefs.ts';
@@ -65,7 +65,7 @@ function shopCount(db: DB, user: string): { shop_can_get?: number } {
 function todayPayload(db: DB, user: string, at = Date.now()) { const day = dayOf(at); return { day, current_part: currentPart(at), user_id: user, read_aloud: readAloud(db, user), items: listFor(db, user, day, at) }; }
 function keeperPayload(ctx: Ctx) {
   const keeper = parent(ctx);
-  const people = namePeople(ctx.db, family(ctx.db), keeper), user = person(ctx.db, ctx.url.searchParams.get('user') || people.find(p => p.role === 'member')?.id);
+  const people = namePeople(ctx.db, family(ctx.db), keeper), user = person(ctx.db, ctx.url.searchParams.get('user') || (people.find(p => p.role === 'member')?.id ?? keeper));
   const today = todayKey();
   return { people: people.map(({ id, name, glyph }) => ({ id, name, glyph })), user_id: user, today: todayPayload(ctx.db, user), week: Array.from({ length: 7 }, (_, i) => { const day = shiftDay(today, i); return { day, items: listFor(ctx.db, user, day) }; }), tasks: tasksIn(ctx.db).map(publicTask), read_aloud: readAloud(ctx.db, user), pin_set: !!ctx.db.query('SELECT 1 FROM tasks_pins WHERE user_id=?').get(user) };
 }
@@ -75,7 +75,8 @@ function familyPayload(ctx: Ctx) {
   const all = namePeople(ctx.db, family(ctx.db), keeper).map(({ id, name, glyph, role }) => ({
     id, name, glyph, role, items: listFor(ctx.db, id, day, at),
   }));
-  const listed = [...all.filter(p => p.role === 'member'), ...all.filter(p => p.role !== 'member' && p.items.length > 0)];
+  const holders = new Set(household(ctx.db).map(p => p.id));
+  const listed = [...all.filter(p => holders.has(p.id)), ...all.filter(p => !holders.has(p.id) && p.items.length > 0)];
   return { day, current_part: currentPart(at), lists: listed.map(({ id, name, glyph, items }) => {
     type Item = typeof items[number];
     const isZone = (item: Item) => / zone$/i.test(item.name);
@@ -335,7 +336,7 @@ const routes: BurrowModule['routes'] = [
     } },
 ];
 // Each list carries her Burrow Koin for the home board (koin-wall.ts): her balance and her newest row only when it is an earn.
-function board(db: DB, at = Date.now()) { const day = dayOf(at); return { day, current_part: currentPart(at), lists: namePeople(db, family(db), null).filter(p => p.role === 'member').map(({ id, name, glyph }) => ({ id, name, glyph, items: listFor(db, id, day, at, true), koin: koinBoardOf(db, id) })) }; }
+function board(db: DB, at = Date.now()) { const day = dayOf(at); return { day, current_part: currentPart(at), lists: namePeople(db, household(db), null).map(({ id, name, glyph }) => ({ id, name, glyph, items: listFor(db, id, day, at, true), koin: koinBoardOf(db, id) })) }; }
 async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
   if (ctx.method === 'GET' && ctx.subPath === '/today')
     return json(board(ctx.db));

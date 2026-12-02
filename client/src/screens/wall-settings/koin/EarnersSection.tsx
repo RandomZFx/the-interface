@@ -22,7 +22,7 @@ export function EarnersView({ family, saving, message, onEarns }: { family: Koin
           <span>{girl.name} earns Koin<small className="koin-switch-has">{koinWords(girl.balance)}</small></span><b className="koin-switch-word">{girl.earns ? 'On' : 'Off'}</b>
         </button>
       ))}
-      <p className="koin-note">Switched off, a kid keeps what they have and earns nothing new. Parents never earn.</p>
+      <p className="koin-note">Switched off, a person keeps what they have and earns nothing new.</p>
       {message ? <p className="koin-message" role="status">{message}</p> : null}
     </section>
   );
@@ -44,7 +44,7 @@ export function EarnersSection({ go }: WallSettingsSectionProps) {
   };
   return (
     <section className="koin-page" aria-label="Who earns Koin">
-      <KoinHead title="Who earns Koin" sub="the kids a parent switches on" go={go} />
+      <KoinHead title="Who earns Koin" sub="switch each person on or off" go={go} />
       {family ? <EarnersView family={family} saving={saving} message={message} onEarns={(girl, earns) => void onEarns(girl, earns)} /> : <KoinWaiting problem={problem} message={message} opening="Opening who earns…" />}
     </section>
   );

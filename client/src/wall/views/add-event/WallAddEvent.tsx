@@ -141,10 +141,11 @@ export function WallAddEvent({ onDone }: WallAddEventProps) {
         return;
       }
       setPhase(target ? { kind: 'choose' } : { kind: 'step', step: 'what' });
-    } catch {
+    } catch (error) {
       if (stale()) return;
       setPin('');
-      setPinWords('The wall could not reach the Burrow. Try again.');
+      // A refusal says why in words (no PIN is set yet); anything else is the house not answering.
+      setPinWords(error instanceof Error && (error as { status?: number }).status === 400 ? error.message : 'The wall could not reach the house. Try again.');
     }
   };
 

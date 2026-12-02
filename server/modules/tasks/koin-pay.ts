@@ -32,7 +32,8 @@ export function earnsKoin(db: DB, user: string): boolean {
   // guests: returns no other person's name: a yes or no, and only a household member (never a guest) can earn
   return !!db.query<{ ok: number }, [string]>(
     `SELECT 1 AS ok FROM tasks_koin_people k JOIN users u ON u.id = k.user_id
-      WHERE k.user_id = ? AND k.earns = 1 AND u.role = 'member' AND u.disabled_at IS NULL`,
+      WHERE k.user_id = ? AND k.earns = 1 AND u.disabled_at IS NULL
+        AND (u.role = 'member' OR (u.role = 'admin' AND NOT EXISTS (SELECT 1 FROM users m WHERE m.role = 'member' AND m.disabled_at IS NULL)))`,
   ).get(user);
 }
 

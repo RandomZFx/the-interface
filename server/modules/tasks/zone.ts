@@ -21,7 +21,7 @@ import { badRequest } from '../../lib/http.ts';
 import { rid } from '../../lib/ids.ts';
 import { sharedHomeAssistant, type HomeAssistantClient } from '../../ha.ts';
 import { dayOf } from '../calendar/time.ts';
-import { currentPart, family, listFor } from './model.ts';
+import { currentPart, household, listFor } from './model.ts';
 
 export const ZONE_CUES = ['start', 'finished', 'fifteen', 'five', 'one', 'sweep', 'buzzer', 'extend', 'stop', 'restart'] as const;
 export type ZoneCue = typeof ZONE_CUES[number];
@@ -737,7 +737,7 @@ export function zoneControl(db: DB, action: ZoneAction, caller: ZoneCaller): Zon
     if (action === 'start') {
       if (s) return refuse('already_running');
       const part = sessionPart(at), day = dayOf(at);
-      const girls = family(db).filter(p => p.role === 'member')
+      const girls = household(db)
         .filter(p => zoneItems(db, p.id, day, part, at).some(i => !i.done));
       if (!girls.length) return refuse('no_zones');
       const id = rid('zone'), script = zoneScript();

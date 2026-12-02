@@ -31,6 +31,7 @@ import { Icon } from '../icons.tsx';
 import { GuidedSettings } from '../GuidedSettings.tsx';
 import { KeeperMapArea } from './KeeperMap.tsx';
 import { TasksKeeperArea } from './TasksKeeper.tsx';
+import { WallPinCard } from './WallPinCard.tsx';
 import { MusicKeeperArea } from './Music.tsx';
 
 type AdminView = 'people' | 'memory' | 'map' | 'tasks' | 'stats' | 'history' | 'keys' | 'music';
@@ -346,7 +347,7 @@ export function Admin({ remembrall }: { remembrall?: Person['remembrall'] } = {}
 
   return (
     <main className="touch wide ad-page">
-      <Masthead title="The Keeper's Desk" sub="run the family without opening a shell" />
+      <Masthead title="Admin" sub="People, tasks and how the house runs" />
       <p style={{ margin: '0 0 var(--sp-3)' }}>
         <a className="cta quiet" href="/wall-settings">The kitchen wall</a>
       </p>
@@ -556,7 +557,7 @@ function PeopleRoster({
     const state = disabled ? 'disabled' : person.locked ? 'locked' : 'ready';
     const detail = person.role === 'guest'
       ? `${person.grants.length} ${person.grants.length === 1 ? 'room' : 'rooms'}`
-      : person.role === 'admin' ? 'keeper' : 'member';
+      : person.role === 'admin' ? 'admin' : 'basic';
     return (
       <button
         className="ad-person"
@@ -979,6 +980,9 @@ function PeopleArea() {
         </form>
       ) : null}
 
+      {editingPerson && editingPerson.role !== 'guest' && !editingPerson.disabled_at
+        ? <WallPinCard key={editingPerson.id} id={editingPerson.id} name={editingPerson.name} /> : null}
+
       {adding ? (
         <form
           className="card ad-card ad-form"
@@ -1105,17 +1109,17 @@ export function PersonFields({
           </Field>
           <Field label="Role">
             <select value={value.role} onChange={(event) => onChange('role', event.currentTarget.value as PersonForm['role'])}>
-              <option value="member">Member</option>
-              <option value="admin">Keeper</option>
+              <option value="member">Basic · own lists only</option>
+              <option value="admin">Admin · can change everything</option>
             </select>
           </Field>
-          <Field label="Prayed for as">
+          <Field label="Pronoun">
             <select value={value.pronoun} onChange={(event) => onChange('pronoun', event.currentTarget.value as PersonForm['pronoun'])}>
               <option value="her">her (she)</option>
               <option value="him">him (he)</option>
             </select>
           </Field>
-          <Field label="The kids call them">
+          <Field label="Nickname (only kids see it)">
             <input
               value={value.called}
               maxLength={24}

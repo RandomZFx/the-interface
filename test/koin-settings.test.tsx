@@ -89,7 +89,7 @@ describe('the pages', () => {
     const html = render(createElement(EarnersView, { family: FAMILY, saving: null, message: '', onEarns: noop }));
     expect(html.match(/class="koin-switch-word">(On|Off)</g)).toEqual(['class="koin-switch-word">On<', 'class="koin-switch-word">On<', 'class="koin-switch-word">Off<']);
     expect(html).toContain('owes 3');
-    expect(html).toContain('Parents never earn.');
+    expect(html).toContain('a person keeps what they have');
   });
 
   test('give or take: her balance before and after, a one-tap send that names what it does, and her newest Koin', () => {

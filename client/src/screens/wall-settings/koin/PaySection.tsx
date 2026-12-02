@@ -44,7 +44,7 @@ export function PayView({ family, picked, saving, message, actions }: { family: 
           ))}
           <p className="koin-note">A change pays from their next tick on. What they have already earned stays as it was.</p>
         </section>
-      ) : <p className="koin-empty">Pick a kid to see what their jobs pay.</p>}
+      ) : <p className="koin-empty">Pick someone to see what their jobs pay.</p>}
       {message ? <p className="koin-message" role="status">{message}</p> : null}
     </>
   );

@@ -71,7 +71,7 @@ export function navigation(
     ...(viewer?.admin
       ? [
           { label: 'The kitchen wall', glyph: '🖼', href: '/wall-settings', order: 79, adminOnly: true },
-          { label: 'Keeper', glyph: '🗝', href: '/admin', order: 95 },
+          { label: 'Admin', glyph: '🗝', href: '/admin', order: 95 },
         ]
       : []),
   ].sort((a, b) => a.order - b.order);

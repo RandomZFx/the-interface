@@ -69,6 +69,15 @@ export function family(db: DB) {
   }, [
   ]>("SELECT id,name,glyph,role,username FROM users WHERE role <> 'guest' AND disabled_at IS NULL ORDER BY sort,name").all();
 }
+/**
+ * Whose lists the house keeps (2026-12): the kids when there are any, and in a
+ * house of adults everyone, so a couple has lists, a place on the wall and
+ * points of their own.
+ */
+export function household(db: DB) {
+  const all = family(db), kids = all.filter(p => p.role === 'member');
+  return kids.length ? kids : all;
+}
 export function person(db: DB, id: unknown): string {
   if (typeof id !== 'string' || !family(db).some(p => p.id === id))
     throw badRequest('choose someone in the family');

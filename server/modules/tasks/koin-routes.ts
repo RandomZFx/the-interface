@@ -22,7 +22,7 @@ import { actorRef, getUser, keeperPerson } from '../../actor.ts';
 import { badRequest, forbidden, HttpError } from '../../lib/http.ts';
 import { isProvidedHabit } from '../../daily-habits.ts';
 import { ruleSignature } from '../../../shared/tasks-words.ts';
-import { family, objectBody, person, saveTask, taskById, taskParts, tasksIn, type Task } from './model.ts';
+import { household, objectBody, person, saveTask, taskById, taskParts, tasksIn, type Task } from './model.ts';
 import { addKoinRow, balanceOf, historyOf, koinVia, phoneParent } from './koin.ts';
 import { earnsKoin, payOf, validPay } from './koin-pay.ts';
 import { addItem, answerRequest, changeItem, itemFields, parentAsks, shopItems, takeOutItem, type ShopItem } from './koin-shop.ts';
@@ -39,10 +39,10 @@ function koinReader(ctx: Ctx): string {
   return id;
 }
 
-/** A household member, read live: only the kids have Koin (never a parent or a guest). */
+/** Someone who may have Koin, read live: the kids, or in a house of adults everyone (model.ts household); never a guest. */
 function girl(db: DB, id: unknown): string {
-  const user = person(db, id), live = getUser(db, user);
-  if (!live || live.disabled_at || live.role !== 'member') throw badRequest('only the kids earn Burrow Koin');
+  const user = person(db, id);
+  if (!household(db).some((p) => p.id === user)) throw badRequest('only the kids earn Burrow Koin');
   return user;
 }
 
@@ -52,7 +52,7 @@ function exactly(b: Record<string, unknown>, keys: readonly string[]): void {
 
 /** The parents' page: each girl in family order (never sorted by amount), and what each task pays. */
 export function koinFamily(db: DB) {
-  const girls = family(db).filter((p) => p.role === 'member');
+  const girls = household(db);
   return {
     people: girls.map(({ id, name, glyph }) => ({ id, name, glyph, earns: earnsKoin(db, id), balance: balanceOf(db, id), history: historyOf(db, id) })),
     tasks: tasksIn(db).filter((t) => !t.archived_at && !isProvidedHabit(t.id)).map((t) => ({

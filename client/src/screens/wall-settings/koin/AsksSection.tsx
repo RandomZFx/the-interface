@@ -1,5 +1,5 @@
 /**
- * The parents' wall settings, Burrow Koin: what the kids asked for, approved or refused (run ISA wall-kit, ISC-83, ISC-140):
+ * The parents' wall settings, Burrow Koin: what was asked for, approved or refused (run ISA wall-kit, ISC-83, ISC-140):
  * lane G's file, one section of /wall-settings (WallSettings.tsx). A parent
  * signed in on a phone sets it here; nothing in it is reachable from the wall.
  *
@@ -32,7 +32,7 @@ export function AsksView({ asks, saving, message, onAnswer }: { asks: KoinFamily
             <button type="button" className="btn btn-quiet koin-send" disabled={saving === ask.seq} onClick={() => onAnswer(ask.seq, false)}>Send back</button>
           </div>
         </section>
-      )) : <p className="koin-empty">Nothing is waiting. When a kid asks at the wall, it shows here.</p>}
+      )) : <p className="koin-empty">Nothing is waiting. When someone asks at the wall, it shows here.</p>}
       {asks.answered_today.length ? (
         <section className="card koin-card" aria-label="Answered today">
           <h2 className="label">Answered today</h2>
@@ -57,7 +57,7 @@ export function AsksSection({ go }: WallSettingsSectionProps) {
   const waiting = family?.asks.waiting.length ?? 0;
   return (
     <section className="koin-page" aria-label="Asks">
-      <KoinHead title="Asks" sub={family ? (waiting ? `${waiting} waiting for you` : 'nothing waiting') : 'what the kids asked for'} go={go} />
+      <KoinHead title="Asks" sub={family ? (waiting ? `${waiting} waiting for you` : 'nothing waiting') : 'what was asked for'} go={go} />
       {family ? <AsksView asks={family.asks} saving={saving} message={message} onAnswer={(seq, yes) => void onAnswer(seq, yes)} /> : <KoinWaiting problem={problem} message={message} opening="Opening the asks…" />}
     </section>
   );

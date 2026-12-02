@@ -52,7 +52,7 @@ export function GiveView({ family, draft, saving, message, actions }: { family: 
             </details>
           ) : null}
         </section>
-      ) : <p className="koin-empty">Pick a kid to give or take Koin.</p>}
+      ) : <p className="koin-empty">Pick someone to give or take Koin.</p>}
       {message ? <p className="koin-message" role="status">{message}</p> : null}
     </>
   );

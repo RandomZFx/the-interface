@@ -706,7 +706,7 @@ export function MobileNavigation({
             </button>
             <h2 id="family-more-title">All around The Burrow</h2>
             <nav className="family-more-nav" aria-label="Every place in The Burrow">
-              {[...sheet.groups, ...(sheet.keeper ? [{ id: 'keeper', title: 'Keeper', items: [sheet.keeper] }] : [])].map((group) => (
+              {[...sheet.groups, ...(sheet.keeper ? [{ id: 'keeper', title: 'Admin', items: [sheet.keeper] }] : [])].map((group) => (
                 <div className="family-more-group" key={group.id}>
                   {group.title ? <p className="family-more-group-title">{group.title}</p> : null}
                   <div className="family-more-list">

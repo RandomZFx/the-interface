@@ -48,6 +48,9 @@ export async function openWall(db: DB, user: string, pin: unknown) {
   if (wait) return wait;
   if (typeof pin !== 'string' || !/^\d{4}$/.test(pin))
     throw badRequest('a PIN is four digits');
+  // Nobody who could open this list has a PIN yet: say where to set one, rather than "wrong PIN".
+  if (!candidates.some(p => db.query('SELECT 1 FROM tasks_pins WHERE user_id=?').get(p.id)))
+    throw badRequest('No wall PIN is set yet. On your phone, open Admin, then People, tap your name and set one.');
   let by: string | null = null;
   for (const p of candidates) {
     const hash = db.query<{

@@ -137,13 +137,13 @@ test('ISC-28 desk: the Keeper desk edits a person\'s pronoun and called word; a 
   const form = formFrom(alex);
   expect([form.pronoun, form.called]).toEqual(['him', 'Daddy']);
   const html = renderToStaticMarkup(createElement(PersonFields, { value: form, onChange: () => {}, includeSecret: false, guest: false }));
-  expect(html).toContain('Prayed for as');
+  expect(html).toContain('Pronoun');
   expect(html).toContain('<option value="him" selected="">him (he)</option>');
-  expect(html).toContain('The kids call them');
+  expect(html).toContain('Nickname (only kids see it)');
   expect(html).toContain('value="Daddy"');
   const guestHtml = renderToStaticMarkup(createElement(PersonFields, { value: form, onChange: () => {}, includeSecret: false, guest: true }));
-  expect(guestHtml).not.toContain('Prayed for as');
-  expect(guestHtml).not.toContain('The kids call them');
+  expect(guestHtml).not.toContain('Pronoun');
+  expect(guestHtml).not.toContain('Nickname (only kids see it)');
   expect(personDraft({ ...form, called: '  ' })).toMatchObject({ pronoun: 'him', called: null });
   expect(personDraft({ ...form, called: ' Daddy ' })).toMatchObject({ called: 'Daddy' });
 });

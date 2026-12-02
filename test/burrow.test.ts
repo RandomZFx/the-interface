@@ -396,7 +396,7 @@ describe('module contract', () => {
     // Admin is viewer chrome, not a registered family module.
     expect(navigation(MODULES, { admin: false }).some((n) => n.href === '/admin')).toBe(false);
     expect(navigation(MODULES, { admin: true })).toContainEqual({
-      label: 'Keeper',
+      label: 'Admin',
       glyph: '🗝',
       href: '/admin',
       order: 95,

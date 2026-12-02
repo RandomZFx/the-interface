@@ -18,7 +18,7 @@ function FamilyCard({ girl, go, onEdit }: { girl: FamilyGirl; go: (href: string)
   const finished = girl.total > 0 && girl.done === girl.total;
   const href = `/tasks/keeper?user=${encodeURIComponent(girl.id)}`;
   return <article className="card tasks-family-card">
-    <a className="tasks-family-person" href={href} aria-label={`Open ${girl.name}’s parent page`} onClick={event => {
+    <a className="tasks-family-person" href={href} aria-label={`Open ${girl.name}’s tasks`} onClick={event => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault(); go(href);
   }}>

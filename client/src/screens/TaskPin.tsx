@@ -31,7 +31,7 @@ export function TaskPin({person,parentEntry,onOpened,onBack}:{person:TaskPerson;
     try{const response=await api.openTasksWall(person.id,value);
       if(!mounted.current){if(response.state==='open')void api.tasksWall('/close',response.wall_session,'DELETE').catch(()=>{});return;}
       if(response.state==='open'){
-        if(parentEntry&&!response.parent){await api.tasksWall('/close',response.wall_session,'DELETE');setMessage('Use a parent PIN to change the family lists.');}
+        if(parentEntry&&!response.parent){await api.tasksWall('/close',response.wall_session,'DELETE');setMessage('Use an admin’s PIN to change the lists.');}
         else onOpened({token:response.wall_session,parent:response.parent,user:response.user_id});
       }else {deadline.current=Date.now()+response.wait_seconds*1000;setWait(response.wait_seconds);setMessage(response.state==='wait'?'Take a breath, then try again.':'That PIN did not open the list. Try again.');}
     }catch(error){if(mounted.current)setMessage(error instanceof Error?error.message:'The list could not be opened.');}
@@ -42,7 +42,7 @@ export function TaskPin({person,parentEntry,onOpened,onBack}:{person:TaskPerson;
   return <TaskOverlay label={`${parentEntry?.name??person.name} PIN`} onClose={onBack}><section className="card tasks-pin tasks-pin-card" onKeyDown={e=>{if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;if(/^\d$/.test(e.key)){e.preventDefault();digit(e.key);}else if(e.key==='Backspace'){e.preventDefault();digit('back');}}}>
     <span className="tasks-pin-glyph" aria-hidden="true"><TaskPersonMark id={(parentEntry??person).id} name={(parentEntry??person).name} size={96}/></span>
     <NumberPad value={pin} onChange={value=>{pinRef.current=value;setPin(value);setMessage('');}} onComplete={value=>void submit(value)} disabled={busy||wait>0}
-      heading={parentEntry?`${parentEntry.name}, your parent PIN · open ${person.name}’s list`:`${person.name}, your PIN`} note={<span role="status">{status||'Four numbers open your list.'}</span>}/>
+      heading={parentEntry?`${parentEntry.name}, your PIN · open ${person.name}’s list`:`${person.name}, your PIN`} note={<span role="status">{status||'Four numbers open your list.'}</span>}/>
     <button className="btn btn-quiet" onClick={onBack}>Back to the board</button>
   </section></TaskOverlay>;
 }

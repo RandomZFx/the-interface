@@ -18,7 +18,7 @@ export function TasksTodayCard({initial,deskHead=false,phoneTitle,hideZones=null
 export function Tasks({me,go}:{me:Person;go:(href:string)=>void}) {
   return <div className="tasks-page">
     <DeskMasthead heading="Yours today" title="Tasks" sub="Yours today"/>
-    {me.role==='admin'?<nav className="tasks-bar"><button className="btn btn-quiet" onClick={()=>go('/tasks/family')}>Family lists</button></nav>:null}
+    {me.role==='admin'?<nav className="tasks-bar"><button className="btn" onClick={()=>go('/tasks/keeper')}>+ Add or change tasks</button><button className="btn btn-quiet" onClick={()=>go('/tasks/family')}>Everyone’s lists</button></nav>:null}
     <TasksTodayCard key={me.id} deskHead/>
   </div>;
 }
