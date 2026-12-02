@@ -19,7 +19,8 @@ import { demoPensieveStoredView, isPensieveDemo } from '../../demo/index.ts';
 export type PensieveYear = { year: number; ago: string; count: number; videos: number; items: PensieveItem[] };
 export type PensieveToday = { status: PensieveStatus; asOf: string | null; date: string; total: number; years: PensieveYear[] };
 export type PensievePerson = { id: string; name: string; immichName: string; userId: string | null; face: string };
-export type PensieveSlide = { year: number; ago: string; people: string[]; place: string | null; src: string };
+/** One wall photo. `taken` (its own date, YYYY-MM-DD) is set only on a shuffle photo, shown on a day with no memories (2026-12). */
+export type PensieveSlide = { year: number; ago: string; people: string[]; place: string | null; src: string; taken?: string };
 /** Every year the library holds, newest first; `first` and `last` are its oldest and newest (C42). */
 export type PensieveLibrary = { status: PensieveStatus; asOf: string | null; first: number | null; last: number | null; years: LibraryYear[] };
 /** One page of one year, newest first (C42). */
@@ -42,12 +43,14 @@ type StoredView = {
   years: { year: number; ago: string; count: number; videos: number; items: StoredItem[]; live?: StoredItem[] }[];
   total: number;
   library: LibraryYear[];
+  /** A day with no memories: photos from anywhere in the library (sync.ts SHUFFLE_SIZE). */
+  shuffle: StoredItem[];
 };
 
 /** The stored set, or null when there is none to show (unconfigured counts as none unless demo mode is active). */
 function storedView(db: DB): StoredView | null {
   if (!immichConfig()) {
-    return isPensieveDemo(db) ? demoPensieveStoredView() : null;
+    return isPensieveDemo(db) ? { ...demoPensieveStoredView(), shuffle: [] } : null;
   }
   const stored = storedToday(db);
   if (!stored) return null;
@@ -64,6 +67,7 @@ function storedView(db: DB): StoredView | null {
       ago: agoWords(thisYear - year.year),
     })),
     library: Array.isArray(stored.payload.library) ? stored.payload.library : [],
+    shuffle: Array.isArray(stored.payload.shuffle) ? stored.payload.shuffle : [],
   };
 }
 
@@ -217,6 +221,19 @@ function slidesFromStored(stored: StoredView, names: ReadonlyMap<string, string>
       const image = images[round];
       if (!image || slides.length >= MAX_SLIDES) continue;
       slides.push({ year: year.year, ago: year.ago, people: wallPeople(image, names), place: image.place, src: `${WALL_MOUNT}/asset/${image.id}/preview` });
+      ids.add(image.id);
+    }
+  }
+  // No memories today: the library's shuffle, each photo with its own date, named people first as above.
+  if (slides.length === 0 && stored.shuffle.length) {
+    const thisYear = Number(stored.day.slice(0, 4));
+    const pool = stored.shuffle.filter((item) => item.kind === 'image');
+    const withNames = pool.filter(named);
+    for (const image of (withNames.length ? [...withNames, ...pool.filter((item) => !named(item))] : pool).slice(0, MAX_SLIDES)) {
+      slides.push({
+        year: image.year, ago: agoWords(thisYear - image.year), people: wallPeople(image, names), place: image.place,
+        src: `${WALL_MOUNT}/asset/${image.id}/preview`, taken: image.takenAt.slice(0, 10),
+      });
       ids.add(image.id);
     }
   }

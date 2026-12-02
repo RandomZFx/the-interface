@@ -192,6 +192,12 @@ export function fakeImmich(options: Options) {
         const items = ids.map((id) => byId.get(id)!).filter(Boolean).map((a) => visibleRow(a, false, !!b.withExif));
         return Response.json({ assets: { items, nextPage: null } });
       }
+      if (req.method === 'POST' && path === '/api/search/random') {
+        // Immich answers a plain list here. The fake deals the library newest first, so a test can name what comes back.
+        const b = body as { size?: number; withPeople?: boolean; withExif?: boolean };
+        const items = [...options.assets].sort((x, y) => y.fileCreatedAt.localeCompare(x.fileCreatedAt)).slice(0, b.size ?? 250);
+        return Response.json(items.map((a) => visibleRow(a, !!b.withPeople, !!b.withExif)));
+      }
       if (req.method === 'GET' && path === '/api/people') {
         return Response.json({ people, total: people.length, hidden: 1, hasNextPage: false });
       }

@@ -191,18 +191,19 @@ describe('F1 · the Immich door (C9, C10, C11)', () => {
     for (const { f, src } of files) if (f !== 'immich.ts') expect(/process\.env\.BURROW_IMMICH/.test(src), f).toBe(false);
   });
 
-  test('C10: immich.ts names only GET, plus POST to the two search paths, and only the verified paths', () => {
+  test('C10: immich.ts names only GET, plus POST to the three search paths, and only the verified paths', () => {
     const immich = readFileSync(join(dir, 'immich.ts'), 'utf8');
     const methods = [...immich.matchAll(/method: '([A-Z]+)'/g)].map((m) => m[1]);
     expect(methods.length).toBeGreaterThan(5);
     expect([...new Set(methods)].sort()).toEqual(['GET', 'POST']);
-    expect(immich).toContain("type SearchPath = '/search/metadata' | '/search/smart';");
+    // 2026-12: /search/random joins them, read-only like the others, for a day with no memories.
+    expect(immich).toContain("type SearchPath = '/search/metadata' | '/search/smart' | '/search/random';");
     expect(immich).toMatch(/\| \{ method: 'POST'; path: SearchPath; body: unknown \}/);
-    for (const m of immich.matchAll(/method: 'POST', path: '([^']+)'/g)) expect(['/search/metadata', '/search/smart']).toContain(m[1]!);
+    for (const m of immich.matchAll(/method: 'POST', path: '([^']+)'/g)) expect(['/search/metadata', '/search/smart', '/search/random']).toContain(m[1]!);
     const paths = [...immich.matchAll(/path: [`']([^`']+)[`']/g), ...immich.matchAll(/readImage\(cfg, `([^`]+)`/g)].map((m) => m[1]!);
     expect(paths.length).toBeGreaterThanOrEqual(8);
     const allowed = [
-      /^\/timeline\/buckets\?size=MONTH$/, /^\/search\/metadata$/, /^\/search\/smart$/, /^\/people\?withHidden=false&size=\d+$/,
+      /^\/timeline\/buckets\?size=MONTH$/, /^\/search\/metadata$/, /^\/search\/smart$/, /^\/search\/random$/, /^\/people\?withHidden=false&size=\d+$/,
       /^\/people\/\$\{id\}\/thumbnail$/, /^\/assets\/\$\{id\}$/, /^\/assets\/\$\{id\}\/thumbnail\?size=\$\{size\}$/, /^\/assets\/\$\{id\}\/video\/playback$/,
     ];
     for (const path of paths) expect(allowed.some((re) => re.test(path)), path).toBe(true);
@@ -218,7 +219,7 @@ describe('F1 · the Immich door (C9, C10, C11)', () => {
     await h.call(`${P}/person/${PEOPLE.nora.id}/face`);
     expect(h.fake.seen.length).toBeGreaterThan(8);
     for (const s of h.fake.seen) {
-      expect(s.method === 'GET' || (s.method === 'POST' && ['/api/search/metadata', '/api/search/smart'].includes(s.path)), `${s.method} ${s.path}`).toBe(true);
+      expect(s.method === 'GET' || (s.method === 'POST' && ['/api/search/metadata', '/api/search/smart', '/api/search/random'].includes(s.path)), `${s.method} ${s.path}`).toBe(true);
       expect(s.key).toBe(KEY);
       expect(s.url.includes(KEY)).toBe(false);
     }
@@ -403,6 +404,30 @@ describe('F1 · on this day (C12, C13, C14, C15)', () => {
     }
     // The picture the wall already showed keeps showing; the stale set is not a blank one.
     expect((await h.call(`/api/panel/m/pensieve/asset/${h.lib.y24[1]!.id}/preview`, null)).status).toBe(200);
+  });
+
+  test('2026-12 fallback: a day with no memories shows photos from anywhere in the library, each with its own date', async () => {
+    const h = await synced();
+    // Find a date in the next year that no photo in the library shares (month and day), and sync on it.
+    const taken = new Set(h.lib.assets.map((a) => a.localDateTime.slice(5, 10)));
+    let day = shiftDay(h.today, 1);
+    while (taken.has(day.slice(5, 10))) day = shiftDay(day, 1);
+    const outcome = await syncPensieve(h.db, startOfDay(day, ZONE) + 1000);
+    expect(outcome).toMatchObject({ result: 'synced', day, total: 0 });
+    expect(h.fake.seen.some((s) => s.method === 'POST' && s.path === '/api/search/random')).toBe(true);
+    const block = (await h.json('/api/panel', null)).body.blocks.pensieve;
+    expect(block.status).toBe('ok');
+    expect(block.slides.length).toBeGreaterThan(0);
+    for (const slide of block.slides) {
+      expect(slide.taken).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      // The wall may open every shuffle photo it was handed, and only those.
+      expect((await h.call(slide.src, null)).status, slide.src).toBe(200);
+    }
+    // Back on a day with memories, the memories win and no slide is a shuffle.
+    await syncPensieve(h.db, startOfDay(h.today, ZONE) + 1000);
+    const again = (await h.json('/api/panel', null)).body.blocks.pensieve;
+    expect(again.slides.length).toBeGreaterThan(0);
+    expect(again.slides.every((slide: { taken?: string }) => slide.taken === undefined)).toBe(true);
   });
 
   test('C14: configured but never synced reads offline, not an error', async () => {

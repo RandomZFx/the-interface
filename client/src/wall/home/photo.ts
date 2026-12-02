@@ -20,7 +20,17 @@ export function photoCard(block: PensievePanelBlock | null | undefined, index: n
   if (slides.length === 0) return { kind: 'empty', line: statusLine(block.status, false) ?? 'No photos from this day yet.' };
   const at = ((index % slides.length) + slides.length) % slides.length;
   const slide = slides[at]!;
+  // A shuffle photo (a day with no memories) is named by its own date, not as one of today's.
+  if (slide.taken) return { kind: 'photo', src: slide.src, caption: takenWords(slide.taken), ago: 'from your library' };
   return { kind: 'photo', src: slide.src, caption: `On this day, ${slide.year}`, ago: slide.ago };
+}
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** "May 14, 2025" from "2025-05-14", with no time zone in the way (the date is the photo's own). */
+export function takenWords(day: string): string {
+  const [y, m, d] = day.split('-').map(Number);
+  return y && m && d && MONTHS[m - 1] ? `${MONTHS[m - 1]} ${d}, ${y}` : day;
 }
 
 /** A photo that would not open is tried again this long after it failed. */

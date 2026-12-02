@@ -14,7 +14,7 @@
 
 import type { DB } from '../../db.ts';
 import { dayOf, shiftDay, startOfDay, tz } from '../calendar/time.ts';
-import { ImmichError, immichConfig, listPeople, searchMetadataAll, timelineBuckets, type ImmichConfig, type TimelineBucket } from './immich.ts';
+import { ImmichError, immichConfig, listPeople, searchMetadataAll, searchRandom, timelineBuckets, type ImmichConfig, type TimelineBucket } from './immich.ts';
 import { assetPeople, rankImages, rankYear, storedItems, type PensieveStatus, type StoredItem, type StoredPerson } from './items.ts';
 import { sweepOrphans } from './cache.ts';
 import { isPensieveDemo } from '../../demo/index.ts';
@@ -45,7 +45,14 @@ export type LibraryYear = { year: number; count: number };
  * first. `library` rides with the day because the same bucket read finds
  * both; a set stored before it existed reads as an empty library.
  */
-export type TodayPayload = { total: number; years: StoredYear[]; library?: LibraryYear[] };
+export type TodayPayload = { total: number; years: StoredYear[]; library?: LibraryYear[]; shuffle?: StoredItem[] };
+
+/**
+ * A day with no memories (2026-12): photos from anywhere in the library,
+ * chosen by Immich, so the wall is never empty while the family has photos.
+ * Asked only when no earlier year has today's date; a new set every sync.
+ */
+export const SHUFFLE_SIZE = 12;
 
 type SyncRow = {
   kind: 'today' | 'people';
@@ -205,7 +212,16 @@ export async function pullToday(cfg: ImmichConfig, day: string, zone = tz(), sig
     return { year, count: items.length, videos, items: rankYear(items), ...(live.length ? { live } : {}) };
   });
   const kept = found.filter((year): year is StoredYear => year !== null);
-  return { total: kept.reduce((sum, year) => sum + year.count, 0), years: kept, library: libraryYears(buckets, thisYear) };
+  const library = libraryYears(buckets, thisYear);
+  const payload: TodayPayload = { total: kept.reduce((sum, year) => sum + year.count, 0), years: kept, library };
+  if (kept.length === 0 && library.length > 0) {
+    // Nothing on this date in any earlier year: a shuffle of the library instead. A failed ask keeps the day as it is.
+    try {
+      const shuffle = rankImages(storedItems(await searchRandom(cfg, SHUFFLE_SIZE * 3, signal)).filter((item) => item.kind === 'image')).slice(0, SHUFFLE_SIZE);
+      if (shuffle.length) payload.shuffle = shuffle;
+    } catch { /* the day without a shuffle */ }
+  }
+  return payload;
 }
 
 /** Named, unhidden people, in Immich's own order. */

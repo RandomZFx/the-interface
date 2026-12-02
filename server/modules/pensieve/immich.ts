@@ -40,7 +40,7 @@ export const PENSIEVE_QUIET_SECONDS = Math.ceil(Math.max(SEARCH_DEADLINE_MS, 2 *
 /** No thumbnail, preview or face is anywhere near this; anything bigger is refused. */
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 
-type SearchPath = '/search/metadata' | '/search/smart';
+type SearchPath = '/search/metadata' | '/search/smart' | '/search/random';
 
 type ImmichRequest =
   | { method: 'GET'; path: string; range?: string | null }
@@ -196,6 +196,17 @@ export async function searchMetadataAll(cfg: ImmichConfig, body: Record<string, 
     page = answer.nextPage;
   }
   return items;
+}
+
+/**
+ * `POST /search/random`: a handful of the library, chosen by Immich (2026-12).
+ * Read-only like every other search here; asked only on a day with no memories,
+ * so the wall still has the family's photos to show.
+ */
+export async function searchRandom(cfg: ImmichConfig, size: number, signal?: AbortSignal): Promise<unknown[]> {
+  const value = await readJson(cfg, { method: 'POST', path: '/search/random', body: { size, withExif: true, withPeople: true } }, signal);
+  if (!Array.isArray(value)) throw new ImmichError(200, 'Immich sent a random answer that is not a list');
+  return value;
 }
 
 /** `POST /search/smart`: what is in the picture, in words. */

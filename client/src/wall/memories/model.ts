@@ -9,6 +9,7 @@
  * A photo is known by its id, never by its place in a list, so a list that
  * grows or is replaced under the viewer keeps the photo that is showing.
  */
+import { takenWords } from '../home/photo.ts';
 import type { PensieveSlide, PensieveWallDay, PensieveWallYearDay } from '../../api.ts';
 import { pensieveSrc } from '../../pensieve.ts';
 
@@ -56,7 +57,8 @@ function byYear(photos: readonly MemoryPhoto[], counts: ReadonlyMap<number, numb
 export function slidePhoto(slide: PensieveSlide): MemoryPhoto | null {
   const id = photoId(slide.src);
   if (!id) return null;
-  return { id, year: slide.year, ago: slide.ago, people: slide.people, place: slide.place, src: slide.src, thumb: slide.src };
+  // A shuffle photo says its own date where a memory says how long ago (2026-12).
+  return { id, year: slide.year, ago: slide.taken ? takenWords(slide.taken) : slide.ago, people: slide.people, place: slide.place, src: slide.src, thumb: slide.src };
 }
 
 /** The set the viewer opens on at once, with no wait: the slides the wall already holds. */
