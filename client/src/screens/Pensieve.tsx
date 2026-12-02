@@ -572,7 +572,7 @@ export function PensieveChapters({
     return (
       <section aria-label="On this day">
         <SectionHead title="On this day" />
-        <SheetLine>{failed ? 'The Pensieve could not be reached just now.' : 'Looking in the Pensieve…'}</SheetLine>
+        <SheetLine>{failed ? 'The photo server could not be reached just now.' : 'Looking for photos…'}</SheetLine>
       </section>
     );
   }
@@ -751,7 +751,7 @@ export function PensieveResults({
   const count = current && !searching ? `${items.length} for “${query}”` : undefined;
   let line: string | null = null;
   if (!current || searching) line = 'Looking…';
-  else if (current.failed) line = 'The Pensieve could not search just now. Try again in a moment.';
+  else if (current.failed) line = 'Photo search did not answer just now. Try again in a moment.';
   else if (current.status === 'not_connected' || (current.status === 'offline' && items.length === 0)) line = statusLine(current.status, false);
   else if (items.length === 0) line = `Nothing found for “${query}”. Try another word, a place or a name.`;
   return (
@@ -798,7 +798,7 @@ export function PensievePersonPhotos({
   const face = pensieveSrc(view.person.face);
   let line: string | null = null;
   if (view.items === null) line = 'Looking…';
-  else if (view.failed) line = 'The Pensieve could not find those photos just now.';
+  else if (view.failed) line = 'Those photos could not be found just now.';
   else if (items.length === 0) line = `No photos of ${view.person.name} yet.`;
   return (
     <section aria-label={view.person.name}>

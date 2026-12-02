@@ -15,9 +15,10 @@ services:
       - type: bind
         source: /DATA/AppData/the-interface-data
         target: /app/var
+    # Plain string form only: ZimaOS's app manager parses compose with an older loader that crashes on the
+    # long `path:`/`required:` form. install.sh creates the file so it always exists.
     env_file:
-      - path: /DATA/AppData/the-interface-data/.env
-        required: false
+      - /DATA/AppData/the-interface-data/.env
     environment:
       BURROW_TZ: America/Chicago
       BURROW_WALL_NETS: 127.0.0.1,::1,private
