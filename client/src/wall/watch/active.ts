@@ -13,3 +13,8 @@ export function setWatchActive(on: boolean): void {
 export function watchStayFor(): number {
   return active ? 60_000 : 0;
 }
+
+/** Whether a video is up now: the music holds while it is (music/ListenPlayer.tsx). */
+export function isWatchActive(): boolean {
+  return active;
+}

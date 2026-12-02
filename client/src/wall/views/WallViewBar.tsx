@@ -15,6 +15,7 @@ export const WALL_VIEW_TITLE: Record<WallDoor, { title: string; sub: string }> =
   note: { title: 'Notes', sub: 'Draw · Leave a note' },
   watch: { title: 'Watch', sub: 'YouTube' },
   settings: { title: 'Settings', sub: 'Sound · Bluetooth · Display' },
+  music: { title: 'Music', sub: 'Albums · Artists · Songs' },
 };
 
 export function WallDoorIcon({ door }: { door: WallDoor | 'home' }) {
@@ -23,6 +24,7 @@ export function WallDoorIcon({ door }: { door: WallDoor | 'home' }) {
       {door === 'day' ? <><rect x="7" y="10" width="34" height="31" rx="4" /><path d="M7 19h34M16 6v8M32 6v8M15 27h6M27 27h6M15 34h6" /></>
         : door === 'family' ? <><path d="M24 40S7 30 7 18a9 9 0 0 1 17-4 9 9 0 0 1 17 4c0 12-17 22-17 22z" /><path d="M17 22l5 5 9-10" /></>
         : door === 'house' ? <><path d="M6 23L24 8l18 15M11 20v20h26V20M20 40V29h8v11" /><path d="M33 12V8" /></>
+        : door === 'music' ? <><path d="M18 36V12l22-4v24" /><circle cx="13" cy="36" r="5" /><circle cx="35" cy="32" r="5" /></>
         : door === 'settings' ? <><circle cx="24" cy="24" r="6" /><path d="M24 6v6M24 36v6M6 24h6M36 24h6M11.3 11.3l4.2 4.2M32.5 32.5l4.2 4.2M11.3 36.7l4.2-4.2M32.5 15.5l4.2-4.2" /></>
         : <><path d="M30 10L16 24l14 14" /><path d="M17 24h24" /></>}
     </svg>

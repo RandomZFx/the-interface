@@ -10,6 +10,7 @@ import { pensieve } from './pensieve/index.ts';
 import { tasks } from './tasks/index.ts';
 import { map } from './map/index.ts';
 import { watch } from './watch/index.ts';
+import { listen } from './listen/index.ts';
 
 /**
  * THE REGISTRY.
@@ -19,7 +20,7 @@ import { watch } from './watch/index.ts';
  * navigation, the home screen, the wall panel and the export — with no other
  * edit anywhere in the codebase. (ISC-42)
  */
-export const MODULES: BurrowModule[] = [scriptorium, owlery, grocery, calendar, music, pensieve, tasks, map, watch];
+export const MODULES: BurrowModule[] = [scriptorium, owlery, grocery, calendar, music, pensieve, tasks, map, watch, listen];
 
 /**
  * Registered but kept off the portal menu (2026-12 redesign): their data and

@@ -1084,6 +1084,22 @@ export type WatchState = {
 export type WatchAction = 'play' | 'pause' | 'resume' | 'next' | 'stop' | 'ended' | 'failed';
 export type WatchWidget = { status: WatchStatus; current: WatchItem | null; queued: number };
 
+/** Music from Jellyfin (server/modules/listen). */
+export type MusicEntry = {
+  id: string; kind: 'album' | 'artist' | 'song'; name: string; by: string;
+  album?: string; albumId?: string; year?: number | null; seconds?: number | null; art: string | null;
+};
+export type MusicKind = 'album' | 'artist' | 'song';
+export type ListenBrowse = { connected: boolean; kind: MusicKind; items: MusicEntry[]; total: number; problem?: string };
+export type ListenStatus = 'idle' | 'playing' | 'paused';
+export type ListenState = {
+  connected: boolean;
+  player: { status: ListenStatus; seq: number; position: number | null; current: MusicEntry | null };
+  queue: MusicEntry[];
+};
+export type ListenAction = 'pause' | 'resume' | 'next' | 'previous' | 'stop' | 'ended' | 'jump';
+export type ListenPlay = { album?: string; artist?: string; songs?: MusicEntry[]; start?: number };
+
 // ── The Calendar (module `calendar`) — THE SHARED CONTRACT. The server module and both client
 // lanes build against exactly these shapes; change them here first, never in a lane. ──
 export type CalendarFeedId = 'family' | 'work';
@@ -3414,6 +3430,22 @@ export const api = {
     call<WatchState>('/api/m/watch/control', { method: 'POST', body: JSON.stringify(id ? { action, id } : { action }) }),
   watchRemove: (id: string) =>
     call<WatchState>('/api/m/watch/remove', { method: 'POST', body: JSON.stringify({ id }) }),
+  listenState: () => call<ListenState>('/api/m/listen/state'),
+  listenBrowse: (kind: MusicKind, q = '', start = 0) =>
+    call<ListenBrowse>(`/api/m/listen/browse?${new URLSearchParams({ kind, q, start: String(start) })}`),
+  listenTracks: (parent: { album?: string; artist?: string }) =>
+    call<{ songs: MusicEntry[] }>(`/api/m/listen/tracks?${new URLSearchParams(parent as Record<string, string>)}`),
+  listenPlay: (what: ListenPlay) => call<ListenState>('/api/m/listen/play', { method: 'POST', body: JSON.stringify(what) }),
+  listenControl: (action: ListenAction, position?: number) =>
+    call<ListenState>('/api/m/listen/control', { method: 'POST', body: JSON.stringify(position === undefined ? { action } : { action, position }) }),
+  panelListenState: () => call<ListenState>('/api/panel/m/listen/state'),
+  panelListenBrowse: (kind: MusicKind, q = '', start = 0) =>
+    call<ListenBrowse>(`/api/panel/m/listen/browse?${new URLSearchParams({ kind, q, start: String(start) })}`),
+  panelListenTracks: (parent: { album?: string; artist?: string }) =>
+    call<{ songs: MusicEntry[] }>(`/api/panel/m/listen/tracks?${new URLSearchParams(parent as Record<string, string>)}`),
+  panelListenPlay: (what: ListenPlay) => call<ListenState>('/api/panel/m/listen/play', { method: 'POST', body: JSON.stringify(what) }),
+  panelListenControl: (action: ListenAction, position?: number) =>
+    call<ListenState>('/api/panel/m/listen/control', { method: 'POST', body: JSON.stringify(position === undefined ? { action } : { action, position }) }),
   panelWatchState: () => call<WatchState>('/api/panel/m/watch/state'),
   panelWatchControl: (action: WatchAction, id?: string, code?: number) =>
     call<WatchState>('/api/panel/m/watch/control', { method: 'POST', body: JSON.stringify({ action, ...(id ? { id } : {}), ...(code !== undefined ? { code } : {}) }) }),
@@ -3742,6 +3774,7 @@ export const api = {
         tasks?: TasksBoard;
         grocery?: GroceryPanelBlock;
         watch?: WatchState;
+        listen?: ListenState;
         map?: MapPanelBlock;
         /** null whenever no plan is on the table, or the plan has finished. */
         devotions?: DevotionsPanelBlock | null;

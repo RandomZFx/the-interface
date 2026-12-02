@@ -87,6 +87,13 @@ test('ISC-377: registry GET route walk hides an active guest from family people 
         for (const route of musicWrites) expect(await call(guest.id, route.path, {}, route.method, 403)).toEqual({ error: 'forbidden', message: 'this needs the music:write scope' });
         for (const route of moduleRoutes().filter(route => route.group === 'music' && route.method === 'GET')) await call(guest.id, route.path, undefined, 'GET', 403);
       },
+      listen: async () => {
+        // Music is family-only: a guest holds no listen scope, so every write and read is refused.
+        const writes = moduleRoutes().filter(route => route.group === 'listen' && !route.admin && route.method !== 'GET');
+        expect(writes.length).toBe(2);
+        for (const route of writes) expect(await call(guest.id, route.path, {}, route.method, 403)).toEqual({ error: 'forbidden', message: 'this needs the listen:write scope' });
+        for (const route of moduleRoutes().filter(route => route.group === 'listen' && route.method === 'GET')) await call(guest.id, route.path.replace(':id', '0'.repeat(32)), undefined, 'GET', 403);
+      },
       watch: async () => {
         // Watch is family-only: a guest holds no watch scope, so every write and read is refused.
         const watchWrites = moduleRoutes().filter(route => route.group === 'watch' && !route.admin && route.method !== 'GET');
@@ -229,7 +236,7 @@ test('ISC-377: registry GET route walk hides an active guest from family people 
       },
     };
     const writableModules = MODULES.filter((module) => module.routes.some((route) => !route.admin && !['GET', 'HEAD'].includes(route.method)));
-    expect(writableModules.length).toBe(8);
+    expect(writableModules.length).toBe(9);
     expect(Object.keys(fixtures).sort()).toEqual(writableModules.map((module) => module.id).sort());
     for (const module of writableModules) await fixtures[module.id]!();
     expect([...writes].sort(), 'every guest write route has a fixture action or an explicit refusal').toEqual(writeRoutes.map((route) => `${route.method} ${route.path}`).sort());

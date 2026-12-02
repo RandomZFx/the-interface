@@ -43,6 +43,8 @@ type Counts = Record<string, number>;
 export const NOT_IN_THE_EXPORT: Record<string, string> = {
   watch_items: 'Transient YouTube queue for the wall; links to watch are not household records.',
   watch_player: 'Transient single-row player state the wall follows.',
+  listen_queue: 'Transient Music play queue; the songs themselves live in Jellyfin.',
+  listen_player: 'Transient single-row Music player state the wall follows.',
   tasks_pins: 'secret PIN hashes; a restore requires parents to set new wall PINs',
   tasks_wall_sessions: 'secret short-lived wall sessions; never export or restore a login',
   tasks_pin_attempts: 'transient ten-second wrong-PIN wait state',

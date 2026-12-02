@@ -17,9 +17,9 @@ export const WALL_H = 1080;
  * opened from the note on the home board, so the wall never reloads under a
  * hand that is writing.
  */
-export type WallView = 'home' | 'day' | 'family' | 'house' | 'memories' | 'note' | 'watch' | 'settings';
+export type WallView = 'home' | 'day' | 'family' | 'house' | 'memories' | 'note' | 'watch' | 'settings' | 'music';
 /** The three doors the dock opens, named, so a new view is never a door by accident. */
-export type WallDoor = 'day' | 'family' | 'house' | 'note' | 'watch' | 'settings';
+export type WallDoor = 'day' | 'family' | 'house' | 'note' | 'watch' | 'settings' | 'music';
 
 /** What GET /api/panel answers. */
 export type WallPanel = Awaited<ReturnType<typeof api.panel>>;
@@ -29,6 +29,7 @@ export const WALL_DOCK = [
   { id: 'day', label: 'Calendar', sub: 'Week · Month · Photos' },
   { id: 'family', label: 'Tasks', sub: 'Chores · Rewards' },
   { id: 'note', label: 'Notes', sub: 'Draw · Leave a note' },
+  { id: 'music', label: 'Music', sub: 'Your Jellyfin library' },
   { id: 'watch', label: 'Watch', sub: 'YouTube on this screen' },
 ] as const satisfies readonly { id: WallDoor; label: string; sub: string }[];
 
@@ -45,6 +46,7 @@ export const WALL_BLOCK_PLACES: Record<string, readonly WallView[]> = {
   scriptorium: ['home', 'family'],
   map: ['home', 'house'],
   watch: ['home', 'watch'],
+  listen: ['home', 'music'],
 };
 
 /** Pat, as the page sees her. */

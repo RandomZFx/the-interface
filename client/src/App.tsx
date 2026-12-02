@@ -44,6 +44,7 @@ import { TasksFamily } from './screens/TasksFamily.tsx';
 import { TasksWall } from './screens/TasksWall.tsx';
 import { Grocery } from './screens/Grocery.tsx';
 import { Watch } from './screens/Watch.tsx';
+import { Listen } from './screens/Listen.tsx';
 import { Calendar } from './screens/Calendar.tsx';
 import { CalendarKeeper, canOpenCalendarKeeper } from './screens/CalendarKeeper.tsx';
 import { WallSettings } from './screens/wall-settings/WallSettings.tsx';
@@ -439,6 +440,8 @@ export function App() {
       <WallSettings key={me.id} me={me} page={wallSettings} go={go} />
     ) : path === '/tasks' && me.role !== 'guest' ? (
       <Tasks me={me} go={go} />
+    ) : path === '/listen' ? (
+      <Listen />
     ) : path === '/watch' ? (
       <Watch />
     ) : path === '/grocery' ? (

@@ -25,6 +25,7 @@ const MEMBER_NAV = [
   { label: 'Calendar', glyph: '🗓', href: '/calendar', order: 18 },
   { label: 'Messages', glyph: '✉', href: '/owlery', order: 40 },
   { label: 'Watch', glyph: '▶', href: '/watch', order: 62 },
+  { label: 'Music', glyph: '♫', href: '/listen', order: 63 },
   { label: 'Tasks', glyph: '✅', href: '/tasks', order: 72 },
   { label: 'Groceries', glyph: '🧺', href: '/grocery', order: 74 },
   { label: 'Photos', glyph: '🌀', href: '/pensieve', order: 77 },
@@ -41,6 +42,7 @@ const BRANDING = {
 const MEMBER_WIDGETS = {
   owlery: { sealed: 0 },
   watch: { status: 'idle', current: null, queued: 0 },
+  listen: { connected: false, status: 'idle', current: null },
   pensieve: { status: 'not_connected', asOf: null, total: 0, dayYears: [], years: [] },
   tasks: { day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), current_part: expect.stringMatching(/^(morning|afternoon|evening)$/), user_id: userId('Nora'), read_aloud: false, items: expect.any(Array) },
   grocery: { needs: 0 },

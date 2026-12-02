@@ -28,6 +28,7 @@ import { wallPlacesOn, wallPlacesToday } from './home/places.ts';
 import { VoiceUndoLayer } from './views/add-event/VoiceUndo.tsx';
 import { useWatchSummons } from './watch/useWatchSummons.ts';
 import { useDisplay } from './settings/useDisplay.ts';
+import { ListenPlayer } from './music/ListenPlayer.tsx';
 import './settings/wall-settings.css';
 import './wall.css';
 import './wall-modern.css';
@@ -376,6 +377,7 @@ function WallStage() {
         <PatLayer />
         <TimersLayer home={view === 'home'} />
       </div>
+      <ListenPlayer />
       {dim > 0 ? <div className="wall-dim" aria-hidden="true" style={{ opacity: dim }} /> : null}
       </WallFacesProvider>
       </WallHoldContext.Provider>
