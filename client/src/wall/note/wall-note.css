@@ -394,3 +394,62 @@
   font-weight: 600;
 }
 .wall-note-slip-foot .wall-note-mark { width: 26px; height: 26px; stroke: var(--accent-ink); stroke-width: 4; }
+
+/* ============================================================
+   2026-12: the colour wheel, the compact pens, and the zoom.
+   ============================================================ */
+
+/* The sheet stays light in both schemes so every ink shows; its words take the note's black ink. */
+.wall-note-paper { background: var(--note-sheet); color: var(--kit-note-black); }
+.wall-note-paper::before { border-color: var(--note-sheet-line); }
+.wall-note-clean, .wall-note-clean p { color: var(--kit-note-black); }
+
+/* What the zoom moves: the canvas, scaled and panned inside the pad, which clips it. */
+.wall-note-zoom { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+
+.wall-note-tools { gap: 12px; }
+.wall-note-tools-label { letter-spacing: .04em; font-family: var(--body); font-size: 20px; text-transform: uppercase; }
+.wall-note-tools-label em { font-family: var(--body); font-style: normal; font-size: 20px; }
+
+.wall-note-swatches { display: grid; grid-template-columns: repeat(5, 64px); gap: 10px 12px; justify-content: space-between; }
+.wall-note-swatch {
+  width: 64px; height: 64px; margin: 0; padding: 0; border-radius: 50%; cursor: pointer; touch-action: manipulation;
+  background: var(--pen); border: 3px solid var(--surface); box-shadow: 0 0 0 2px var(--line);
+}
+.wall-note-swatch[aria-pressed="true"] { box-shadow: 0 0 0 4px var(--accent); }
+
+.wall-note-wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.wall-note-wheel {
+  position: relative; width: 240px; height: 240px; border-radius: 50%; touch-action: none; cursor: crosshair;
+  background: radial-gradient(closest-side, var(--wheel-white), transparent), var(--wheel-hues);
+  box-shadow: 0 0 0 2px var(--line);
+}
+.wall-note-wheel::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: var(--wheel-black); opacity: var(--wheel-dim, 0);
+}
+.wall-note-wheel-mark, .wall-note-bright-mark {
+  position: absolute; z-index: 1; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; pointer-events: none;
+  border: 4px solid var(--wheel-white); box-shadow: 0 0 0 2px var(--wheel-black), 0 2px 6px var(--wall-shade-2);
+}
+.wall-note-bright {
+  position: relative; width: 100%; height: 48px; border-radius: 24px; touch-action: none; cursor: pointer;
+  background: linear-gradient(90deg, var(--wheel-black), var(--bright-full));
+  box-shadow: 0 0 0 2px var(--line);
+}
+.wall-note-bright-mark { top: 50%; background: transparent; }
+
+.wall-note-widths { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.wall-note-widths .wall-note-width { min-height: 84px; padding: 8px 4px; }
+.wall-note-widths .wall-note-width b { font-size: 20px; }
+.wall-note-widths .wall-note-eraser { margin: 0; min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.wall-note-widths .wall-note-eraser > .wall-note-mark { width: 40px; height: 40px; }
+
+.wall-note-zoombar { display: grid; grid-template-columns: 64px 1fr 64px 96px; gap: 10px; align-items: center; }
+.wall-note-zoombtn {
+  height: 64px; margin: 0; padding: 0; border-radius: var(--radius-sm); border: 1px solid var(--line);
+  background: var(--surface-2); color: var(--ink); font: 600 30px/1 var(--body); cursor: pointer; touch-action: manipulation;
+}
+.wall-note-zoomfit { font-size: 22px; }
+.wall-note-zoombtn:disabled { opacity: .45; cursor: default; }
+.wall-note-zoomlevel { text-align: center; font: 600 24px var(--body); color: var(--ink); font-variant-numeric: tabular-nums; }

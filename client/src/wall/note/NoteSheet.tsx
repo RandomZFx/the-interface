@@ -19,11 +19,19 @@ export function tokenColours(el: Element): InkColour {
 }
 
 /** Size the canvas to the screen pixels it covers; returns that size, or null while it covers none. */
+/** The most pixels a note canvas holds: a zoomed sheet is drawn sharp up to this, then scaled (the Pi's GPU memory is small). */
+export const MAX_CANVAS_PIXELS = 8_000_000;
+
 export function fitCanvas(canvas: HTMLCanvasElement): InkSize | null {
   const box = canvas.getBoundingClientRect();
   const ratio = window.devicePixelRatio || 1;
-  const width = Math.round(box.width * ratio);
-  const height = Math.round(box.height * ratio);
+  let width = Math.round(box.width * ratio);
+  let height = Math.round(box.height * ratio);
+  if (width * height > MAX_CANVAS_PIXELS) {
+    const k = Math.sqrt(MAX_CANVAS_PIXELS / (width * height));
+    width = Math.round(width * k);
+    height = Math.round(height * k);
+  }
   if (width <= 0 || height <= 0) return null;
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;

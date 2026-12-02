@@ -37,19 +37,28 @@ describe('the board on the stage: its controls, its words, and nothing drawn ove
     return renderToStaticMarkup(createElement(WallNote, { panel, reload: async () => {}, onHome: () => {}, board: r.board }));
   };
 
-  test('Close, Undo and Clear in the bar; five named inks, three widths and the eraser in their panel; the pen in hand said in words', () => {
+  test('Close, Undo and Clear in the bar; five named inks, the colour wheel, three widths, the eraser and the zoom in their panel; the colour in hand said in words', () => {
     const page = html([line('lineAAAA1')]);
     expect(page).toContain('data-wall-home=""');
-    expect(page).toContain('<span>CLOSE</span>');
-    expect(page).toMatch(/data-note-undo=""><svg[^]*?<b>UNDO<\/b><small>the last line<\/small>/);
-    expect(page).toMatch(/data-note-clear=""><svg[^]*?<b>CLEAR<\/b><small>undo for 10 seconds<\/small>/);
-    for (const ink of NOTE_INKS) expect(page).toContain(`<b>${ink.label}</b>`);
+    expect(page).toContain('<span>Close</span>');
+    expect(page).toMatch(/data-note-undo=""><svg[^]*?<b>Undo<\/b><small>the last line<\/small>/);
+    expect(page).toMatch(/data-note-clear=""><svg[^]*?<b>Clear<\/b><small>undo for 10 seconds<\/small>/);
+    // 2026-12: the inks are round swatches, each named for a screen reader; any other colour comes from the wheel.
+    for (const ink of NOTE_INKS) expect(page).toContain(`aria-label="${ink.label}"`);
     expect([...page.matchAll(/data-note-pen="(\w+)"/g)].map((m) => m[1])).toEqual(['black', 'blue', 'red', 'green', 'gold', 'erase']);
+    expect(page).toContain('data-note-wheel=""');
+    expect(page).toContain('data-note-bright=""');
     expect([...page.matchAll(/data-note-width="(\d)"[^>]*>[^]*?<b>(\w+)<\/b>/g)].map((m) => m[2])).toEqual(['Fine', 'Medium', 'Bold']);
-    // Blue and medium in hand: pressed, a tick, and the words "in hand", never colour alone.
-    expect(page).toMatch(/data-note-pen="blue" aria-pressed="true"[^]*?<b>Blue<\/b><small>in hand<\/small>[^]*?wall-note-mark-tick/);
+    // Blue and medium in hand: both pressed, and the colour in hand said in words, never colour alone.
+    expect(page).toMatch(/data-note-pen="blue" aria-pressed="true"/);
+    expect(page).toMatch(/data-note-width="2" aria-pressed="true"/);
+    expect(page).toContain('<em>Blue</em>');
     expect([...page.matchAll(/aria-pressed="true"/g)]).toHaveLength(2);
-    expect(page).toContain('<b>Eraser</b><small>rubs out ink</small>');
+    expect(page).toContain('<b>Eraser</b>');
+    // The zoom: out, the level, in and Fit; at the whole sheet, out and Fit are off.
+    expect(page).toMatch(/data-note-zoom-out="" aria-label="Zoom out" disabled=""/);
+    expect(page).toContain('>100%<');
+    expect(page).toMatch(/data-note-zoom-fit="" disabled=""/);
     expect(page).not.toContain('A clean sheet.');
   });
 

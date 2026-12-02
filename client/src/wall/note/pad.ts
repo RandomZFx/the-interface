@@ -41,6 +41,8 @@ export type NotePad = {
   up: (pointer: number, at?: PointerPosition) => NoteStroke | null;
   /** The board closes: whatever is under a finger is finished as it stands. */
   finishAny: () => NoteStroke | null;
+  /** A second finger landed (a pinch): the line under the first is dropped, never saved. True when one was dropped. */
+  cancel: () => boolean;
   /** The line under a finger now, if any. */
   live: () => NoteStroke | null;
   /** The finger writing now, if any. */
@@ -98,6 +100,11 @@ export function createNotePad(deps: NotePadDeps): NotePad {
       return finish();
     },
     finishAny: finish,
+    cancel() {
+      if (!live) return false;
+      live = null;
+      return true;
+    },
     live: () => (live ? asStroke(live) : null),
     pointer: () => live?.pointer ?? null,
   };

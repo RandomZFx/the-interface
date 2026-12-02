@@ -46,7 +46,10 @@ export const NOTE_ERASER = 'erase';
 /** Fine, medium and bold. */
 export const NOTE_WIDTHS = [1, 2, 3] as const;
 
-export type NoteInk = (typeof NOTE_INKS)[number] | typeof NOTE_ERASER;
+/** A custom ink from the wall's colour wheel: six hex digits, stored lower-case. */
+export const NOTE_HEX_INK = /^#[0-9a-f]{6}$/;
+export type NoteHexInk = `#${string}`;
+export type NoteInk = (typeof NOTE_INKS)[number] | typeof NOTE_ERASER | NoteHexInk;
 export type NoteWidth = (typeof NOTE_WIDTHS)[number];
 /** One line of the note as the wall draws it: Owlery ink with its pen and its id. */
 export type NoteStroke = { id: string; p: [number, number][]; c: NoteInk; w: NoteWidth };
@@ -117,9 +120,9 @@ function opId(value: unknown, what: string): string {
 
 /** A line's pen and points, checked; its stored text is always written by `strokeText`. */
 function strokeBody(raw: Record<string, unknown>): Omit<NoteStroke, 'id'> {
-  const c = raw.c;
-  if (typeof c !== 'string' || !(c === NOTE_ERASER || (NOTE_INKS as readonly string[]).includes(c))) {
-    throw badRequest(`a line's ink is one of ${[...NOTE_INKS, NOTE_ERASER].join(', ')}`);
+  const c = typeof raw.c === 'string' && raw.c.startsWith('#') ? raw.c.toLowerCase() : raw.c;
+  if (typeof c !== 'string' || !(c === NOTE_ERASER || (NOTE_INKS as readonly string[]).includes(c) || NOTE_HEX_INK.test(c))) {
+    throw badRequest(`a line's ink is one of ${[...NOTE_INKS, NOTE_ERASER].join(', ')}, or a colour like #2563eb`);
   }
   const w = raw.w;
   if (typeof w !== 'number' || !(NOTE_WIDTHS as readonly number[]).includes(w)) throw badRequest("a line's width is 1, 2 or 3");

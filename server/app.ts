@@ -401,7 +401,7 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
         typeof first.id === 'string' &&
         Array.isArray(first.p) &&
         typeof first.c === 'string' &&
-        validColors.includes(first.c) &&
+        (validColors.includes(first.c) || /^#[0-9a-fA-F]{6}$/.test(first.c)) &&
         typeof first.w === 'number' &&
         validWidths.includes(first.w)
           ? { id: first.id, p: first.p, c: first.c, w: first.w }
@@ -411,7 +411,7 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
                   ? first.id
                   : `demo_${Date.now().toString(36).slice(-6)}ab`,
               c:
-                first && typeof first.c === 'string' && validColors.includes(first.c)
+                first && typeof first.c === 'string' && (validColors.includes(first.c) || /^#[0-9a-fA-F]{6}$/.test(first.c))
                   ? first.c
                   : 'black',
               w:

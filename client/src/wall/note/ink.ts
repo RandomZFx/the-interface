@@ -20,8 +20,12 @@ export const NOTE_INKS = [
   { id: 'gold', label: 'Gold', token: '--kit-note-gold' },
 ] as const;
 export type NoteInkId = (typeof NOTE_INKS)[number]['id'];
-/** A pen: one of the inks, or the eraser, which rubs out the ink drawn before it. */
-export type NotePen = NoteInkId | 'erase';
+/** A custom ink from the colour wheel: six hex digits, lower-case (the server stores it so). */
+export type NoteHexInk = `#${string}`;
+export const NOTE_HEX_INK = /^#[0-9a-f]{6}$/;
+export const isHexInk = (pen: string): pen is NoteHexInk => NOTE_HEX_INK.test(pen);
+/** A pen: one of the inks, a custom colour, or the eraser, which rubs out the ink drawn before it. */
+export type NotePen = NoteInkId | NoteHexInk | 'erase';
 export const NOTE_ERASER = 'erase';
 
 export const NOTE_WIDTHS = [
@@ -58,7 +62,7 @@ export function readStroke(raw: unknown): NoteStroke | null {
   const { id, p, c, w } = raw as Record<string, unknown>;
   if (typeof id !== 'string' || !id) return null;
   if (!Array.isArray(p) || p.length === 0 || !p.every(isPoint)) return null;
-  if (typeof c !== 'string' || !PENS.includes(c)) return null;
+  if (typeof c !== 'string' || !(PENS.includes(c) || isHexInk(c))) return null;
   if (w !== 1 && w !== 2 && w !== 3) return null;
   return { id, p: p.map(([x, y]) => [x, y] as [number, number]), c: c as NotePen, w };
 }
@@ -180,8 +184,10 @@ export function paintLine(
     ctx.fillStyle = colour('black');
   } else {
     ctx.globalCompositeOperation = 'source-over';
-    ctx.strokeStyle = colour(line.c);
-    ctx.fillStyle = colour(line.c);
+    // A custom ink is its own colour; a named one is read from its token.
+    const ink = isHexInk(line.c) ? line.c : colour(line.c as NoteInkId);
+    ctx.strokeStyle = ink;
+    ctx.fillStyle = ink;
   }
   ctx.lineWidth = width;
   ctx.lineCap = 'round';

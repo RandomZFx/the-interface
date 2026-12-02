@@ -140,6 +140,11 @@
      parchment paints its own background); --map-ink also letters the room names. */
   --map-ink:      #3a2213;                 /* walls, doors, stairs, the ribbons and the names */
   --map-ink-fine: #6a4528;                 /* furniture and fine detail; decoration, never text */
+  /* The note's sheet (2026-12): light in every scheme, so every ink, the colour wheel's included, reads on it. */
+  --note-sheet:      #fdfdfb;
+  --note-sheet-line: #e7e5df;
+  --wheel-white:     #ffffff;
+  --wheel-black:     #000000;
 }
 
 /* ---------------- BASE · LIGHT (daytime) ---------------- */

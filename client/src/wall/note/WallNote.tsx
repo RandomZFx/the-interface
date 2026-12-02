@@ -52,12 +52,15 @@ import {
   NOTE_WIDTHS,
   paintLine,
   paintNote,
+  isHexInk,
   type InkColour,
   type InkSize,
+  type NoteHexInk,
   type NotePen,
   type NoteWidth,
 } from './ink.ts';
 import { NoteMark } from './marks.tsx';
+import { ColorWheel, readRecent, rememberRecent } from './ColorWheel.tsx';
 import { fitCanvas, inkContext, tokenColours } from './NoteSheet.tsx';
 import { createNotePad, type NotePad } from './pad.ts';
 import { clearWords, HOLD_AFTER_LINE, noteHolds, savingWords, undoLeftWords, undoWords } from './words.ts';
@@ -65,6 +68,33 @@ import { wallNoteUse, type NoteUse } from './use.ts';
 import './wall-note.css';
 
 export const READY: boolean = true;
+
+/** Pinch-to-zoom: how far in the sheet goes, and the step the + and − buttons take. */
+export const ZOOM_MIN = 1;
+export const ZOOM_MAX = 4;
+const ZOOM_STEP = 1.5;
+/** The sheet's own size on the stage (ink.ts NOTE_SHEET), which the zoom pans within. */
+const SHEET_W = 1296, SHEET_H = 792;
+
+export type Zoom = { s: number; x: number; y: number };
+export const NO_ZOOM: Zoom = { s: 1, x: 0, y: 0 };
+
+/** Keep the zoomed sheet covering its frame: scale within bounds, and no edge pulled inside the frame. */
+export function clampZoom({ s, x, y }: Zoom): Zoom {
+  const scale = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, s));
+  return {
+    s: scale,
+    x: Math.min(0, Math.max(SHEET_W * (1 - scale), x)),
+    y: Math.min(0, Math.max(SHEET_H * (1 - scale), y)),
+  };
+}
+
+/** Zoom to `scale` keeping the sheet point under (fx, fy) — frame coordinates — where it is. */
+export function zoomAround(z: Zoom, scale: number, fx: number, fy: number): Zoom {
+  const cx = (fx - z.x) / z.s, cy = (fy - z.y) / z.s;
+  const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, scale));
+  return clampZoom({ s: next, x: fx - cx * next, y: fy - cy * next });
+}
 
 export type WallNoteProps = {
   panel: WallPanel;
@@ -89,6 +119,18 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
   const [fingerDown, setFingerDown] = useState(false);
   const [lastLineAt, setLastLineAt] = useState<number | null>(null);
   const [noRoom, setNoRoom] = useState(false);
+  const [recent, setRecent] = useState<NoteHexInk[]>(() => readRecent());
+  const [zoom, setZoomState] = useState<Zoom>(NO_ZOOM);
+  /** The zoom as the gesture last set it, read by handlers between renders. */
+  const zoomNow = useRef<Zoom>(NO_ZOOM);
+  const setZoom = (next: Zoom) => { zoomNow.current = next; setZoomState(next); };
+  /** Every finger on the sheet now, in screen px: two or more are a pinch, never a line. */
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  /** The pinch under way: where it started (frame px, the stage's own) and the zoom then. */
+  const pinch = useRef<{ dist: number; mid: { x: number; y: number }; from: Zoom } | null>(null);
+  /** After a pinch no new line starts until every finger has lifted. */
+  const settling = useRef(false);
+  const layerRef = useRef<HTMLDivElement | null>(null);
   const [now, setNow] = useState(() => Date.now());
   /** The note-in-use's renewal count (use.ts): each new one touches the hold. */
   const [renewal, setRenewal] = useState(0);
@@ -179,15 +221,37 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
     setLastLineAt(Date.now());
   };
 
+  /** Frame px (the stage's own, before its fit-to-window scale) of a screen point, against the pad's box. */
+  const framePoint = (frame: DOMRect, x: number, y: number) => {
+    const k = SHEET_W / frame.width;
+    return { x: (x - frame.left) * k, y: (y - frame.top) * k };
+  };
+  const pinchShape = (frame: DOMRect) => {
+    const [a, b] = [...fingers.current.values()];
+    const pa = framePoint(frame, a!.x, a!.y), pb = framePoint(frame, b!.x, b!.y);
+    return { dist: Math.max(1, Math.hypot(pa.x - pb.x, pa.y - pb.y)), mid: { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 } };
+  };
+
   const down = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     const target = event.currentTarget;
-    const writing = pad.pointer();
-    // A second finger while the first still writes is not a line; a first finger the browser lost is finished first.
-    if (writing !== null && writing !== event.pointerId && target.hasPointerCapture(writing)) return;
-    const bounds = target.getBoundingClientRect();
-    const at = { clientX: event.clientX, clientY: event.clientY };
+    const frame = target.getBoundingClientRect();
     const pointer = event.pointerId;
+    fingers.current.set(pointer, { x: event.clientX, y: event.clientY });
+    try { target.setPointerCapture(pointer); } catch { /* a touch is captured by the browser itself */ }
+    event.preventDefault();
+    if (fingers.current.size >= 2) {
+      // A second finger: this is a pinch. A line the first finger just began is dropped, not saved.
+      if (pad.cancel()) { setFingerDown(false); repaint(); }
+      if (!pinch.current) pinch.current = { ...pinchShape(frame), from: zoomNow.current };
+      settling.current = true;
+      return;
+    }
+    if (settling.current) return;
+    // The sheet's box on screen as the zoom has it: the pad's box, moved and scaled (frame px to screen px by k).
+    const z = zoomNow.current, k = frame.width / SHEET_W;
+    const bounds = { left: frame.left + z.x * k, top: frame.top + z.y * k, width: frame.width * z.s, height: frame.height * z.s };
+    const at = { clientX: event.clientX, clientY: event.clientY };
     const before = pad.pointer();
     const started = pad.down(pointer, bounds, at, pen, width);
     if (before !== null) {
@@ -198,12 +262,6 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
       setNoRoom(true);
       return;
     }
-    event.preventDefault();
-    try {
-      target.setPointerCapture(pointer);
-    } catch {
-      // Capture is a convenience: a touch is captured by the browser itself.
-    }
     use.down();
     setNoRoom(false);
     setFingerDown(true);
@@ -211,6 +269,19 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
 
   const move = (event: ReactPointerEvent<HTMLDivElement>) => {
     const pointer = event.pointerId;
+    if (fingers.current.has(pointer)) fingers.current.set(pointer, { x: event.clientX, y: event.clientY });
+    if (pinch.current && fingers.current.size >= 2) {
+      event.preventDefault();
+      const frame = event.currentTarget.getBoundingClientRect();
+      const now = pinchShape(frame);
+      const start = pinch.current;
+      const scale = start.from.s * (now.dist / start.dist);
+      // Keep the sheet point under the pinch's first midpoint under its midpoint now: a pinch zooms and pans in one.
+      const cx = (start.mid.x - start.from.x) / start.from.s, cy = (start.mid.y - start.from.y) / start.from.s;
+      const s2 = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, scale));
+      setZoom(clampZoom({ s: s2, x: now.mid.x - cx * s2, y: now.mid.y - cy * s2 }));
+      return;
+    }
     if (pad.pointer() !== pointer) return;
     event.preventDefault();
     const native = event.nativeEvent;
@@ -219,48 +290,83 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
     if (pad.move(pointer, places) === 'full') setNoRoom(true);
   };
 
+  const release = (pointer: number) => {
+    fingers.current.delete(pointer);
+    if (pinch.current && fingers.current.size < 2) {
+      pinch.current = null;
+      repaint(); // sharp again at the new zoom
+    }
+    if (fingers.current.size === 0) settling.current = false;
+  };
+
   const up = (event: ReactPointerEvent<HTMLDivElement>) => {
     const pointer = event.pointerId;
     const target = event.currentTarget;
     const at = event.type === 'pointercancel' ? undefined : { clientX: event.clientX, clientY: event.clientY };
     if (target.hasPointerCapture(pointer)) target.releasePointerCapture(pointer);
-    if (at && pad.move(pointer, [at]) === 'full') setNoRoom(true);
-    const line = pad.up(pointer);
-    if (line) finished(line.id);
+    if (pad.pointer() === pointer) {
+      if (at && pad.move(pointer, [at]) === 'full') setNoRoom(true);
+      const line = pad.up(pointer);
+      if (line) finished(line.id);
+    }
+    release(pointer);
   };
 
   const lost = (event: ReactPointerEvent<HTMLDivElement>) => {
     const line = pad.up(event.pointerId);
     if (line) finished(line.id);
+    release(event.pointerId);
   };
+
+  /** A mouse's wheel (or a trackpad's pinch) zooms around the pointer, for a desk or a test. */
+  const wheel = (event: React.WheelEvent<HTMLDivElement>) => {
+    const frame = event.currentTarget.getBoundingClientRect();
+    const at = framePoint(frame, event.clientX, event.clientY);
+    const zoomBy = Math.exp(-event.deltaY / 300);
+    setZoom(zoomAround(zoomNow.current, zoomNow.current.s * zoomBy, at.x, at.y));
+  };
+  /** The + and − buttons and Fit: zoom about the sheet's centre (or back to the whole sheet). */
+  const stepZoom = (dir: 1 | -1 | 0) => {
+    const z = zoomNow.current;
+    const next = dir === 0 ? NO_ZOOM : zoomAround(z, dir > 0 ? z.s * ZOOM_STEP : z.s / ZOOM_STEP, SHEET_W / 2, SHEET_H / 2);
+    setZoom(next);
+  };
+  // After a zoom settles, paint the sheet again at its new size so the ink stays sharp.
+  useEffect(() => {
+    if (pinch.current) return;
+    const id = window.setTimeout(() => repaint(), 60);
+    return () => window.clearTimeout(id);
+  }, [zoom.s, zoom.x, zoom.y]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const undo = undoWords(state);
   const clear = clearWords(state);
   const saving = savingWords(state);
   const empty = state.strokes.length === 0 && !fingerDown;
-  const choose = (next: NotePen) => setPen(next);
+  /** The ink last in hand, so a pen size tapped while erasing goes back to it. */
+  const lastInk = useRef<NotePen>('blue');
+  const choose = (next: NotePen) => { if (next !== NOTE_ERASER) lastInk.current = next; setPen(next); };
 
   return (
     <div className="wall-note" data-wall-note="">
       <header className="wall-note-bar">
         <button type="button" className="wall-home-btn" data-wall-home="" aria-label="Close the note: back to the board" onClick={onHome}>
           <NoteMark kind="close" />
-          <span>CLOSE</span>
+          <span>Close</span>
         </button>
         <div className="wall-note-name">
           <span className="wall-note-name-mark" aria-hidden="true"><KitPicture place="mark" name="note" on="ground" size={64} kit={kit} /></span>
           <div>
-            <h1>THE NOTE</h1>
-            <p>THE FAMILY&rsquo;S OWN · IT STAYS UNTIL IT IS CLEARED</p>
+            <h1>Notes</h1>
+            <p>Draw with one finger · pinch with two to zoom · stays until someone clears it</p>
           </div>
         </div>
         <button type="button" className="wall-note-act" data-note-undo="" disabled={!undo.can} onClick={() => board.undo()}>
           <NoteMark kind="undo" />
-          <span><b>UNDO</b><small>{undo.sub}</small></span>
+          <span><b>Undo</b><small>{undo.sub}</small></span>
         </button>
         <button type="button" className="wall-note-act" data-note-clear="" disabled={!clear.can} onClick={() => board.clear()}>
           <NoteMark kind="clear" />
-          <span><b>CLEAR</b><small>{clear.sub}</small></span>
+          <span><b>Clear</b><small>{clear.sub}</small></span>
         </button>
       </header>
 
@@ -268,8 +374,7 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
         <section className="wall-note-paper" aria-label="The note">
           <span className="wall-note-pin wall-note-pin-l" aria-hidden="true" />
           <span className="wall-note-pin wall-note-pin-r" aria-hidden="true" />
-          <p className="wall-note-head" aria-hidden="true">THE FAMILY&rsquo;S NOTE</p>
-          <div
+                    <div
             className="wall-note-pad"
             data-note-pad=""
             onPointerDown={down}
@@ -277,8 +382,16 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
             onPointerUp={up}
             onPointerCancel={up}
             onLostPointerCapture={lost}
+            onWheel={wheel}
           >
-            <canvas ref={canvasRef} className="wall-note-ink" aria-hidden="true" />
+            <div
+              ref={layerRef}
+              className="wall-note-zoom"
+              data-note-zoom={zoom.s.toFixed(2)}
+              style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})` }}
+            >
+              <canvas ref={canvasRef} className="wall-note-ink" aria-hidden="true" />
+            </div>
             {empty && !state.cleared ? (
               <div className="wall-note-clean" aria-hidden="true">
                 <p className="wall-note-clean-head">A clean sheet.</p>
@@ -296,33 +409,47 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
               </div>
               <button type="button" className="wall-note-unclear" data-note-unclear="" onClick={() => board.undo()}>
                 <NoteMark kind="undo" />
-                <span>UNDO</span>
+                <span>Undo</span>
               </button>
               <span className="wall-note-left" aria-hidden="true" key={state.cleared.op} />
             </div>
           ) : null}
         </section>
 
-        <aside className="wall-note-tools" aria-label="Pens" style={{ '--pen-now': `var(${NOTE_INKS.find((ink) => ink.id === pen)?.token ?? '--ink-2'})` } as CSSProperties}>
-          <p className="wall-note-tools-label"><span>INK</span><em>pick a pen</em></p>
-          <div className="wall-note-inks">
+        <aside className="wall-note-tools" aria-label="Pens" style={{ '--pen-now': isHexInk(pen) ? pen : `var(${NOTE_INKS.find((ink) => ink.id === pen)?.token ?? '--ink-2'})` } as CSSProperties}>
+          <p className="wall-note-tools-label"><span>Colour</span><em>{pen === NOTE_ERASER ? 'eraser in hand' : isHexInk(pen) ? 'custom colour' : NOTE_INKS.find((ink) => ink.id === pen)?.label}</em></p>
+          <div className="wall-note-swatches">
             {NOTE_INKS.map((ink) => (
               <button
                 key={ink.id}
                 type="button"
-                className="wall-note-pen"
+                className="wall-note-swatch"
                 data-note-pen={ink.id}
                 aria-pressed={pen === ink.id}
+                aria-label={ink.label}
                 style={{ '--pen': `var(${ink.token})` } as CSSProperties}
                 onClick={() => choose(ink.id)}
-              >
-                <NoteMark kind="pen" />
-                <span className="wall-note-pen-name"><b>{ink.label}</b>{pen === ink.id ? <small>in hand</small> : null}</span>
-                {pen === ink.id ? <NoteMark kind="tick" /> : null}
-              </button>
+              />
+            ))}
+            {recent.map((ink) => (
+              <button
+                key={ink}
+                type="button"
+                className="wall-note-swatch"
+                data-note-pen={ink}
+                aria-pressed={pen === ink}
+                aria-label={`Recent colour ${ink}`}
+                style={{ '--pen': ink } as CSSProperties}
+                onClick={() => choose(ink)}
+              />
             ))}
           </div>
-          <p className="wall-note-tools-label"><span>PEN SIZE</span></p>
+          <ColorWheel
+            value={isHexInk(pen) ? pen : null}
+            onPick={(ink) => choose(ink)}
+            onDone={(ink) => setRecent(rememberRecent(recent, ink))}
+          />
+          <p className="wall-note-tools-label"><span>Pen</span></p>
           <div className="wall-note-widths">
             {NOTE_WIDTHS.map((one) => (
               <button
@@ -330,22 +457,26 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
                 type="button"
                 className="wall-note-width"
                 data-note-width={one.id}
-                aria-pressed={width === one.id}
-                onClick={() => setWidth(one.id)}
+                aria-pressed={width === one.id && pen !== NOTE_ERASER}
+                onClick={() => { setWidth(one.id); if (pen === NOTE_ERASER) choose(lastInk.current); }}
               >
                 <svg className="wall-note-sample" viewBox="0 0 80 24" aria-hidden="true" focusable="false">
                   <path d="M6 15c10-9 18 3 28-3s18-6 26 0 10 2 14-2" style={{ strokeWidth: [0, 3, 6, 11][one.id] }} />
                 </svg>
                 <b>{one.label}</b>
-                {width === one.id ? <NoteMark kind="tick" /> : null}
               </button>
             ))}
+            <button type="button" className="wall-note-width wall-note-eraser" data-note-pen={NOTE_ERASER} aria-pressed={pen === NOTE_ERASER} onClick={() => choose(NOTE_ERASER)}>
+              <NoteMark kind="eraser" />
+              <b>Eraser</b>
+            </button>
           </div>
-          <button type="button" className="wall-note-pen wall-note-eraser" data-note-pen={NOTE_ERASER} aria-pressed={pen === NOTE_ERASER} onClick={() => choose(NOTE_ERASER)}>
-            <NoteMark kind="eraser" />
-            <span className="wall-note-pen-name"><b>Eraser</b><small>{pen === NOTE_ERASER ? 'in hand · rubs out ink' : 'rubs out ink'}</small></span>
-            {pen === NOTE_ERASER ? <NoteMark kind="tick" /> : null}
-          </button>
+          <div className="wall-note-zoombar" aria-label="Zoom">
+            <button type="button" className="wall-note-zoombtn" data-note-zoom-out="" aria-label="Zoom out" disabled={zoom.s <= ZOOM_MIN} onClick={() => stepZoom(-1)}>−</button>
+            <span className="wall-note-zoomlevel" aria-live="polite">{Math.round(zoom.s * 100)}%</span>
+            <button type="button" className="wall-note-zoombtn" data-note-zoom-in="" aria-label="Zoom in" disabled={zoom.s >= ZOOM_MAX} onClick={() => stepZoom(1)}>+</button>
+            <button type="button" className="wall-note-zoombtn wall-note-zoomfit" data-note-zoom-fit="" disabled={zoom.s === 1} onClick={() => stepZoom(0)}>Fit</button>
+          </div>
           <div className="wall-note-saving" role="status" data-note-saving={state.saving}>
             <NoteMark kind={saving.saved ? 'saved' : 'owed'} />
             <p><b>{noRoom && state.strokes.length > 0 && state.saving !== 'full' ? 'The note is full' : saving.line}</b><span>{noRoom && state.strokes.length > 0 && state.saving !== 'full' ? 'clear it to write more' : saving.sub}</span></p>
