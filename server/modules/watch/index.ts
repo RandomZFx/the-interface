@@ -21,13 +21,33 @@ import { videoInfo, youtubeId } from './youtube.ts';
  * write is (BURROW_WALL_NETS).
  */
 
-export type WatchItem = { id: string; video_id: string; title: string; channel: string | null; added_by: string | null; added_at: string };
+export type WatchItem = { id: string; video_id: string; title: string; channel: string | null; added_by: string | null; added_at: string; problem: string | null };
 export type WatchState = {
   player: { status: 'idle' | 'playing' | 'paused'; seq: number; current: WatchItem | null };
   queue: WatchItem[];
   recent: WatchItem[];
 };
-export type WatchAction = 'play' | 'pause' | 'resume' | 'next' | 'stop' | 'ended';
+export type WatchAction = 'play' | 'pause' | 'resume' | 'next' | 'stop' | 'ended' | 'failed';
+
+/**
+ * Why YouTube's player would not play a video, in words (its onError codes).
+ * 101 and 150 are the uploader's choice; music labels often block embedding.
+ */
+export function problemWords(code: unknown): string {
+  switch (code) {
+    case 101:
+    case 150:
+      return "YouTube won't let this video play outside youtube.com (the uploader blocked it). Try a lyric or audio version.";
+    case 100:
+      return 'YouTube says this video was removed or made private.';
+    case 2:
+      return "YouTube didn't recognise this video's link.";
+    case 5:
+      return "This video can't play in the wall's player.";
+    default:
+      return "YouTube couldn't play this video.";
+  }
+}
 
 const PANEL_ACTOR = { kind: 'agent', id: 'panel', name: 'Kitchen panel', scopes: [] } as const satisfies Actor;
 const QUEUE_LIMIT = 50;
@@ -35,7 +55,7 @@ const QUEUE_LIMIT = 50;
 type ItemRow = Omit<WatchItem, 'added_by'> & { added_by_id: string | null; added_by_name: string | null };
 
 // guests: filtered by helper: every sender's name leaves through nameFor in shown()
-const ITEM_SELECT = `SELECT i.id, i.video_id, i.title, i.channel, i.added_by AS added_by_id, u.name AS added_by_name, i.added_at
+const ITEM_SELECT = `SELECT i.id, i.video_id, i.title, i.channel, i.added_by AS added_by_id, u.name AS added_by_name, i.added_at, i.problem
   FROM watch_items i LEFT JOIN users u ON u.id = i.added_by`;
 
 /** Who sent it, in the viewer's words (the one name seam): a guest is "Someone", a kid reads "Dad". */
@@ -85,8 +105,8 @@ function playNext(db: DB): void {
   else { finishCurrent(db); setPlayer(db, null, 'idle'); }
 }
 
-/** One control, in one transaction. `itemId` is needed only for `play`. */
-export function controlWatch(db: DB, action: WatchAction, itemId?: string | null): void {
+/** One control, in one transaction. `itemId` is needed only for `play`; `code` is YouTube's error, for `failed`. */
+export function controlWatch(db: DB, action: WatchAction, itemId?: string | null, code?: unknown): void {
   db.transaction(() => {
     const player = db.query<{ item_id: string | null; status: string }, []>('SELECT item_id, status FROM watch_player WHERE id = 1').get();
     switch (action) {
@@ -103,6 +123,11 @@ export function controlWatch(db: DB, action: WatchAction, itemId?: string | null
       case 'resume':
         if (player?.item_id && player.status === 'paused') setPlayer(db, player.item_id, 'playing');
         break;
+      case 'failed':
+        // The wall's player refused the video: say why on it, then go on as if it had ended.
+        if (player?.item_id) db.query('UPDATE watch_items SET problem = ? WHERE id = ?').run(problemWords(code), player.item_id);
+        playNext(db);
+        break;
       case 'next':
       case 'ended':
         playNext(db);
@@ -115,7 +140,7 @@ export function controlWatch(db: DB, action: WatchAction, itemId?: string | null
   }).immediate();
 }
 
-const ACTIONS: readonly WatchAction[] = ['play', 'pause', 'resume', 'next', 'stop', 'ended'];
+const ACTIONS: readonly WatchAction[] = ['play', 'pause', 'resume', 'next', 'stop', 'ended', 'failed'];
 function action(raw: unknown): WatchAction {
   if (typeof raw === 'string' && (ACTIONS as readonly string[]).includes(raw)) return raw as WatchAction;
   throw badRequest('Choose play, pause, resume, next or stop.');
@@ -147,10 +172,10 @@ async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
   if (ctx.method === 'GET' && ctx.subPath === '/state') return json(watchState(ctx.db));
   if (ctx.method === 'POST' && ctx.subPath === '/control') {
     if (!inNets(ctx.ip, process.env.BURROW_WALL_NETS)) throw forbidden('Watch is controlled from the kitchen wall or a family phone.');
-    const body = await ctx.body<{ action?: unknown; id?: unknown }>();
+    const body = await ctx.body<{ action?: unknown; id?: unknown; code?: unknown }>();
     const act = action(body?.action);
-    controlWatch(ctx.db, act, typeof body?.id === 'string' ? body.id : null);
-    audit(ctx.db, PANEL_ACTOR, `watch.panel.${act}`, null, {});
+    controlWatch(ctx.db, act, typeof body?.id === 'string' ? body.id : null, body?.code);
+    audit(ctx.db, PANEL_ACTOR, `watch.panel.${act}`, null, act === 'failed' ? { code: typeof body?.code === 'number' ? body.code : null } : {});
     return json(watchState(ctx.db));
   }
   return null;
@@ -160,7 +185,10 @@ export const watch: BurrowModule = {
   id: 'watch',
   title: 'Watch',
   nav: { label: 'Watch', glyph: '▶', href: '/watch', order: 62 },
-  migrations: [{ name: 'watch/001_schema.sql', sql: readFileSync(join(import.meta.dir, 'schema.sql'), 'utf8') }],
+  migrations: [
+    { name: 'watch/001_schema.sql', sql: readFileSync(join(import.meta.dir, 'schema.sql'), 'utf8') },
+    { name: 'watch/002_problem.sql', sql: readFileSync(join(import.meta.dir, '002_problem.sql'), 'utf8') },
+  ],
   routes: [
     { method: 'GET', path: '/state', scope: 'watch:read', handler: ctx => watchState(ctx.db, familyPerson(ctx)) },
     { method: 'POST', path: '/add', scope: 'watch:write', handler: addVideo },

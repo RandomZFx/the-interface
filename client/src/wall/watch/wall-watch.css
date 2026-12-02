@@ -18,3 +18,5 @@
   background: var(--surface-3); touch-action: manipulation;
 }
 .wall-watch-q img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.wall-watch-refused { z-index: 2; background: var(--surface); }
+.wall-watch-refused b { color: var(--gold-ink); }

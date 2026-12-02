@@ -15,6 +15,15 @@ import './wall-watch.css';
  * back to the home board.
  */
 const POLL_MS = 2000;
+/** How long the wall says why a video would not play before it moves on. */
+export const REFUSED_SHOW_MS = 6000;
+
+/** YouTube's player error, in words, as the server words it (server/modules/watch problemWords). */
+export function refusedWords(code: number): string {
+  if (code === 101 || code === 150) return "YouTube won't let this video play outside youtube.com — the uploader blocked it. Try a lyric or audio version.";
+  if (code === 100) return 'YouTube says this video was removed or made private.';
+  return "YouTube couldn't play this video.";
+}
 
 type YTPlayer = {
   loadVideoById: (id: string) => void;
@@ -51,6 +60,9 @@ function loadYouTube(): Promise<YTNamespace> {
 export function WallWatch({ panelWatch, onHome }: { panelWatch?: WatchState | null; onHome: () => void }) {
   const [state, setState] = useState<WatchState | null>(panelWatch ?? null);
   const [problem, setProblem] = useState('');
+  /** A video YouTube refused, said on the wall for a few seconds before the player moves on. */
+  const [refused, setRefused] = useState<{ title: string; words: string } | null>(null);
+  const currentTitle = useRef('');
   const host = useRef<HTMLDivElement | null>(null);
   const player = useRef<YTPlayer | null>(null);
   const loaded = useRef<string | null>(null);
@@ -59,8 +71,8 @@ export function WallWatch({ panelWatch, onHome }: { panelWatch?: WatchState | nu
   /** Closes by itself only after it has shown a video: opened with nothing up, it waits for one. */
   const wasActive = useRef(false);
 
-  const send = useCallback(async (action: WatchAction, id?: string) => {
-    try { setState(await api.panelWatchControl(action, id)); setProblem(''); }
+  const send = useCallback(async (action: WatchAction, id?: string, code?: number) => {
+    try { setState(await api.panelWatchControl(action, id, code)); setProblem(''); }
     catch { setProblem('The wall could not reach the house. Try again in a moment.'); }
   }, []);
 
@@ -87,7 +99,12 @@ export function WallWatch({ panelWatch, onHome }: { panelWatch?: WatchState | nu
         events: {
           onReady: () => { ready.current = true; seenSeq.current = -1; setState((s) => (s ? { ...s } : s)); },
           onStateChange: (event: { data: number }) => { if (event.data === YT.PlayerState.ENDED) void send('ended'); },
-          onError: () => { void send('next'); },
+          // YouTube refused the video (often the uploader's block on other sites): say so, then go on.
+          onError: (event: { data: number }) => {
+            const code = event.data;
+            setRefused({ title: currentTitle.current, words: refusedWords(code) });
+            window.setTimeout(() => { setRefused(null); void send('failed', undefined, code); }, REFUSED_SHOW_MS);
+          },
         },
       });
     }).catch(() => setProblem('YouTube could not be reached from this screen.'));
@@ -98,6 +115,7 @@ export function WallWatch({ panelWatch, onHome }: { panelWatch?: WatchState | nu
   const status = state?.player.status ?? 'idle';
   const current = state?.player.current ?? null;
   const seq = state?.player.seq ?? 0;
+  currentTitle.current = current?.title ?? '';
   useEffect(() => {
     setWatchActive(status !== 'idle');
     if (status !== 'idle') wasActive.current = true;
@@ -118,6 +136,12 @@ export function WallWatch({ panelWatch, onHome }: { panelWatch?: WatchState | nu
     <div className="wall-watch-view" data-status={status}>
       <div className="wall-watch-stage">
         <div ref={host} className="wall-watch-player" />
+        {refused ? (
+          <div className="wall-watch-idle wall-watch-refused" role="alert" data-watch-refused="">
+            <b>Can&rsquo;t play {refused.title ? `“${refused.title}”` : 'this video'}</b>
+            <span>{refused.words}</span>
+          </div>
+        ) : null}
         {status === 'idle' ? (
           <div className="wall-watch-idle">
             <b>Nothing is playing</b>

@@ -50,6 +50,8 @@ export function Watch() {
 
   const current = state?.player.current ?? null;
   const status = state?.player.status ?? 'idle';
+  // The newest played video, if YouTube refused it: said at the top until another plays.
+  const refused = !current && state?.recent[0]?.problem ? state.recent[0] : null;
   return (
     <main className="watch-screen">
       <Masthead title="Watch" sub="YouTube on the kitchen screen" />
@@ -71,6 +73,13 @@ export function Watch() {
         </div>
         {notice ? <p className="watch-notice" role="status">{notice}</p> : null}
       </form>
+
+      {refused ? (
+        <section className="watch-card watch-refused" role="alert">
+          <h2>Couldn&rsquo;t play on the wall</h2>
+          <VideoRow item={refused} />
+        </section>
+      ) : null}
 
       <section className="watch-card">
         <h2>On the wall</h2>
@@ -131,6 +140,7 @@ function VideoRow({ item }: { item: WatchItem }) {
       <div>
         <b>{item.title}</b>
         <span>{[item.channel, item.added_by ? `sent by ${item.added_by}` : null].filter(Boolean).join(' · ')}</span>
+        {item.problem ? <em className="watch-problem">{item.problem}</em> : null}
       </div>
     </div>
   );

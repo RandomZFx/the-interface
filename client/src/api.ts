@@ -1074,14 +1074,14 @@ export type TrainingWidget = { session: string };
 export type GroceryWidget = { needs: number };
 
 /** Watch (server/modules/watch): YouTube videos sent to the kitchen wall. */
-export type WatchItem = { id: string; video_id: string; title: string; channel: string | null; added_by: string | null; added_at: string };
+export type WatchItem = { id: string; video_id: string; title: string; channel: string | null; added_by: string | null; added_at: string; problem: string | null };
 export type WatchStatus = 'idle' | 'playing' | 'paused';
 export type WatchState = {
   player: { status: WatchStatus; seq: number; current: WatchItem | null };
   queue: WatchItem[];
   recent: WatchItem[];
 };
-export type WatchAction = 'play' | 'pause' | 'resume' | 'next' | 'stop' | 'ended';
+export type WatchAction = 'play' | 'pause' | 'resume' | 'next' | 'stop' | 'ended' | 'failed';
 export type WatchWidget = { status: WatchStatus; current: WatchItem | null; queued: number };
 
 // ── The Calendar (module `calendar`) — THE SHARED CONTRACT. The server module and both client
@@ -3415,8 +3415,8 @@ export const api = {
   watchRemove: (id: string) =>
     call<WatchState>('/api/m/watch/remove', { method: 'POST', body: JSON.stringify({ id }) }),
   panelWatchState: () => call<WatchState>('/api/panel/m/watch/state'),
-  panelWatchControl: (action: WatchAction, id?: string) =>
-    call<WatchState>('/api/panel/m/watch/control', { method: 'POST', body: JSON.stringify(id ? { action, id } : { action }) }),
+  panelWatchControl: (action: WatchAction, id?: string, code?: number) =>
+    call<WatchState>('/api/panel/m/watch/control', { method: 'POST', body: JSON.stringify({ action, ...(id ? { id } : {}), ...(code !== undefined ? { code } : {}) }) }),
   groceryState: () => call<GroceryState>('/api/m/grocery/state'),
   addGroceryItem: (name: string, qty_note?: string) =>
     call<GroceryItem>('/api/m/grocery/items', {

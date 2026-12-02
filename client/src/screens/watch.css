@@ -35,3 +35,5 @@
 .watch-list li { padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
 .watch-list li:first-child { border-top: 0; padding-top: 0; }
 .watch-row-actions { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); padding-left: calc(112px + var(--sp-3)); }
+.watch-problem { font-style: normal; font-size: 13px; line-height: 1.35; color: var(--gold-ink); }
+.watch-refused { border-color: var(--gold); }
