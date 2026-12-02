@@ -1,0 +1,20 @@
+/* WATCH full screen: the player fills the stage above a bar of big controls. Tokens only. */
+.wall-watch-view { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+.wall-watch-stage { position: relative; flex: 1; min-height: 0; margin: 24px 32px 0; border-radius: 20px; overflow: hidden; background: var(--surface-3); }
+.wall-watch-player, .wall-watch-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.wall-watch-idle {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  padding: 0 200px; text-align: center; background: var(--surface);
+}
+.wall-watch-idle b { font-size: 44px; font-weight: 700; color: var(--ink); }
+.wall-watch-idle span { font-size: 28px; line-height: 1.4; color: var(--ink-2); }
+.wall-watch-bar { flex: none; height: 128px; margin: 0 32px; display: flex; align-items: center; gap: 16px; }
+.wall-watch-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-left: 12px; }
+.wall-watch-title b { font-size: 28px; font-weight: 600; color: var(--on-bg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wall-watch-title span { font-size: 21px; color: var(--on-bg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wall-watch-queue { flex: none; display: flex; gap: 12px; }
+.wall-watch-q {
+  width: 128px; height: 72px; margin: 0; padding: 0; border: 0; border-radius: 12px; overflow: hidden; cursor: pointer;
+  background: var(--surface-3); touch-action: manipulation;
+}
+.wall-watch-q img { display: block; width: 100%; height: 100%; object-fit: cover; }

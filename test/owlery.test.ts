@@ -159,8 +159,8 @@ describe('owlery registry and schema', () => {
   test('the registered object has the full contract and filtering it removes its own hooks', () => {
     const registered = MODULES.find((module) => module.id === 'owlery');
     expect(registered).toBe(owlery);
-    expect(registered?.title).toBe('The Owlery');
-    expect(owlery.nav).toEqual({ label: 'The Owlery', glyph: '✉', href: '/owlery', order: 40 });
+    expect(registered?.title).toBe('Messages');
+    expect(owlery.nav).toEqual({ label: 'Messages', glyph: '✉', href: '/owlery', order: 40 });
     expect(navigation().some((entry) => entry.href === '/owlery')).toBe(true);
     expect(owlery.migrations.map((migration) => migration.name)).toEqual([
       'owlery/001_schema.sql',

@@ -1,6 +1,5 @@
 import type { MapWeather } from '../../api.ts';
 import { houseClock } from './header.ts';
-import { houseShortDate } from '../timers/model.ts';
 import { TimerPills } from '../timers/Timers.tsx';
 import type { WallPlaceId } from './places.ts';
 import { HeaderWeather } from '../weather/HeaderWeather.tsx';
@@ -55,21 +54,22 @@ function WallHeaderRow({ now, lost, weather, places = [] }: WallHeaderProps) {
   const room = useHeaderRoom();
   const timers = room.timers;
   const weatherOn = places.includes('weather') && room.weather && !(lost && timers);
-  const dateUnder = weatherOn && timers && !lost;
+  const [weekday, ...rest] = clock.date.split(' ');
   return (
     <header className="wall-header" data-wall-card="header">
       <div className="wall-word">
-        THE BURROW
+        <b className="wall-weekday">{weekday}</b>
         {lost
           ? <small className="wall-lost" role="alert"><span className="wall-lost-mark" aria-hidden="true">!</span>{lost}</small>
-          : <small>{dateUnder ? clock.date : 'FAMILY PORTAL'}</small>}
+          : <small>{rest.join(' ')}</small>}
       </div>
-      {timers ? <TimerPills /> : null}
-      {places.includes('timer') ? <div className="wall-place" data-place="timer"><TimerControl /></div> : null}
-      {weatherOn ? <div className="wall-place" data-place="weather"><HeaderWeather weather={weather} now={now} /></div> : null}
-      <div className="wall-when">
-        {dateUnder ? null : <div className="wall-date">{timers ? houseShortDate(now) : clock.date}</div>}
-        <div className="wall-clock">{clock.time}<span>{clock.half}</span></div>
+      <div className="wall-head-right">
+        {timers ? <TimerPills /> : null}
+        {weatherOn ? <div className="wall-place" data-place="weather"><HeaderWeather weather={weather} now={now} /></div> : null}
+        {places.includes('timer') ? <div className="wall-place" data-place="timer"><TimerControl /></div> : null}
+        <div className="wall-when">
+          <div className="wall-clock">{clock.time}<span>{clock.half}</span></div>
+        </div>
       </div>
     </header>
   );

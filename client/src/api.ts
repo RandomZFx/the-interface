@@ -1073,6 +1073,17 @@ export type SchoolWidget = {
 export type TrainingWidget = { session: string };
 export type GroceryWidget = { needs: number };
 
+/** Watch (server/modules/watch): YouTube videos sent to the kitchen wall. */
+export type WatchItem = { id: string; video_id: string; title: string; channel: string | null; added_by: string | null; added_at: string };
+export type WatchStatus = 'idle' | 'playing' | 'paused';
+export type WatchState = {
+  player: { status: WatchStatus; seq: number; current: WatchItem | null };
+  queue: WatchItem[];
+  recent: WatchItem[];
+};
+export type WatchAction = 'play' | 'pause' | 'resume' | 'next' | 'stop' | 'ended';
+export type WatchWidget = { status: WatchStatus; current: WatchItem | null; queued: number };
+
 // ── The Calendar (module `calendar`) — THE SHARED CONTRACT. The server module and both client
 // lanes build against exactly these shapes; change them here first, never in a lane. ──
 export type CalendarFeedId = 'family' | 'work';
@@ -2178,6 +2189,7 @@ export type HomeWidgets = {
   school?: SchoolWidget | null;
   tasks?: TasksToday & { koin_asks_waiting?: number };
   grocery?: GroceryWidget;
+  watch?: WatchWidget;
   margins?: MarginsWidget;
   calendar?: CalendarDayView;
   telly?: TellyState;
@@ -3394,6 +3406,16 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ exempt }),
     }),
+  watchState: () => call<WatchState>('/api/m/watch/state'),
+  watchAdd: (url: string, play: boolean) =>
+    call<WatchState>('/api/m/watch/add', { method: 'POST', body: JSON.stringify({ url, play }) }),
+  watchControl: (action: WatchAction, id?: string) =>
+    call<WatchState>('/api/m/watch/control', { method: 'POST', body: JSON.stringify(id ? { action, id } : { action }) }),
+  watchRemove: (id: string) =>
+    call<WatchState>('/api/m/watch/remove', { method: 'POST', body: JSON.stringify({ id }) }),
+  panelWatchState: () => call<WatchState>('/api/panel/m/watch/state'),
+  panelWatchControl: (action: WatchAction, id?: string) =>
+    call<WatchState>('/api/panel/m/watch/control', { method: 'POST', body: JSON.stringify(id ? { action, id } : { action }) }),
   groceryState: () => call<GroceryState>('/api/m/grocery/state'),
   addGroceryItem: (name: string, qty_note?: string) =>
     call<GroceryItem>('/api/m/grocery/items', {
@@ -3718,6 +3740,7 @@ export const api = {
         copywork?: CopyworkPanelBlock;
         tasks?: TasksBoard;
         grocery?: GroceryPanelBlock;
+        watch?: WatchState;
         map?: MapPanelBlock;
         /** null whenever no plan is on the table, or the plan has finished. */
         devotions?: DevotionsPanelBlock | null;

@@ -68,10 +68,10 @@
     margin: 0;
     overflow: hidden;
     font-size: 11px;
-    letter-spacing: .04em;
+    letter-spacing: .01em;
     line-height: 1.15;
     text-overflow: ellipsis;
-    text-transform: uppercase;
+    text-transform: none;
     white-space: nowrap;
   }
 

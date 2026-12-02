@@ -20,8 +20,10 @@ const current = (html: string) => [...html.matchAll(/<(?:a|button) ([^>]*)>(?:(?
   .filter((m) => /aria-current="page"|data-active="true"/.test(m[1]!)).map((m) => m[2]);
 
 test('the bar marks More for a parents-only path and Today for "/", so the seam must land on "/"', () => {
-  expect(current(bar('/calendar/keeper'))).toEqual(['More']);
-  expect(current(bar('/'))).toEqual(['Today']);
+  // 2026-12 redesign: the Calendar is pinned, so its parents-only page marks Calendar; a non-pinned one marks More.
+  expect(current(bar('/calendar/keeper'))).toEqual(['Calendar']);
+  expect(current(bar('/grocery'))).toEqual(['More']);
+  expect(current(bar('/'))).toEqual(['Home'])
 });
 
 test('App resolves a URL nobody may open through one seam that lands on "/"', () => {

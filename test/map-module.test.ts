@@ -138,9 +138,9 @@ describe("Marauder's Map registry contract", () => {
     const registered = MODULES.find((module) => module.id === 'map');
     expect(registered).toBe(map);
     expect(map.id).toBe('map');
-    expect(map.title).toBe("The Marauder's Map");
+    expect(map.title).toBe('House');
     expect(map.nav).toEqual({
-      label: "Marauder's Map",
+      label: 'House',
       glyph: '🗺',
       href: '/map',
       order: 60,
@@ -286,7 +286,7 @@ describe("Marauder's Map registry contract", () => {
       join(tmp, `${rid('without-map')}.sqlite`),
       allMigrations(without),
     );
-    expect(navigation().some((entry) => entry.href === '/map')).toBe(true);
+    expect(navigation().some((entry) => entry.href === '/map')).toBe(false); // 2026-12: registered, off the menu until Home Assistant
     expect(navigation(without).some((entry) => entry.href === '/map')).toBe(false);
     expect(
       allMigrations(without).some((migration) =>

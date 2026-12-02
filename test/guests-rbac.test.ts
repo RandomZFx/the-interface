@@ -19,16 +19,15 @@ const offlineWebSocket = class {
   }
 } as unknown as new (url: string | URL, protocols?: string | string[]) => WebSocket;
 
+// 2026-12 redesign: plain names; the Remembrall, the Map and Music are registered but off the menu.
 const MEMBER_NAV = [
   { label: 'Home', glyph: '🏠', href: '/', order: 10 },
-  { label: 'The Calendar', glyph: '🗓', href: '/calendar', order: 18 },
-  { label: 'Remembrall', glyph: '📖', href: '/remembrall', order: 20 },
-  { label: 'The Owlery', glyph: '✉', href: '/owlery', order: 40 },
-  { label: "Marauder's Map", glyph: '🗺', href: '/map', order: 60 },
-  { label: 'Music', glyph: '♫', href: '/music', order: 61 },
+  { label: 'Calendar', glyph: '🗓', href: '/calendar', order: 18 },
+  { label: 'Messages', glyph: '✉', href: '/owlery', order: 40 },
+  { label: 'Watch', glyph: '▶', href: '/watch', order: 62 },
   { label: 'Tasks', glyph: '✅', href: '/tasks', order: 72 },
   { label: 'Groceries', glyph: '🧺', href: '/grocery', order: 74 },
-  { label: 'Pensieve', glyph: '🌀', href: '/pensieve', order: 77 },
+  { label: 'Photos', glyph: '🌀', href: '/pensieve', order: 77 },
   { label: 'Family', glyph: '🃏', href: '/family', order: 90 },
 ];
 
@@ -40,16 +39,8 @@ const BRANDING = {
 };
 
 const MEMBER_WIDGETS = {
-  scriptorium: {
-    due: 0,
-    mastered: 0,
-    studied_today: { reviews: 0, minutes: 0 },
-    decks: [],
-    verses: 0,
-  },
   owlery: { sealed: 0 },
-  map: { candles: 0, quiet: true },
-  music: { room: null },
+  watch: { status: 'idle', current: null, queued: 0 },
   pensieve: { status: 'not_connected', asOf: null, total: 0, dayYears: [], years: [] },
   tasks: { day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), current_part: expect.stringMatching(/^(morning|afternoon|evening)$/), user_id: userId('Nora'), read_aloud: false, items: expect.any(Array) },
   grocery: { needs: 0 },
@@ -243,9 +234,9 @@ describe('guest RBAC and Keeper API', () => {
         role: 'guest',
         slug: 'nana',
       },
+      // The Map is off the menu (2026-12): the grant still opens its routes, below.
       nav: [
         { label: 'Home', glyph: '🏠', href: '/', order: 10 },
-        { label: "Marauder's Map", glyph: '🗺', href: '/map', order: 60 },
       ],
       season: EVERYDAY_SEASON,
       branding: BRANDING,
@@ -256,9 +247,8 @@ describe('guest RBAC and Keeper API', () => {
     expect(await home.json()).toEqual({
       nav: [
         { label: 'Home', glyph: '🏠', href: '/', order: 10 },
-        { label: "Marauder's Map", glyph: '🗺', href: '/map', order: 60 },
       ],
-      widgets: { map: { candles: 0, quiet: true } },
+      widgets: {},
     });
 
     for (let visit = 0; visit < 2; visit++) {

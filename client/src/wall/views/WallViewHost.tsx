@@ -18,6 +18,8 @@ import { shareWallZone, WallFamily } from './WallFamily.tsx';
 import { WallHouse } from './WallHouse.tsx';
 import { WallNote } from '../note/WallNote.tsx';
 import { wallNoteUse } from '../note/use.ts';
+import { WallWatch } from '../watch/WallWatch.tsx';
+import { watchStayFor } from '../watch/active.ts';
 import '../wall-views.css';
 
 /** The /api/panel blocks each door hosts, from the contract. */
@@ -36,10 +38,12 @@ const NO_PANEL: WallPanel = { today: '', blocks: {} };
 export function WallViewHost({ view, panel: given, panelAsked = 0, houseAnswer, reload, onHome, focusPerson, onMemories, under = false }: WallViewHostProps) {
   const panel = given ?? NO_PANEL;
   return (
-    <div className={`wall-view wall-view-${view}`} data-wall-view-root={view} data-wall-blocks={view === 'note' ? '' : wallDoorBlocks(view).join(' ')} inert={under}>
+    <div className={`wall-view wall-view-${view}`} data-wall-view-root={view} data-wall-blocks={view === 'note' || view === 'watch' ? '' : wallDoorBlocks(view).join(' ')} inert={under}>
       {view === 'note' ? (
         // The family's note board (lane E): a view with no door, opened from the note on the home board.
         <WallNote panel={panel} reload={reload} onHome={onHome} />
+      ) : view === 'watch' ? (
+        <WallWatch panelWatch={panel.blocks.watch} onHome={onHome} />
       ) : view === 'day' ? (
         <WallDayDoor panel={panel} onHome={onHome} onMemories={onMemories} />
       ) : view === 'family' ? (
@@ -69,7 +73,7 @@ export function useWallAutoView({ view, setView, patActive }: WallAutoViewArgs):
       loadZone: api.panelZoneMode,
       go: (next) => go.current(next, null),
       // The note board stays while it is written on and for 90 s after its last line (ISC-116).
-      stay: (shown) => (shown === 'note' ? wallNoteUse().stayFor() : 0),
+      stay: (shown) => (shown === 'note' ? wallNoteUse().stayFor() : shown === 'watch' ? watchStayFor() : 0),
     });
     auto.current = controller;
     shareWallZone(controller);

@@ -1,0 +1,37 @@
+/* WATCH in the portal. Tokens only; nothing transitions a colour. */
+.watch-screen { display: flex; flex-direction: column; gap: var(--sp-4); max-width: 720px; margin: 0 auto; }
+.watch-card {
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line-soft); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: var(--sp-5);
+}
+.watch-card h2 {
+  margin: 0 0 var(--sp-3); font: 600 15px var(--body); color: var(--ink-2); text-transform: uppercase; letter-spacing: var(--track);
+  display: flex; justify-content: space-between;
+}
+.watch-card h2 span { color: var(--ink-3); }
+.watch-send label { display: block; margin-bottom: var(--sp-2); font: 600 15px var(--body); color: var(--ink-2); }
+.watch-send input {
+  width: 100%; box-sizing: border-box; height: 48px; padding: 0 var(--sp-4); border-radius: var(--radius-sm);
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: 16px var(--body);
+}
+.watch-send input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.watch-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
+.watch-button {
+  height: 44px; padding: 0 var(--sp-5); border-radius: var(--radius-sm); border: 1px solid var(--line);
+  background: var(--surface-2); color: var(--ink); font: 600 15px var(--body); cursor: pointer;
+}
+.watch-button:disabled { opacity: .55; cursor: default; }
+.watch-primary { background: var(--accent); border-color: var(--accent); color: var(--on-fill); }
+.watch-danger { color: var(--accent-ink); }
+.watch-small { height: 36px; padding: 0 var(--sp-3); font-size: 14px; }
+.watch-notice { margin: var(--sp-3) 0 0; font-size: 14px; color: var(--ink-2); }
+.watch-empty { margin: 0; font-size: 15px; color: var(--ink-2); }
+.watch-video { display: flex; gap: var(--sp-3); align-items: center; min-width: 0; }
+.watch-video img { flex: none; width: 112px; height: 63px; border-radius: 8px; object-fit: cover; background: var(--surface-3); }
+.watch-video div { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.watch-video b { font-size: 15px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.watch-video span { font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.watch-list { list-style: none; margin: 0; padding: 0; }
+.watch-list li { padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+.watch-list li:first-child { border-top: 0; padding-top: 0; }
+.watch-row-actions { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); padding-left: calc(112px + var(--sp-3)); }

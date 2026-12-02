@@ -20,7 +20,7 @@ import { musicCard } from '../client/src/wall/home/music.ts';
 import { MusicCard } from '../client/src/wall/home/MusicCard.tsx';
 import { WALL_BLOCK_PLACES, WALL_DOCK, type WallView } from '../client/src/wall/contract.ts';
 
-const VIEWS: readonly WallView[] = ['home', 'day', 'family', 'house'];
+const VIEWS: readonly WallView[] = ['home', 'day', 'family', 'house', 'watch'];
 const DOOR_IDS = WALL_DOCK.map((d) => d.id as string).filter((id) => id !== 'pat');
 
 /** Modules that put a block on the wall and have no place on it. */
@@ -54,7 +54,8 @@ describe('ISC-13 every wall block is on the home board or one tap away', () => {
       expect(places.length, `${id} has no place`).toBeGreaterThan(0);
       for (const place of places) {
         expect(VIEWS, `${id}: ${place} is not a wall view`).toContain(place);
-        if (place !== 'home') expect(DOOR_IDS, `${id}: ${place} is not a dock door`).toContain(place);
+        // The Map's door (THE HOUSE) is off the dock until Home Assistant is set up; its block still feeds the header.
+        if (place !== 'home' && place !== 'house') expect(DOOR_IDS, `${id}: ${place} is not a dock door`).toContain(place);
       }
     }
   });

@@ -779,8 +779,9 @@ describe("Marauder's Map Phase 7 live layer", () => {
     const tokens = source('design/tokens.css');
     const themes = tokenThemes(tokens);
     expect(themes).toEqual(expect.arrayContaining(['base', 'halloween', ...CHRISTMAS_THEMES]));
-    expect(tokens.match(/--wash:/g)).toHaveLength(themes.length);
-    expect(tokens.match(/--candle-halo:/g)).toHaveLength(themes.length);
+    // Plus one more of each in the evening scheme block (:root[data-scheme="dark"]), which is not a theme word.
+    expect(tokens.match(/--wash:/g)).toHaveLength(themes.length + 1);
+    expect(tokens.match(/--candle-halo:/g)).toHaveLength(themes.length + 1);
     for (const theme of themes) {
       expect(themeBlock(theme, tokens), theme).toMatch(/--wash:/);
       expect(themeBlock(theme, tokens), theme).toMatch(/--candle-halo:/);

@@ -1530,6 +1530,9 @@ describe('review read 2, disproved: her answer is fitted in the face it is drawn
     }
     expect(source('client/index.html')).not.toContain('@font-face');
     expect(source('design/tokens.css')).not.toContain('@font-face');
-    expect(source('design/tokens.css')).toContain("--wall-serif: 'Iowan Old Style', P052, 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;");
+    // 2026-12 redesign: the wall's face is Inter, bundled from node_modules (@fontsource-variable/inter), so the Pi
+    // draws what a Mac draws; the client's own source still declares no font face.
+    expect(source('design/tokens.css')).toContain("--wall-serif: 'Inter Variable', Inter,");
+    expect(source('client/src/main.tsx')).toContain("import '@fontsource-variable/inter';");
   });
 });

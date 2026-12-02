@@ -26,7 +26,9 @@ import { FrontPage, READY as FRONT_PAGE_READY } from './front/FrontPage.tsx';
 import { WallFacesProvider } from './people/faces.tsx';
 import { wallPlacesOn, wallPlacesToday } from './home/places.ts';
 import { VoiceUndoLayer } from './views/add-event/VoiceUndo.tsx';
+import { useWatchSummons } from './watch/useWatchSummons.ts';
 import './wall.css';
+import './wall-modern.css';
 
 /** A view the stage shows under everything: the home board or a door, never the memories viewer. */
 type WallBaseView = Exclude<WallView, 'memories'>;
@@ -248,6 +250,8 @@ function WallStage() {
   // The viewer counts as a view of its own here, so the idle return closes it
   // after the same untouched 90 seconds, on the home board as on a door.
   useWallAutoView({ view: shown, setView, patActive: pat.active });
+  // A phone pressed Play now: bring the player up, whatever the wall was showing.
+  useWatchSummons(shown !== 'watch', () => setView('watch'));
 
   useWallDocument();
   useLayoutEffect(() => {

@@ -195,8 +195,8 @@ describe('ISC-93 no carry over: a day with no dinner says nothing; yesterday\'s 
                 expect(built.match(/data-place="koin"/g)?.length ?? 0, label).toBe(earning ? tasks!.lists.length : 0);
                 expect(built.includes('data-place="weather"'), label).toBe(map !== undefined);
                 expect(built.includes('data-place="countdown"'), label).toBe(countdowns !== undefined);
-                expect(built.includes('data-place="note"'), label).toBe(true);
-                expect(built.includes('data-note="written"'), label).toBe(Boolean(owlery?.note));
+                // 2026-12 redesign: the note lives behind the Notes door, never on the board.
+                expect(built.includes('data-place="note"'), label).toBe(false);
                 expect(today(built), label).toBe(liveCard);
                 expect(rowsOf(today(built)), label).toEqual(live.rows.map((row) => row.kind));
                 expect(today(built).includes('data-today-more'), label).toBe(live.more !== null);

@@ -191,9 +191,9 @@ describe('stamps and scroll memory', () => {
       const go = (next) => { if (!nav.showingAlready(next)) nav.push(next, () => {}); };
       window.addEventListener('popstate', (event) => nav.popped(event, () => {}));
       nav.install({ go });
-      go('/owlery'); tab.scrollY = 600;
+      go('/watch'); tab.scrollY = 600;
       go('/tasks');
-      go('/remembrall');
+      go('/calendar');
       go('/');
       go('/grocery');
       await tab.travel(-1);                         // the browser's own Back (the phone's edge swipe)
@@ -207,10 +207,10 @@ describe('stamps and scroll memory', () => {
     expect(probe.exitCode, probe.stderr.toString()).toBe(0);
     const moves = JSON.parse(probe.stdout.toString()) as Array<{ visit: number; direction: string; scrollTo: number; motion: boolean }>;
     expect(moves.map((m) => [m.direction, m.scrollTo, m.motion])).toEqual([
-      ['forward', 0, true],    // / → /owlery: later in the bar
-      ['back', 0, true],       // /owlery → /tasks: earlier in the bar
-      ['back', 0, true],       // /tasks → /remembrall
-      ['back', 0, true],       // /remembrall → /
+      ['forward', 0, true],    // / → /watch: later in the bar
+      ['back', 0, true],       // /watch → /tasks: earlier in the bar
+      ['back', 0, true],       // /tasks → /calendar
+      ['back', 0, true],       // /calendar → /
       ['forward', 0, true],    // / → /grocery: not a bar door
       ['back', 0, false],      // a Back the app did not start plays no motion (ISC-49)
       ['forward', 0, false],

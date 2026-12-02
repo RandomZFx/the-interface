@@ -14,7 +14,7 @@ import { createApp } from '../server/app.ts';
 import { COOKIE } from '../server/auth.ts';
 import { rid, sha256 } from '../server/lib/ids.ts';
 import type { BurrowModule } from '../server/module.ts';
-import { MODULES } from '../server/modules/index.ts';
+import { HIDDEN_FROM_NAV, MODULES } from '../server/modules/index.ts';
 import { calendar } from '../server/modules/calendar/index.ts';
 import { seedFeeds } from '../server/modules/calendar/feeds.ts';
 import { seedUsers, userId } from '../server/seed.ts';
@@ -147,13 +147,13 @@ describe('the wall panel and the home screen gain a block, and nothing else move
 
     const alex = userId('Alex');
     const expected = Object.fromEntries(
-      withoutCalendar().map((module) => [
+      withoutCalendar().filter((module) => !HIDDEN_FROM_NAV.has(module.id)).map((module) => [
         module.id,
         module.widget({ db: app.db, userId: alex, today: new Date(NOW) }),
       ]),
     );
 
-    expect(Object.keys(expected).length).toBeGreaterThan(5);
+    expect(Object.keys(expected).length).toBeGreaterThanOrEqual(5);
     expect(Object.keys(served.widgets)).toContain('calendar');
     for (const key of Object.keys(expected)) {
       expect({ key, widget: JSON.stringify(served.widgets[key]) }).toEqual({

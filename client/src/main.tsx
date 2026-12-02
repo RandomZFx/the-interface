@@ -3,17 +3,21 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import { documentRetired, onRetired, takeDown, watchDocument } from './kept.ts';
 import { personActed } from './kept.ts';
+import '@fontsource-variable/inter';
 import './app.css';
+import { startSchemeClock } from './scheme.ts';
 import './map-batch.css';
 import './owlery-canvas.css';
 import './family-shell.css';
 import './burrow-dropdown.css';
+import './modern.css';
 
 // The theme is the server's: `index.html` arrives with the house season stamped
 // on <html data-theme>, and the session or the wall payload repaints it
 // (christmas/season.tsx). Nothing a device stores decides it (Christmas ISC-51).
 
 const container = document.getElementById('root')!;
+startSchemeClock();
 const root = createRoot(container);
 
 // Smooth pass round 3 (ISA Decisions 2026-11-12 S4, A5, A7). When the server answers this document as anyone but the

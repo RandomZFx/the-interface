@@ -297,7 +297,9 @@ describe('the weather steps out of the header for the timers (the rule agreed wi
     unhoisted(html(createElement(TimersShow, { state }, createElement(WallHeader, { now: NOW, lost, weather: reading, places }))));
   /** The header's own children, in order, as `tag.class[place]`. */
   const parts = (markup: string) => {
-    const inner = /^<header class="wall-header" data-wall-card="header">([\s\S]*)<\/header>$/.exec(markup)?.[1];
+    // 2026-12 redesign: the right-hand group (timers, weather, Timer, clock) is one wrapper; read through it.
+    const flat = markup.replace('<div class="wall-head-right">', '').replace(/<\/div><\/header>$/, '</header>');
+    const inner = /^<header class="wall-header" data-wall-card="header">([\s\S]*)<\/header>$/.exec(flat)?.[1];
     expect(inner, 'the header renders').toBeDefined();
     const out: string[] = [];
     let depth = 0;
@@ -339,8 +341,8 @@ describe('the weather steps out of the header for the timers (the rule agreed wi
   test('none running: the weather in its place and the whole date beside the clock, as today', () => {
     const quiet = header(timers(0), ['weather']);
     expect(parts(quiet)).toEqual(['div.wall-word', 'div.wall-place[weather]', 'div.wall-when']);
-    expect(quiet).toContain('<small>FAMILY PORTAL</small>');
-    expect(quiet).toContain('<div class="wall-date">Sunday 22 November</div>');
+    expect(quiet).toContain('<small>22 November</small>');
+    expect(quiet).toContain('<b class="wall-weekday">Sunday</b>');
     expect(quiet).toContain('class="wall-wx"');
   });
 
@@ -348,7 +350,7 @@ describe('the weather steps out of the header for the timers (the rule agreed wi
     const one = header(timers(1), ['weather']);
     expect(parts(one)).toEqual(['div.wall-word', 'div.wall-timer-pills', 'div.wall-place[weather]', 'div.wall-when']);
     expect(one.match(/data-timers="pill"/g)).toHaveLength(1);
-    expect(one).toContain('<small>Sunday 22 November</small>');
+    expect(one).toContain('<small>22 November</small>');
     expect(one).not.toContain('class="wall-date"');
   });
 
@@ -359,8 +361,8 @@ describe('the weather steps out of the header for the timers (the rule agreed wi
       expect(parts(busy), String(running)).toEqual(['div.wall-word', 'div.wall-timer-pills', 'div.wall-when']);
       expect(busy, String(running)).not.toMatch(/data-place=|wall-wx/);
       // The date is back beside the clock, short, as the timers draw it; the family's name under THE BURROW.
-      expect(busy, String(running)).toContain('<small>FAMILY PORTAL</small>');
-      expect(busy, String(running)).toContain('class="wall-date"');
+      expect(busy, String(running)).toContain('<small>22 November</small>');
+      expect(busy, String(running)).toContain('class="wall-weekday"');
       expect(busy, String(running)).toBe(header(state, []));
       expect(busy.match(/data-timers="pill"/g)!.length + (busy.includes('data-timers="more"') ? 1 : 0), String(running)).toBeGreaterThanOrEqual(2);
     }
@@ -382,7 +384,7 @@ describe('the weather steps out of the header for the timers (the rule agreed wi
       const lost = header(timers(running), ['weather'], LOST);
       expect(parts(lost), String(running)).toEqual(['div.wall-word', 'div.wall-timer-pills', 'div.wall-when']);
       expect(lost, String(running)).toContain('role="alert"');
-      expect(lost, String(running)).toContain('class="wall-date"');
+      expect(lost, String(running)).toContain('class="wall-weekday"');
       expect(lost, String(running)).toBe(header(timers(running), [], LOST));
     }
     expect(parts(header(timers(0, true), ['weather'], LOST))).toEqual(['div.wall-word', 'div.wall-timer-pills', 'div.wall-when']);
@@ -405,7 +407,7 @@ describe('the weather steps out of the header for the timers (the rule agreed wi
       // The header's element is made once, as the board makes it between its own clock ticks.
       const board = createElement(WallHeader, { now: NOW, lost: null, weather: reading, places: ['weather'] });
       const show = (state: TimersState) => act(() => { root.render(createElement(TimersShow, { state }, board)); });
-      const has = (selector: 'weather' | 'date') => dom.container.findAll(selector === 'weather' ? 'data-place' : 'class', selector === 'weather' ? 'weather' : 'wall-date').length > 0;
+      const has = (selector: 'weather' | 'date') => dom.container.findAll(selector === 'weather' ? 'data-place' : 'class', selector === 'weather' ? 'weather' : 'wall-weekday').length > 0;
       let tick = 0;
       const seconds = async (running: number, missed: boolean, n: number) => {
         for (let i = 0; i < n; i++) await show(timers(running, missed, tick++));

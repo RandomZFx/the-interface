@@ -49,8 +49,10 @@ export function TasksCard({ board, onRing, countdowns, now, places = [] }: {
               onClick={() => onRing(ring.id)}
             >
               <span className="wall-ring" style={{ '--p': ring.finished ? 100 : ring.pct } as CSSProperties}><PersonMark shape="ring" id={ring.id} initial={ring.initial} /></span>
-              <b>{ring.name}</b>
-              <span className="wall-girl-count">{ring.words}</span>
+              <span className="wall-girl-mid">
+                <span className="wall-girl-top"><b>{ring.name}</b><span className="wall-girl-count">{ring.finished && ring.total > 0 ? `${ring.words} · done` : ring.words}</span></span>
+                <span className="wall-bar" aria-hidden="true"><i style={{ width: `${ring.finished ? 100 : Math.max(2, ring.pct)}%` }} /></span>
+              </span>
               {koin ? <span className="wall-place" data-place="koin"><KoinBadge koin={board.lists.find((list) => list.id === ring.id)?.koin} name={ring.name} /></span> : null}
             </button>
           ))}
@@ -58,7 +60,7 @@ export function TasksCard({ board, onRing, countdowns, now, places = [] }: {
       )}
       {countdown
         ? <div className="wall-place" data-place="countdown"><CountdownLine countdowns={countdowns} now={now ?? new Date()} /></div>
-        : <p className="wall-tasks-foot">Tap your name to tick your tasks</p>}
+        : <p className="wall-tasks-foot">Tap your name to check off your tasks</p>}
     </section>
   );
 }

@@ -9,9 +9,11 @@ import type { ReactNode } from 'react';
 import type { WallDoor } from '../contract.ts';
 
 export const WALL_VIEW_TITLE: Record<WallDoor, { title: string; sub: string }> = {
-  day: { title: 'THE DAY', sub: 'calendar · photos · the house list' },
-  family: { title: 'FAMILY', sub: 'tasks · verses' },
-  house: { title: 'THE HOUSE', sub: 'the Map · lights · spells' },
+  day: { title: 'Calendar', sub: 'Week · Month · Photos · Groceries' },
+  family: { title: 'Tasks', sub: 'Chores · Rewards' },
+  house: { title: 'House', sub: 'Rooms · Lights' },
+  note: { title: 'Notes', sub: 'Draw · Leave a note' },
+  watch: { title: 'Watch', sub: 'YouTube' },
 };
 
 export function WallDoorIcon({ door }: { door: WallDoor | 'home' }) {

@@ -27,7 +27,7 @@ import { NoteSheet } from './NoteSheet.tsx';
 import { NoteMark } from './marks.tsx';
 import './wall-note.css';
 
-export const READY: boolean = true;
+export const READY: boolean = false; // 2026-12 redesign: the note lives behind the Notes door, not on the board.
 
 export type NoteSlipProps = {
   note: OwleryNote | null | undefined;

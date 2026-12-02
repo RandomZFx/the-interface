@@ -143,7 +143,7 @@ describe('the idle return leaves the note board only once it is no longer writte
 
   test('the shell asks the note\'s own in-use, for the note view only, and the board tells it of every line', () => {
     const host = source('client/src/wall/views/WallViewHost.tsx');
-    expect(host).toContain("stay: (shown) => (shown === 'note' ? wallNoteUse().stayFor() : 0),");
+    expect(host).toContain("stay: (shown) => (shown === 'note' ? wallNoteUse().stayFor() : shown === 'watch' ? watchStayFor() : 0),");
     const board = source('client/src/wall/note/WallNote.tsx');
     expect(board).toContain('use.down();');
     expect(board).toContain('use.lifted();');

@@ -1,0 +1,54 @@
+# ZimaOS app definition for The Interface (installed to /var/lib/casaos/apps/the-interface/).
+# The image is built on the ZimaOS box from the repo: docker build -t the-interface:latest .
+# Data (the SQLite database, uploads, initial credentials) lives in /DATA/AppData/the-interface-data.
+name: the-interface
+services:
+  the-interface:
+    image: the-interface:latest
+    container_name: the-interface
+    user: "1000:1000"
+    ports:
+      - target: 7780
+        published: "7780"
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/the-interface-data
+        target: /app/var
+    env_file:
+      - path: /DATA/AppData/the-interface-data/.env
+        required: false
+    environment:
+      BURROW_TZ: America/Chicago
+      BURROW_WALL_NETS: 127.0.0.1,::1,private
+    restart: unless-stopped
+    x-casaos:
+      ports:
+        - container: "7780"
+          description:
+            en_us: Web UI (family portal at /, kitchen wall at /panel)
+      volumes:
+        - container: /app/var
+          description:
+            en_us: Database, uploads and settings
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: the-interface
+  author: RandomZFx
+  developer: RandomZFx
+  category: Utilities
+  description:
+    en_us: Family calendar, chores and points, groceries, notes, photos and YouTube on the kitchen screen.
+  tagline:
+    en_us: Family command center
+  title:
+    en_us: The Interface
+    custom: ""
+  icon: http://192.168.1.85:7780/icon.svg
+  index: /
+  port_map: "7780"
+  scheme: http
+  store_app_id: the-interface
+  hostname: ""

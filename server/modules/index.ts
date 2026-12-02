@@ -9,6 +9,7 @@ import { music } from './music/index.ts';
 import { pensieve } from './pensieve/index.ts';
 import { tasks } from './tasks/index.ts';
 import { map } from './map/index.ts';
+import { watch } from './watch/index.ts';
 
 /**
  * THE REGISTRY.
@@ -18,7 +19,14 @@ import { map } from './map/index.ts';
  * navigation, the home screen, the wall panel and the export — with no other
  * edit anywhere in the codebase. (ISC-42)
  */
-export const MODULES: BurrowModule[] = [scriptorium, owlery, grocery, calendar, music, pensieve, tasks, map];
+export const MODULES: BurrowModule[] = [scriptorium, owlery, grocery, calendar, music, pensieve, tasks, map, watch];
+
+/**
+ * Registered but kept off the portal menu (2026-12 redesign): their data and
+ * routes stay (the Map's timers and weather feed the wall header), and a module
+ * comes back by leaving this list. The Map returns once Home Assistant is set up.
+ */
+export const HIDDEN_FROM_NAV: ReadonlySet<string> = new Set(['scriptorium', 'music', 'map']);
 
 // Tasks asks the registered modules for the daily habits they keep (the contract's `dailyHabits`).
 habitsFrom(() => MODULES);
@@ -55,7 +63,7 @@ export function navigation(
     : mods;
   return [
     { label: 'Home', glyph: '🏠', href: '/', order: 10 },
-    ...visibleModules.filter(m => !m.parentsOnly || viewer?.admin === true).map((m) => m.nav),
+    ...visibleModules.filter(m => !HIDDEN_FROM_NAV.has(m.id) && (!m.parentsOnly || viewer?.admin === true)).map((m) => m.nav),
     ...(viewer?.family === false
       ? []
       : [{ label: 'Family', glyph: '🃏', href: '/family', order: 90 }]),

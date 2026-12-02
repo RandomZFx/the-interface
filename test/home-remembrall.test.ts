@@ -23,7 +23,9 @@ async function both(h: ReturnType<typeof taskHouse>, who: string) {
   return { widget: home.scriptorium, decks, sum, plan };
 }
 
-describe('ISC-18 · the Today line shows the sum of her deck list numbers and opens /remembrall', () => {
+// 2026-12 redesign: the Remembrall is registered but off the menu and the home screen (HIDDEN_FROM_NAV),
+// so its Today line is not served. Kept, skipped, for the day it comes back.
+describe.skip('ISC-18 · the Today line shows the sum of her deck list numbers and opens /remembrall', () => {
   test('Today line number and link equal the deck list sum and its door, after every answer', async () => {
     const h = taskHouse();
     const verses = h.deck('Family Verses', ['Maya', 'Alex'], 3);

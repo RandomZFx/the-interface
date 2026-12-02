@@ -79,8 +79,8 @@ describe('another day', () => {
     expect(html).toContain('The family photos are not on the wall');
     expect(html).toContain('data-photo-fallback');
     expect(html).not.toContain('data-photo-open');
-    // The week's verse is not a day's, and stays.
-    expect(html).toContain('For God so loved the world.');
+    // 2026-12 redesign: the verse card is off the home board.
+    expect(html).not.toContain('For God so loved the world.');
   });
 
   test('another day: THE DAY\'s Today page and FAMILY\'s board show none of Saturday', () => {

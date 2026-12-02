@@ -25,9 +25,9 @@ describe('wall header · clock', () => {
     expect(CLOCK_TICK_MS).toBeLessThanOrEqual(15_000);
     const html = renderToStaticMarkup(createElement(WallHeader, { now: new Date('2026-11-21T20:34:10Z'), lost: null }));
     expect(html).toContain('data-wall-card="header"');
-    expect(html).toContain('THE BURROW');
+    expect(html).toContain('<b class="wall-weekday">Saturday</b>');
     expect(html).toContain('2:34');
-    expect(html).toContain('Saturday 21 November');
+    expect(html).toContain('<small>21 November</small>');
   });
 });
 

@@ -1,0 +1,42 @@
+/* ============================================================
+   Portal modernisation (2026-12 redesign). Loaded last by main.tsx.
+   The tokens (design/tokens.css) carry the palette and type; this file
+   only takes away the old print-craft ornament the components still draw:
+   the woven wallpaper, inner keylines, gilt corners, and letter-spaced
+   capitals on buttons. Tokens only; nothing transitions a colour.
+   ============================================================ */
+
+/* The woven wallpaper and its dots. */
+.weave { display: none; }
+
+/* Inner keylines and gilt corners on cards. */
+.home-sheet::before,
+.wall-month-sheet::before,
+.wall-week-sheet::before,
+.wall-ts-sheet::before { content: none; }
+.corner { display: none; }
+
+/* The wordmark: the house's name, plainly. */
+.wordmark { letter-spacing: -.01em; font-weight: 700; text-transform: none; }
+.wordmark .drop { color: inherit; }
+
+/* Buttons read in sentence case, not letter-spaced capitals. */
+button, .btn, .home-cta, a.home-cta {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.home-cta { font-weight: 600; border-radius: var(--radius-sm); }
+
+/* Pills and chips: rounder, flatter. */
+.pill { border-radius: var(--radius-pill); }
+
+/* Letter-spaced capitals, wherever the old print look used them: labels,
+   kickers, captions, group titles, the phone bar and the wordmark. html body
+   lifts these over the components' own rules without !important. */
+html body .wordmark, html body .wordmark .drop { letter-spacing: -.01em; }
+html body :is(.label, .navgroup-title, .k, .kicker, .subline, .home-cta, .family-mobile-nav-item,
+  [class*="-label"], [class*="kicker"], [class*="caption"], [class*="-title"], [class*="-head"], [class*="-word"]) {
+  letter-spacing: .02em;
+}
+html body :is(.family-mobile-nav-item, .home-cta, button) { text-transform: none; }
+.masthead .rule { display: none; }
