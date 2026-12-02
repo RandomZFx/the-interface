@@ -27,6 +27,8 @@ import { WallFacesProvider } from './people/faces.tsx';
 import { wallPlacesOn, wallPlacesToday } from './home/places.ts';
 import { VoiceUndoLayer } from './views/add-event/VoiceUndo.tsx';
 import { useWatchSummons } from './watch/useWatchSummons.ts';
+import { useDisplay } from './settings/useDisplay.ts';
+import './settings/wall-settings.css';
 import './wall.css';
 import './wall-modern.css';
 
@@ -252,6 +254,8 @@ function WallStage() {
   useWallAutoView({ view: shown, setView, patActive: pat.active });
   // A phone pressed Play now: bring the player up, whatever the wall was showing.
   useWatchSummons(shown !== 'watch', () => setView('watch'));
+  // Software dimming (a monitor without HDMI brightness) and tap-to-wake at night (settings/useDisplay.ts).
+  const { dim } = useDisplay();
 
   useWallDocument();
   useLayoutEffect(() => {
@@ -372,6 +376,7 @@ function WallStage() {
         <PatLayer />
         <TimersLayer home={view === 'home'} />
       </div>
+      {dim > 0 ? <div className="wall-dim" aria-hidden="true" style={{ opacity: dim }} /> : null}
       </WallFacesProvider>
       </WallHoldContext.Provider>
   );

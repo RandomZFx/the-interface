@@ -281,7 +281,7 @@ describe('ISC-29 and ISC-30 each door opens a full-stage view with one Home cont
         const homes = html.match(/<button[^>]*data-wall-home=""[^>]*>/g) ?? [];
         expect(homes).toHaveLength(1);
         expect(homes[0]).toContain('type="button"');
-        expect(html).toContain('HOME</span>');
+        expect(html).toContain('Home</span>');
       }
     });
   }

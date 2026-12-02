@@ -13,6 +13,8 @@ export type WallHeaderProps = {
   weather?: MapWeather;
   /** The board's places that are on. */
   places?: readonly WallPlaceId[];
+  /** Open Settings (the gear beside the clock). */
+  onSettings?: () => void;
 };
 
 /**
@@ -49,7 +51,7 @@ export function WallHeader(props: WallHeaderProps) {
   return <HeaderRoomGate><WallHeaderRow {...props} /></HeaderRoomGate>;
 }
 
-function WallHeaderRow({ now, lost, weather, places = [] }: WallHeaderProps) {
+function WallHeaderRow({ now, lost, weather, places = [], onSettings }: WallHeaderProps) {
   const clock = houseClock(now);
   const room = useHeaderRoom();
   const timers = room.timers;
@@ -70,6 +72,11 @@ function WallHeaderRow({ now, lost, weather, places = [] }: WallHeaderProps) {
         <div className="wall-when">
           <div className="wall-clock">{clock.time}<span>{clock.half}</span></div>
         </div>
+        {onSettings ? (
+          <button type="button" className="wall-gear" data-wall-settings="" aria-label="Settings: sound, Bluetooth and display" onClick={onSettings}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></svg>
+          </button>
+        ) : null}
       </div>
     </header>
   );

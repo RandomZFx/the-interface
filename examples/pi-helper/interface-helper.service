@@ -1,0 +1,12 @@
+[Unit]
+Description=The Interface: Pi device helper (audio, Bluetooth, display)
+After=pipewire.service wireplumber.service
+
+[Service]
+ExecStart=/usr/bin/python3 %h/interface-helper/interface_helper.py
+Environment=INTERFACE_ORIGINS=http://192.168.1.85:7780
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

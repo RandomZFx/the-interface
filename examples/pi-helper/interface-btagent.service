@@ -1,0 +1,11 @@
+[Unit]
+Description=The Interface: accept phones pairing to the Pi as a Bluetooth speaker
+After=bluetooth.target
+
+[Service]
+ExecStart=/usr/bin/bt-agent --capability=NoInputNoOutput
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

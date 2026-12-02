@@ -1,0 +1,11 @@
+[Unit]
+Description=The Interface: AirPlay speaker (shairport-sync)
+After=pipewire-pulse.service network-online.target
+
+[Service]
+ExecStart=/usr/bin/shairport-sync --name "The Interface" --output pa
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

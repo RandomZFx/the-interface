@@ -1,0 +1,22 @@
+import { describe, expect, test } from 'bun:test';
+import { inNight, stepTime, timeWords } from '../client/src/wall/settings/helper.ts';
+
+describe('wall Settings: the night window and its times (2026-12)', () => {
+  const at = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); const d = new Date(2026, 11, 2); d.setHours(h!, m!); return d; };
+  test('a window across midnight, one inside a day, and an off switch', () => {
+    const night = { enabled: true, off: '23:00', on: '06:30' };
+    expect(['23:00', '23:59', '00:00', '06:29'].every((t) => inNight(night, at(t)))).toBe(true);
+    expect(['06:30', '12:00', '22:59'].some((t) => inNight(night, at(t)))).toBe(false);
+    const nap = { enabled: true, off: '13:00', on: '15:00' };
+    expect(inNight(nap, at('14:00'))).toBe(true);
+    expect(inNight(nap, at('15:00'))).toBe(false);
+    expect(inNight({ ...night, enabled: false }, at('02:00'))).toBe(false);
+  });
+  test('times step by half hours round the clock and read as a clock does', () => {
+    expect(stepTime('23:30', 30)).toBe('00:00');
+    expect(stepTime('00:00', -30)).toBe('23:30');
+    expect(timeWords('23:00')).toBe('11:00 PM');
+    expect(timeWords('00:30')).toBe('12:30 AM');
+    expect(timeWords('12:00')).toBe('12:00 PM');
+  });
+});

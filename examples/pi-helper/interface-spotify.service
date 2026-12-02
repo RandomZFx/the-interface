@@ -1,0 +1,11 @@
+[Unit]
+Description=The Interface: Spotify Connect speaker (librespot)
+After=pipewire-pulse.service network-online.target
+
+[Service]
+ExecStart=/usr/bin/librespot --name "The Interface" --device-type speaker --backend pulseaudio --bitrate 320 --initial-volume 70 --cache %h/.cache/librespot
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

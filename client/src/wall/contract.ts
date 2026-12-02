@@ -17,9 +17,9 @@ export const WALL_H = 1080;
  * opened from the note on the home board, so the wall never reloads under a
  * hand that is writing.
  */
-export type WallView = 'home' | 'day' | 'family' | 'house' | 'memories' | 'note' | 'watch';
+export type WallView = 'home' | 'day' | 'family' | 'house' | 'memories' | 'note' | 'watch' | 'settings';
 /** The three doors the dock opens, named, so a new view is never a door by accident. */
-export type WallDoor = 'day' | 'family' | 'house' | 'note' | 'watch';
+export type WallDoor = 'day' | 'family' | 'house' | 'note' | 'watch' | 'settings';
 
 /** What GET /api/panel answers. */
 export type WallPanel = Awaited<ReturnType<typeof api.panel>>;

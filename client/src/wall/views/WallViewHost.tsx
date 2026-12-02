@@ -20,6 +20,7 @@ import { WallNote } from '../note/WallNote.tsx';
 import { wallNoteUse } from '../note/use.ts';
 import { WallWatch } from '../watch/WallWatch.tsx';
 import { watchStayFor } from '../watch/active.ts';
+import { WallDeviceSettings } from '../settings/WallDeviceSettings.tsx';
 import '../wall-views.css';
 
 /** The /api/panel blocks each door hosts, from the contract. */
@@ -38,10 +39,12 @@ const NO_PANEL: WallPanel = { today: '', blocks: {} };
 export function WallViewHost({ view, panel: given, panelAsked = 0, houseAnswer, reload, onHome, focusPerson, onMemories, under = false }: WallViewHostProps) {
   const panel = given ?? NO_PANEL;
   return (
-    <div className={`wall-view wall-view-${view}`} data-wall-view-root={view} data-wall-blocks={view === 'note' || view === 'watch' ? '' : wallDoorBlocks(view).join(' ')} inert={under}>
+    <div className={`wall-view wall-view-${view}`} data-wall-view-root={view} data-wall-blocks={view === 'note' || view === 'watch' || view === 'settings' ? '' : wallDoorBlocks(view).join(' ')} inert={under}>
       {view === 'note' ? (
         // The family's note board (lane E): a view with no door, opened from the note on the home board.
         <WallNote panel={panel} reload={reload} onHome={onHome} />
+      ) : view === 'settings' ? (
+        <WallDeviceSettings onHome={onHome} />
       ) : view === 'watch' ? (
         <WallWatch panelWatch={panel.blocks.watch} onHome={onHome} />
       ) : view === 'day' ? (

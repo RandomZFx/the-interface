@@ -1,0 +1,388 @@
+#!/usr/bin/env python3
+"""
+The Interface — Pi device helper (2026-12).
+
+A tiny local service on the kitchen Pi that the wall's Settings screen calls:
+audio outputs and volume (PipeWire/WirePlumber), Bluetooth speakers and phones
+(bluetoothctl), the monitor's brightness and volume over DDC/CI (ddcutil), and
+the screen's power (wlopm) with an optional overnight schedule.
+
+It listens on 127.0.0.1 only, so nothing off the Pi can reach it, and it answers
+only the wall's own origin (INTERFACE_ORIGINS). Standard library only.
+
+Run as the desktop user (a systemd --user service), so it shares the user's
+PipeWire session and Wayland display.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import threading
+import time
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PORT = int(os.environ.get("INTERFACE_HELPER_PORT", "7781"))
+ORIGINS = {o.strip() for o in os.environ.get("INTERFACE_ORIGINS", "http://192.168.1.85:7780").split(",") if o.strip()}
+STATE_PATH = os.path.expanduser("~/.config/interface-helper.json")
+MAC = re.compile(r"^[0-9A-F]{2}(:[0-9A-F]{2}){5}$")
+HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+os.environ.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+os.environ.setdefault("WAYLAND_DISPLAY", "wayland-0")
+
+_lock = threading.Lock()
+_state = {"soft_brightness": 100, "night": {"enabled": False, "off": "23:00", "on": "06:30"}, "screen_on": True, "woke_until": 0}
+_scan = {"until": 0}
+
+
+def load_state():
+    try:
+        with open(STATE_PATH) as f:
+            saved = json.load(f)
+        _state.update({k: v for k, v in saved.items() if k in ("soft_brightness", "night")})
+    except (OSError, ValueError):
+        pass
+
+
+def save_state():
+    os.makedirs(os.path.dirname(STATE_PATH), exist_ok=True)
+    with open(STATE_PATH, "w") as f:
+        json.dump({"soft_brightness": _state["soft_brightness"], "night": _state["night"]}, f)
+
+
+def run(args, timeout=15):
+    """Run a command; return (ok, stdout). Never raises."""
+    try:
+        p = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        return p.returncode == 0, p.stdout + p.stderr
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return False, str(e)
+
+
+# ── audio ────────────────────────────────────────────────────────────────────
+
+def audio():
+    ok, out = run(["pw-dump"], timeout=10)
+    sinks = []
+    if ok:
+        try:
+            for o in json.loads(out):
+                props = (o.get("info") or {}).get("props") or {}
+                if o.get("type", "").endswith("Node") and props.get("media.class") == "Audio/Sink":
+                    sinks.append({
+                        "id": o["id"],
+                        "name": props.get("node.description") or props.get("node.name") or f"Output {o['id']}",
+                        "bluetooth": str(props.get("node.name", "")).startswith("bluez_output"),
+                    })
+        except ValueError:
+            pass
+    default = None
+    ok, out = run(["wpctl", "inspect", "@DEFAULT_AUDIO_SINK@"], timeout=5)
+    m = re.search(r"^id (\d+)", out, re.M) if ok else None
+    if m:
+        default = int(m.group(1))
+    volume, muted = None, False
+    ok, out = run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"], timeout=5)
+    m = re.search(r"Volume:\s*([\d.]+)", out) if ok else None
+    if m:
+        volume = round(float(m.group(1)) * 100)
+        muted = "MUTED" in out
+    for s in sinks:
+        s["default"] = s["id"] == default
+        # Friendlier names for the Pi's own outputs.
+        if not s["bluetooth"]:
+            s["name"] = "Monitor speakers (HDMI)" if "HDMI" in s["name"] else "Headphone jack" if "Stereo" in s["name"] else s["name"]
+    return {"outputs": sinks, "volume": volume, "muted": muted}
+
+
+def set_output(sink_id):
+    ids = {s["id"] for s in audio()["outputs"]}
+    if sink_id not in ids:
+        return False, "That output is not available."
+    ok, out = run(["wpctl", "set-default", str(sink_id)])
+    return ok, "" if ok else out
+
+
+def set_volume(level):
+    level = max(0, min(100, int(level)))
+    ok, out = run(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{level / 100:.2f}"])
+    run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0"])
+    return ok, "" if ok else out
+
+
+# ── bluetooth ────────────────────────────────────────────────────────────────
+
+def bt(*args, timeout=20):
+    return run(["bluetoothctl", *args], timeout=timeout)
+
+
+def bluetooth():
+    ok, out = bt("show", timeout=5)
+    powered = ok and "Powered: yes" in out
+    discoverable = ok and "Discoverable: yes" in out
+    devices = []
+    if ok:
+        _, listing = bt("devices", timeout=5)
+        for line in listing.splitlines():
+            m = re.match(r"Device ([0-9A-F:]{17}) (.+)", line.strip())
+            if not m:
+                continue
+            mac, name = m.group(1), m.group(2)
+            _, info = bt("info", mac, timeout=5)
+            icon = re.search(r"Icon: (\S+)", info)
+            devices.append({
+                "mac": mac,
+                "name": name,
+                "paired": "Paired: yes" in info,
+                "connected": "Connected: yes" in info,
+                "kind": icon.group(1) if icon else "",
+                # A speaker or headphones to play to; a phone plays to us.
+                "audio": bool(re.search(r"Audio Sink|0000110b", info, re.I)),
+                "phone": bool(icon and icon.group(1).startswith("phone")),
+            })
+    return {"available": ok, "powered": powered, "discoverable": discoverable, "scanning": time.time() < _scan["until"], "devices": devices}
+
+
+def bt_scan(seconds=20):
+    _scan["until"] = time.time() + seconds
+    threading.Thread(target=lambda: bt("--timeout", str(seconds), "scan", "on", timeout=seconds + 5), daemon=True).start()
+    return True, ""
+
+
+def bt_action(action, mac):
+    if not MAC.match(mac or ""):
+        return False, "That is not a Bluetooth address."
+    if action == "connect":
+        bt("pair", mac, timeout=25)
+        bt("trust", mac, timeout=5)
+        ok, out = bt("connect", mac, timeout=25)
+        if ok:
+            # A speaker becomes the output the moment it connects.
+            threading.Thread(target=_follow_bluetooth_sink, args=(mac,), daemon=True).start()
+        return ok, "" if ok else "Could not connect. Put the speaker in pairing mode and try again."
+    if action == "disconnect":
+        ok, out = bt("disconnect", mac, timeout=10)
+        return ok, "" if ok else out
+    if action == "forget":
+        ok, out = bt("remove", mac, timeout=10)
+        return ok, "" if ok else out
+    return False, "Unknown Bluetooth action."
+
+
+def _follow_bluetooth_sink(mac):
+    want = "bluez_output." + mac.replace(":", "_")
+    for _ in range(20):
+        ok, out = run(["pw-dump"], timeout=10)
+        if ok:
+            try:
+                for o in json.loads(out):
+                    props = (o.get("info") or {}).get("props") or {}
+                    if str(props.get("node.name", "")).startswith(want):
+                        run(["wpctl", "set-default", str(o["id"])])
+                        return
+            except ValueError:
+                pass
+        time.sleep(1)
+
+
+def bt_power(on):
+    if on:
+        run(["rfkill", "unblock", "bluetooth"], timeout=5)
+    ok, out = bt("power", "on" if on else "off", timeout=10)
+    return ok, "" if ok else "Bluetooth would not turn on. It may still be blocked: re-run the Pi setup."
+
+
+def bt_discoverable(on, seconds=180):
+    """Let a phone find and pair with the Pi (as a speaker), for a few minutes."""
+    if on:
+        bt("pairable", "on", timeout=5)
+        bt("discoverable-timeout", str(seconds), timeout=5)
+    ok, out = bt("discoverable", "on" if on else "off", timeout=5)
+    return ok, "" if ok else out
+
+
+# ── display ──────────────────────────────────────────────────────────────────
+
+def ddc(*args, timeout=10):
+    if not shutil.which("ddcutil"):
+        return False, "ddcutil missing"
+    return run(["ddcutil", "--noverify", *args], timeout=timeout)
+
+
+def vcp(code):
+    ok, out = ddc("getvcp", code, "--brief")
+    m = re.search(r"VCP \w+ C (\d+) (\d+)", out) if ok else None
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def display():
+    bright = vcp("10")
+    vol = vcp("62")
+    return {
+        "brightness": round(bright[0] * 100 / max(1, bright[1])) if bright else _state["soft_brightness"],
+        "hardware_brightness": bright is not None,
+        "monitor_volume": round(vol[0] * 100 / max(1, vol[1])) if vol else None,
+        "soft_brightness": _state["soft_brightness"],
+        "screen_on": _state["screen_on"],
+        "night": _state["night"],
+    }
+
+
+def set_brightness(level):
+    level = max(5, min(100, int(level)))
+    cur = vcp("10")
+    if cur:
+        ok, out = ddc("setvcp", "10", str(round(level * cur[1] / 100)))
+        if ok:
+            return True, ""
+    # No hardware control: the wall dims itself by this much.
+    with _lock:
+        _state["soft_brightness"] = level
+        save_state()
+    return True, ""
+
+
+def set_monitor_volume(level):
+    cur = vcp("62")
+    if not cur:
+        return False, "This monitor does not take volume over HDMI."
+    ok, out = ddc("setvcp", "62", str(round(max(0, min(100, int(level))) * cur[1] / 100)))
+    return ok, "" if ok else out
+
+
+def screen(on):
+    ok, out = run(["wlopm", "--on" if on else "--off", "*"], timeout=5)
+    if ok:
+        _state["screen_on"] = on
+    return ok, "" if ok else out
+
+
+def in_night(now=None):
+    night = _state["night"]
+    if not night.get("enabled"):
+        return False
+    t = (now or datetime.now()).strftime("%H:%M")
+    off, on = night["off"], night["on"]
+    return (off <= t or t < on) if off > on else (off <= t < on)
+
+
+def night_loop():
+    """Every 30 s: off inside the night window (unless woken by a touch), on outside it."""
+    while True:
+        try:
+            want_on = not in_night() or time.time() < _state["woke_until"]
+            if want_on != _state["screen_on"]:
+                screen(want_on)
+        except Exception:  # keep the loop alive whatever one pass does
+            pass
+        time.sleep(30)
+
+
+def wake(minutes=10):
+    _state["woke_until"] = time.time() + minutes * 60
+    return screen(True)
+
+
+# ── http ─────────────────────────────────────────────────────────────────────
+
+def status():
+    return {"audio": audio(), "bluetooth": bluetooth(), "display": display(), "music": music()}
+
+
+def music():
+    def active(unit):
+        ok, out = run(["systemctl", "--user", "is-active", unit], timeout=5)
+        return out.strip() == "active"
+    return {"spotify": active("interface-spotify"), "airplay": active("interface-airplay"), "name": "The Interface"}
+
+
+ROUTES = {
+    "/audio/output": lambda b: set_output(int(b.get("id", -1))),
+    "/audio/volume": lambda b: set_volume(b.get("level", 50)),
+    "/bluetooth/power": lambda b: bt_power(bool(b.get("on"))),
+    "/bluetooth/scan": lambda b: bt_scan(),
+    "/bluetooth/discoverable": lambda b: bt_discoverable(bool(b.get("on"))),
+    "/bluetooth/connect": lambda b: bt_action("connect", b.get("mac")),
+    "/bluetooth/disconnect": lambda b: bt_action("disconnect", b.get("mac")),
+    "/bluetooth/forget": lambda b: bt_action("forget", b.get("mac")),
+    "/display/brightness": lambda b: set_brightness(b.get("level", 100)),
+    "/display/volume": lambda b: set_monitor_volume(b.get("level", 50)),
+    "/display/screen": lambda b: screen(bool(b.get("on"))),
+    "/display/wake": lambda b: wake(),
+    "/display/night": lambda b: set_night(b),
+}
+
+
+def set_night(body):
+    off, on = body.get("off", "23:00"), body.get("on", "06:30")
+    if not (HHMM.match(off) and HHMM.match(on)):
+        return False, "Times look like 23:00."
+    with _lock:
+        _state["night"] = {"enabled": bool(body.get("enabled")), "off": off, "on": on}
+        save_state()
+    return True, ""
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _cors(self):
+        origin = self.headers.get("Origin", "")
+        if origin in ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "content-type")
+            # The wall's page is on the LAN and this is loopback: Chrome asks first (Private Network Access).
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+        return origin in ORIGINS
+
+    def _send(self, code, body):
+        data = json.dumps(body).encode()
+        self.send_response(code)
+        self._cors()
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self._cors()
+        self.end_headers()
+
+    def do_GET(self):
+        if self.headers.get("Origin") and self.headers.get("Origin") not in ORIGINS:
+            return self._send(403, {"error": "not this origin"})
+        if self.path == "/status":
+            return self._send(200, status())
+        if self.path == "/ping":
+            return self._send(200, {"ok": True})
+        self._send(404, {"error": "no such route"})
+
+    def do_POST(self):
+        # Only the wall's own page: a JSON POST from any other origin is refused (and cannot pass the preflight).
+        if self.headers.get("Origin") not in ORIGINS or "application/json" not in self.headers.get("Content-Type", ""):
+            return self._send(403, {"error": "not this origin"})
+        route = ROUTES.get(self.path)
+        if not route:
+            return self._send(404, {"error": "no such route"})
+        try:
+            length = min(int(self.headers.get("Content-Length", "0")), 4096)
+            body = json.loads(self.rfile.read(length) or b"{}")
+            if not isinstance(body, dict):
+                raise ValueError
+        except ValueError:
+            return self._send(400, {"error": "send JSON"})
+        ok, message = route(body)
+        self._send(200 if ok else 409, {"ok": ok, "message": message, "status": status()})
+
+    def log_message(self, *args):
+        pass
+
+
+if __name__ == "__main__":
+    load_state()
+    threading.Thread(target=night_loop, daemon=True).start()
+    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
