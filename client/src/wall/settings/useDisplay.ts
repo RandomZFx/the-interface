@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { WALL_PREVIEW } from '../preview.ts';
 import { DISPLAY_EVENT, helperDo, helperStatus, inNight, type HelperStatus } from './helper.ts';
 
 /**
@@ -25,7 +26,7 @@ export function useDisplay(): { dim: number } {
   }, []);
 
   useEffect(() => {
-    if (!display?.night.enabled) return;
+    if (!display?.night.enabled || WALL_PREVIEW) return; // a click at a desk does not wake the kitchen
     const night = display.night;
     const touch = () => { if (inNight(night, new Date())) void helperDo('/display/wake'); };
     window.addEventListener('pointerdown', touch, { capture: true, passive: true });

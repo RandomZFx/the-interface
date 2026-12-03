@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type WatchAction, type WatchState } from '../../api.ts';
 import { watchThumb } from '../home/WatchCard.tsx';
 import { setWatchActive } from './active.ts';
+import { WALL_PREVIEW } from '../preview.ts';
 import './wall-watch.css';
 
 /**
@@ -95,15 +96,15 @@ export function WallWatch({ panelWatch, onHome }: { panelWatch?: WatchState | nu
       player.current = new YT.Player(host.current, {
         host: 'https://www.youtube-nocookie.com',
         width: '100%', height: '100%',
-        playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, fs: 0, iv_load_policy: 3 },
+        playerVars: { autoplay: 1, ...(WALL_PREVIEW ? { mute: 1 } : {}), playsinline: 1, rel: 0, modestbranding: 1, fs: 0, iv_load_policy: 3 },
         events: {
           onReady: () => { ready.current = true; seenSeq.current = -1; setState((s) => (s ? { ...s } : s)); },
-          onStateChange: (event: { data: number }) => { if (event.data === YT.PlayerState.ENDED) void send('ended'); },
+          onStateChange: (event: { data: number }) => { if (event.data === YT.PlayerState.ENDED && !WALL_PREVIEW) void send('ended'); },
           // YouTube refused the video (often the uploader's block on other sites): say so, then go on.
           onError: (event: { data: number }) => {
             const code = event.data;
             setRefused({ title: currentTitle.current, words: refusedWords(code) });
-            window.setTimeout(() => { setRefused(null); void send('failed', undefined, code); }, REFUSED_SHOW_MS);
+            window.setTimeout(() => { setRefused(null); if (!WALL_PREVIEW) void send('failed', undefined, code); }, REFUSED_SHOW_MS);
           },
         },
       });

@@ -19,6 +19,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { createApp } from '../server/app.ts';
 import { seedUsers } from '../server/seed.ts';
 import { PAT_FEED_URL } from '../client/src/wall/contract.ts';
+import { HELPER_URL } from '../client/src/wall/settings/helper.ts';
 
 const ROOT = resolve(import.meta.dir, '..');
 const ENTRY = join(ROOT, 'client/src/screens/Panel.tsx');
@@ -30,7 +31,8 @@ const CSS_URL = /url\(\s*['"]?((?:https?:)?\/\/[^'")\s]+)/g;
 const CSS_IMPORT = /@import\s+(?:url\()?['"]?((?:https?:)?\/\/[^'")\s;]+)/g;
 /** XML namespace names: identifiers, never fetched. */
 const NAMESPACES = new Set(['http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xlink', 'http://www.w3.org/1999/xhtml']);
-const ALLOWED = new Set([PAT_FEED_URL]);
+// Both are the kitchen screen talking to itself: Pat's feed, and the Settings helper (examples/pi-helper).
+const ALLOWED = new Set([PAT_FEED_URL, HELPER_URL]);
 
 function resolveImport(from: string, spec: string): string | null {
   const base = resolve(dirname(from), spec);

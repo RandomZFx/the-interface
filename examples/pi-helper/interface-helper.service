@@ -4,7 +4,7 @@ After=pipewire.service wireplumber.service
 
 [Service]
 ExecStart=/usr/bin/python3 %h/interface-helper/interface_helper.py
-Environment=INTERFACE_ORIGINS=http://192.168.1.85:7780
+Environment=INTERFACE_ORIGINS=http://192.168.1.85:7780,http://localhost:5178
 Restart=always
 RestartSec=3
 

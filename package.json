@@ -7,6 +7,7 @@
     "dev": "bun --hot server/index.ts",
     "start": "bun server/index.ts",
     "build": "bunx --bun vite build",
+    "preview:wall": "sh tools/wall-preview.sh",
     "seed": "bun server/seed.ts",
     "reset-family": "bun tools/reset-family.ts",
     "verify-custom": "bun tools/verify-custom.ts",

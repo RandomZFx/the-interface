@@ -1,6 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { api, type ListenAction, type ListenState } from '../../api.ts';
 import { isWatchActive } from '../watch/active.ts';
+import { WALL_PREVIEW } from '../preview.ts';
 
 /**
  * The wall's music player (2026-12): one hidden <audio>, mounted by the wall
@@ -76,6 +77,8 @@ export function ListenPlayer() {
     return () => window.clearInterval(id);
   }, [current?.id, status, seq, state?.player.position]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A preview at a desk shows what is playing and leaves the playing to the kitchen.
+  if (WALL_PREVIEW) return null;
   return (
     <audio
       ref={audio}
