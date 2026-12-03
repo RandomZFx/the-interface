@@ -34,6 +34,8 @@ export function PhotoCard({ block, index, onOpen }: {
   }, [failures]);
   const view = photoCard(block, index);
   const showing = view.kind === 'photo' && photoShows(view.src, failures, Date.now());
+  const coming = photoCard(block, index + 1);
+  const nextSrc = coming.kind === 'photo' ? coming.src : null;
   const failed = (src: string) => {
     // Read the address and the time now, never inside the updater (CLAUDE.md, React event lifetime).
     const at = Date.now();
@@ -42,8 +44,7 @@ export function PhotoCard({ block, index, onOpen }: {
   return (
     <section className="wall-card wall-photo" data-wall-card="photo" aria-label="A family photo">
       {showing ? (
-        // One photo per address: a new address is a new image, which has not loaded yet.
-        <Photo key={view.src} view={view} onOpen={onOpen} onError={() => failed(view.src)} />
+        <Photo view={view} next={nextSrc} onOpen={onOpen} onError={() => failed(view.src)} />
       ) : (
         <>
           <div className="wall-pic wall-pic-none" data-photo-fallback="">
@@ -57,22 +58,55 @@ export function PhotoCard({ block, index, onOpen }: {
   );
 }
 
+/** How long a photo takes to fade in over the one before it (wall-modern.css says the same). */
+const FADE_MS = 700;
+
 /**
  * One photo on the card. The card opens it only once this image has loaded: a
  * photo still on its way is drawn, but its control is switched off and its
  * Open word hidden (wall.css), so a tap never opens the viewer on a photo the
- * card is not showing.
+ * card is not showing. The photo before stays underneath until the new one has
+ * loaded and faded in, and the one after is fetched ahead, so the card is
+ * never blank between two photos.
  */
-function Photo({ view, onOpen, onError }: {
+function Photo({ view, next, onOpen, onError }: {
   view: Extract<PhotoView, { kind: 'photo' }>;
+  next: string | null;
   onOpen: ((src: string) => void) | undefined;
   onError: () => void;
 }) {
-  const [loaded, setLoaded] = useState(false);
+  const [shown, setShown] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const loaded = shown === view.src;
+  const arrived = (src: string) => {
+    if (src === shown) return;
+    setLeaving(shown);
+    setShown(src);
+  };
+  useEffect(() => {
+    if (leaving === null) return;
+    const timer = window.setTimeout(() => setLeaving(null), FADE_MS + 100);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
+  useEffect(() => {
+    if (loaded && next && next !== view.src) new Image().src = next;
+  }, [loaded, next, view.src]);
+  const layers = [...new Set([leaving, shown, view.src])].filter((src): src is string => src !== null);
   const photo = (
     <>
       <span className="wall-pic">
-        <img src={view.src} alt="" decoding="async" draggable={false} onLoad={() => setLoaded(true)} onError={onError} />
+        {layers.map((src) => (
+          <img
+            key={src}
+            className={src === shown || src === leaving ? 'is-in' : undefined}
+            src={src}
+            alt=""
+            decoding="async"
+            draggable={false}
+            onLoad={src === view.src ? () => arrived(src) : undefined}
+            onError={src === view.src ? onError : undefined}
+          />
+        ))}
       </span>
       <span className="wall-cap"><b>{view.caption}</b><span>{view.ago}</span></span>
       {/* The same word THE DAY's photo carries: this card opens. Only on the card that is a control. */}

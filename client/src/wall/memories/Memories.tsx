@@ -75,7 +75,7 @@ export function WallMemoriesView({ set, currentId, sizes, failed, onClose, onSho
       </button>
       <div className="wall-view-name">
         <div>
-          <h1>ON THIS DAY</h1>
+          <h1>Photos</h1>
           <p>{date ? `${date} · from your photos` : 'from your photos'}</p>
         </div>
       </div>
@@ -231,7 +231,7 @@ export function WallMemoriesView({ set, currentId, sizes, failed, onClose, onSho
           </button>
         ) : more > 0 ? (
           <p className="wall-mem-more" data-mem-more={more}>
-            {more === 1 ? '1 more photo from this day is' : `${more} more photos from this day are`} on the Pensieve page.
+            {more === 1 ? '1 more photo from this day is' : `${more} more photos from this day are`} on the Photos page.
           </p>
         ) : null}
         <div className="wall-mem-thumbs">

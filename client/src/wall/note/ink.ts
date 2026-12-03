@@ -109,10 +109,10 @@ export function newNoteId(random: (bytes: Uint8Array) => Uint8Array = (bytes) =>
  * the line already ends on adds nothing; the line stops growing at its
  * point limit or when the note would pass its size, and says so.
  */
-export type LiveLine = { pen: NotePen; width: NoteWidth; p: [number, number][]; full: boolean };
+export type LiveLine = { pen: NotePen; width: NoteWidth; p: [number, number][]; full: boolean; bytes: number };
 
 export function startLine(pen: NotePen, width: NoteWidth, point: [number, number]): LiveLine {
-  return { pen, width, p: [point], full: false };
+  return { pen, width, p: [point], full: false, bytes: strokeBytes({ p: [point], c: pen, w: width }) };
 }
 
 /** Add a point; true when it was added (and so should be painted). `room` is the bytes the note has left for this line. */
@@ -121,11 +121,13 @@ export function growLine(line: LiveLine, point: [number, number], room: number):
   const last = line.p[line.p.length - 1];
   if (last && last[0] === point[0] && last[1] === point[1]) return false;
   // A point costs at most 12 bytes ("[1000,1000],").
-  if (line.p.length >= MAX_STROKE_POINTS || strokeBytes({ p: line.p, c: line.pen, w: line.width }) + 12 > room) {
+  if (line.p.length >= MAX_STROKE_POINTS || line.bytes + 12 > room) {
     line.full = true;
     return false;
   }
   line.p.push(point);
+  // Counted as it grows, never measured whole again: a long line must not slow down as it gets longer.
+  line.bytes += `,[${point[0]},${point[1]}]`.length;
   return true;
 }
 
@@ -144,6 +146,7 @@ export type InkContext = {
   beginPath(): void;
   moveTo(x: number, y: number): void;
   lineTo(x: number, y: number): void;
+  quadraticCurveTo(cx: number, cy: number, x: number, y: number): void;
   arc(x: number, y: number, radius: number, start: number, end: number): void;
   stroke(): void;
   fill(): void;
@@ -165,7 +168,9 @@ const at = (size: InkSize, [x, y]: readonly [number, number]): [number, number] 
 /**
  * Paint one line, or its newest part: the points from `from` on, joined to
  * the point before. A pen paints over; the eraser takes ink away beneath it.
- * A single point is a dot.
+ * A single point is a dot. The line is a smooth curve through the middles of
+ * its points, so a fast finger leaves no corners; it always reaches the last
+ * point, so the ink never trails behind the finger.
  */
 export function paintLine(
   ctx: InkContext,
@@ -198,14 +203,19 @@ export function paintLine(
     ctx.arc(x, y, width / 2, 0, Math.PI * 2);
     ctx.fill();
   } else {
-    const start = Math.max(0, from - 1);
+    const start = Math.max(1, from);
+    const point = (i: number) => at(size, line.p[i]!);
+    const middle = (i: number): [number, number] => {
+      const [ax, ay] = point(i - 1), [bx, by] = point(i);
+      return [(ax + bx) / 2, (ay + by) / 2];
+    };
     ctx.beginPath();
-    const [x0, y0] = at(size, line.p[start]!);
-    ctx.moveTo(x0, y0);
-    for (let i = start + 1; i < line.p.length; i++) {
-      const [x, y] = at(size, line.p[i]!);
-      ctx.lineTo(x, y);
+    ctx.moveTo(...(start === 1 ? point(0) : middle(start - 1)));
+    for (let i = start; i < line.p.length; i++) {
+      if (i === 1) ctx.lineTo(...middle(1));
+      else ctx.quadraticCurveTo(...point(i - 1), ...middle(i));
     }
+    ctx.lineTo(...point(line.p.length - 1));
     ctx.stroke();
   }
   ctx.restore();

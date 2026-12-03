@@ -99,8 +99,9 @@ describe('the note\'s ink: the Owlery\'s points, a named pen, and the server\'s 
     expect(dot.ops).toContain(`dot ${size.width / 2},${size.height / 2} r${lineWidthOn(size, 'blue', 2) / 2}`);
     const piece = recorder();
     paintLine(piece.ctx, line('d', 'blue', [[0, 0], [100, 0], [200, 0], [300, 0]]), size, colour, 3);
-    // From the point before the new one: one segment, not the whole line again.
-    expect(piece.ops.filter((op) => op.startsWith('move ') || op.startsWith('line '))).toEqual([`move ${0.2 * size.width},0`, `line ${0.3 * size.width},0`]);
+    // From the middle before the new point: one curve and its tail to the finger, not the whole line again.
+    expect(piece.ops.filter((op) => /^(move|line|curve) /.test(op)).map((op) => op.split(' ')[0])).toEqual(['move', 'curve', 'line']);
+    expect(piece.ops).toContain(`line ${0.3 * size.width},0`);
     const whole = recorder();
     paintNote(whole.ctx, [line('a', 'black'), line('b', 'erase'), line('c', 'red')], size, colour);
     expect(whole.ops[0]).toBe('clear');

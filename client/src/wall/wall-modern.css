@@ -140,6 +140,8 @@
 /* ---------- photo ---------- */
 .app.panel.wall .wall-photo { left: 1368px; top: 152px; width: 520px; height: 360px; padding: 0; transform: none; }
 .app.panel.wall .wall-pic { inset: 0; border-radius: 20px; background: linear-gradient(135deg, var(--soft-accent), var(--surface-3)); }
+.app.panel.wall .wall-photo .wall-pic img { position: absolute; inset: 0; opacity: 0; transition: opacity 700ms ease; }
+.app.panel.wall .wall-photo .wall-pic img.is-in { opacity: 1; }
 .app.panel.wall .wall-pic-none { box-shadow: none; background: var(--surface-2); }
 .app.panel.wall .wall-pic-seal { display: none; }
 .app.panel.wall .wall-pic-none p { font-size: 24px; color: var(--ink-2); }

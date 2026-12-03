@@ -123,7 +123,7 @@ describe('wall photo · a photo still loading', () => {
     expect(html).toMatch(/<button type="button" class="wall-photo-open" data-photo-open=""[^>]* disabled=""/);
     // The switch is the image's own load event, on that image.
     const card = readFileSync(new URL('../client/src/wall/home/PhotoCard.tsx', import.meta.url), 'utf8');
-    expect(card).toContain('onLoad={() => setLoaded(true)}');
+    expect(card).toContain('onLoad={src === view.src ? () => arrived(src) : undefined}');
     expect(card).toContain('disabled={!loaded}');
     // A control switched off does not say Open (measured in real Chrome: the word is hidden while the image is held).
     const css = readFileSync(new URL('../client/src/wall/wall.css', import.meta.url), 'utf8');

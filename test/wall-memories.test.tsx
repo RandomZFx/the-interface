@@ -345,8 +345,8 @@ describe('F2 · going through the photos (ISC-5 to ISC-10, ISC-32, ISC-35)', () 
   test('more than the wall holds: a year with more photos than are loaded says how many, and twelve is never called the day', () => {
     const twelve = Array.from({ length: 12 }, (_, at) => at + 1);
     const html = view(daySet(day([[2020, twelve, 14], [2018, [20]]])), id(1));
-    expect(html).toContain('<p class="wall-mem-more" data-mem-more="2">2 more photos from this day are on the Pensieve page.</p>');
-    expect(view(daySet(day([[2020, [1, 2], 3]])), id(1))).toContain('1 more photo from this day is on the Pensieve page.');
+    expect(html).toContain('<p class="wall-mem-more" data-mem-more="2">2 more photos from this day are on the Photos page.</p>');
+    expect(view(daySet(day([[2020, [1, 2], 3]])), id(1))).toContain('1 more photo from this day is on the Photos page.');
     expect(view(daySet(day([[2020, twelve, 14], [2018, [20]]])), id(20))).not.toContain('wall-mem-more');
     expect(view(daySet(DAY), id(1))).not.toContain('wall-mem-more');
   });
@@ -674,7 +674,7 @@ describe('the whole day of a year (ISC-31)', () => {
     // the viewer says where the rest are.
     expect(slidesSet(SLIDES).years.every((year) => year.photos === year.items.length)).toBe(true);
     expect(renderToStaticMarkup(createElement(WallMemoriesView, props({ set: slidesSet(SLIDES) })))).not.toContain('wall-mem-more');
-    expect(view(set, id(1))).toContain('2 more photos from this day are on the Pensieve page.');
+    expect(view(set, id(1))).toContain('2 more photos from this day are on the Photos page.');
     // Still at most three full-size photos and nine thumbnails with forty in the year.
     const big = renderToStaticMarkup(createElement(WallMemoriesView, props({ set: withYearDay(set, yearDay(2020, Array.from({ length: 40 }, (_, at) => at + 1))), currentId: id(33) })));
     expect(count(big, /<img\b[^>]*\/preview"/)).toBe(3);

@@ -73,6 +73,8 @@ export const READY: boolean = true;
 export const ZOOM_MIN = 1;
 export const ZOOM_MAX = 4;
 const ZOOM_STEP = 1.5;
+/** A line this long is being written on purpose; another touch no longer turns it into a pinch. */
+const STEADY_POINTS = 12;
 /** The sheet's own size on the stage (ink.ts NOTE_SHEET), which the zoom pans within. */
 const SHEET_W = 1296, SHEET_H = 792;
 
@@ -123,7 +125,12 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
   const [zoom, setZoomState] = useState<Zoom>(NO_ZOOM);
   /** The zoom as the gesture last set it, read by handlers between renders. */
   const zoomNow = useRef<Zoom>(NO_ZOOM);
-  const setZoom = (next: Zoom) => { zoomNow.current = next; setZoomState(next); };
+  /** Move the sheet under the fingers now, with no render: a pinch on a small computer must not wait for one. */
+  const slide = (next: Zoom) => {
+    zoomNow.current = next;
+    if (layerRef.current) layerRef.current.style.transform = `translate(${next.x}px, ${next.y}px) scale(${next.s})`;
+  };
+  const setZoom = (next: Zoom) => { slide(next); setZoomState(next); };
   /** Every finger on the sheet now, in screen px: two or more are a pinch, never a line. */
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   /** The pinch under way: where it started (frame px, the stage's own) and the zoom then. */
@@ -237,6 +244,8 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
     const target = event.currentTarget;
     const frame = target.getBoundingClientRect();
     const pointer = event.pointerId;
+    // A palm or a second hand resting on the sheet while a line is well under way is not a pinch: the line goes on.
+    if (pad.pointer() !== null && (pad.live()?.p.length ?? 0) > STEADY_POINTS) { event.preventDefault(); return; }
     fingers.current.set(pointer, { x: event.clientX, y: event.clientY });
     try { target.setPointerCapture(pointer); } catch { /* a touch is captured by the browser itself */ }
     event.preventDefault();
@@ -279,7 +288,7 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
       // Keep the sheet point under the pinch's first midpoint under its midpoint now: a pinch zooms and pans in one.
       const cx = (start.mid.x - start.from.x) / start.from.s, cy = (start.mid.y - start.from.y) / start.from.s;
       const s2 = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, scale));
-      setZoom(clampZoom({ s: s2, x: now.mid.x - cx * s2, y: now.mid.y - cy * s2 }));
+      slide(clampZoom({ s: s2, x: now.mid.x - cx * s2, y: now.mid.y - cy * s2 }));
       return;
     }
     if (pad.pointer() !== pointer) return;
@@ -294,7 +303,7 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
     fingers.current.delete(pointer);
     if (pinch.current && fingers.current.size < 2) {
       pinch.current = null;
-      repaint(); // sharp again at the new zoom
+      setZoomState(zoomNow.current); // the page hears of it once, and the sheet is drawn sharp at the new zoom
     }
     if (fingers.current.size === 0) settling.current = false;
   };

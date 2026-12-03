@@ -43,7 +43,7 @@ describe('custom inks are lines like any other', () => {
     expect(readStroke({ id: 'a1', p: [[1, 2]], c: 'url(x)', w: 2 })).toBeNull();
     const seen: string[] = [];
     const ctx = new Proxy({} as InkContext, {
-      get: (_t, key) => (key === 'save' || key === 'restore' || key === 'beginPath' || key === 'arc' || key === 'fill' || key === 'moveTo' || key === 'lineTo' || key === 'stroke' ? () => {} : undefined),
+      get: (_t, key) => (key === 'save' || key === 'restore' || key === 'beginPath' || key === 'arc' || key === 'fill' || key === 'moveTo' || key === 'lineTo' || key === 'quadraticCurveTo' || key === 'stroke' ? () => {} : undefined),
       set: (_t, key, value) => { if (key === 'fillStyle') seen.push(String(value)); return true; },
     });
     paintLine(ctx, { p: [[10, 10]], c: '#ff7a00', w: 1 }, { width: 100, height: 100 }, () => '#000000');
