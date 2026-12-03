@@ -184,7 +184,6 @@ function panelFor(ctx: ViewCtx) {
   return withLaneFields(todayFor(ctx), [
     ['countdowns', countdowns, () => countdowns.panelCountdowns(ctx)],
     ['adds', wallWrite, () => wallWrite.panelAdds(ctx)],
-    ['voice_add', wallWrite, () => wallWrite.panelVoiceAdd(ctx)],
   ]);
 }
 

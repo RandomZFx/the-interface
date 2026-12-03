@@ -9,7 +9,6 @@ import { isDemoMode } from '../../demo/index.ts';
 import { badRequest, json, notFound } from '../../lib/http.ts';
 import { now, rid } from '../../lib/ids.ts';
 import { encodeMarker } from '../../lib/marker.ts';
-import { refusePatHouseToken } from '../../lib/pat.ts';
 import { completeFolder, exactKeys, fileText, folderEntries, markerRowsByLine, nonBlank, nonBlankTextOrNull, nullable, remapUser, validIso } from '../../lib/restore.ts';
 import type {
   BurrowModule,
@@ -433,7 +432,6 @@ export const grocery: BurrowModule = {
       path: '/items',
       scope: 'grocery:write',
       handler: async (ctx) => {
-        refusePatHouseToken(ctx);
         const userId = personFor(ctx);
         const body = objectValue(await ctx.body<unknown>());
         return addGroceryItem(ctx.db, userId, { name: body.name, qty_note: body.qty_note },
@@ -445,7 +443,6 @@ export const grocery: BurrowModule = {
       path: '/items/:id/done',
       scope: 'grocery:write',
       handler: (ctx) => {
-        refusePatHouseToken(ctx);
         const userId = personFor(ctx);
         const id = ctx.params.id!;
         const resolvedAt = now();

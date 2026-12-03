@@ -1,13 +1,18 @@
 import { useContext, useLayoutEffect, useRef } from 'react';
 import type { CalendarDayView } from '../../api.ts';
-import { todayCard, TODAY_BUDGET, TODAY_ROW_PX } from './today.ts';
-import { TODAY_BUDGET_WITH_DINNER, TODAY_ROW_PX_WITH_PEOPLE, WallPlacesShown, type WallPlaceId } from './places.ts';
+import { todayCard, TODAY_ROW_PX } from './today.ts';
+import { TODAY_ROW_PX_WITH_PEOPLE, WallPlacesShown, type WallPlaceId } from './places.ts';
 import { EventPeople } from '../people/EventPeople.tsx';
 import { workOf } from '../people/match.ts';
 
-const NEXT_SIZES = [46, 42, 38, 34] as const;
-const LATER_SIZES = [46, 42, 38, 34, 30, 28] as const;
-const PAST_SIZES = [33, 30, 28, 26, 24] as const;
+/** The rows' room on the tall card (wall-modern.css: 752 px less its padding and label), and what the dinner takes of it. */
+const ROWS_PX = 640, DINNER_FOOT_PX = 96;
+/** The countdown's line at the card's foot, and the space over it (wall-modern.css). */
+const COUNTDOWN_FOOT_PX = 64;
+
+const NEXT_SIZES = [40, 36, 32, 28] as const;
+const LATER_SIZES = [40, 36, 32, 28, 26] as const;
+const PAST_SIZES = [26, 24] as const;
 
 /**
  * Steps each title's type down until it fits its line, measured after layout.
@@ -70,7 +75,7 @@ export function TodayCard({ calendar, now, places: named }: {
   const people = places.includes('people');
   const dinnerOn = places.includes('dinner');
   const card = calendar
-    ? todayCard(calendar, now, dinnerOn ? TODAY_BUDGET_WITH_DINNER : TODAY_BUDGET, people ? TODAY_ROW_PX_WITH_PEOPLE : TODAY_ROW_PX)
+    ? todayCard(calendar, now, (dinnerOn ? ROWS_PX - DINNER_FOOT_PX : ROWS_PX) - (places.includes('countdown') ? COUNTDOWN_FOOT_PX : 0), people ? TODAY_ROW_PX_WITH_PEOPLE : TODAY_ROW_PX)
     : null;
   useTitleFit(ref, card ? card.rows.map((row) => `${row.id}:${row.kind}:${row.flag ?? ''}:${row.title}`).join('|') : '');
   return (

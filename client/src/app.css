@@ -445,10 +445,6 @@ details[open] > :is(.disclosure, .tk-summary)::after,
 .done-mark.empty .big { color: var(--ink); }
 .done-mark.empty .sub { color: var(--ink-2); }
 /* The Map keeps parchment chrome around its unchanged floor paintings. */
-.app:has(.map-screen) .perch-touch .perch-trigger { background-color: var(--surface-2); color: var(--ink); border-color: var(--line-soft); }
-.app:has(.map-screen) .perch-touch svg.perch-owl { color: var(--gold-ink); }
-.app:has(.map-screen) .perch-touch .perch-branch, .app:has(.map-screen) .perch-touch .perch-branch::after { border-color: var(--ink-2); }
-.app:has(.map-screen) .perch-touch .perch-trigger:focus-visible { outline-color: var(--gold-ink); }
 
 .ring { width: 96px; height: 96px; margin: 0 auto; position: relative; display: grid; place-items: center; }
 .ring svg { position: absolute; inset: 0; }
@@ -534,20 +530,20 @@ details[open] > :is(.disclosure, .tk-summary)::after,
   width: 100%; min-width: 0; position: relative; overflow: hidden; padding: var(--card-padding);
   background-color: var(--surface);
   background-image: linear-gradient(168deg, var(--surface-2), var(--surface));
-  border: 5px double var(--gold);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
 .fcard .portrait {
-  height: 158px; display: grid; place-items: center; position: relative; overflow: hidden;
+  height: 120px; display: grid; place-items: center; position: relative; overflow: hidden;
   border-radius: var(--radius-sm);
   background-color: var(--surface-3);
   border: 1px solid var(--line-soft);
 }
-.fcard .glyph { font-size: 62px; }
-.fcard h3 { font-family: var(--display); font-size: 23px; letter-spacing: .16em; text-transform: uppercase; text-align: center; margin: 16px 0 2px; color: var(--ink); font-weight: 400; }
-.fcard .yr { text-align: center; font-family: var(--display); font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--gold-ink); margin: 0; }
-.fcard dl { margin: 16px 0 0; font-size: 12.5px; }
+.fcard .glyph { font-size: 52px; }
+.fcard h3 { font-family: var(--display); font-size: 24px; text-align: center; margin: 16px 0 2px; color: var(--ink); font-weight: 600; }
+.fcard .yr { text-align: center; font-family: var(--display); font-size: 14px; color: var(--ink-2); margin: 0; }
+.fcard dl { margin: 16px 0 0; font-size: 15px; }
 .fcard dl div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px dotted var(--line-soft); }
 .fcard dt { color: var(--ink-2); }
 .fcard dd { margin: 0; color: var(--ink); text-align: right; }
@@ -1225,115 +1221,9 @@ details[open] > :is(.disclosure, .tk-summary)::after,
 .side nav a.on svg.ico { color: var(--on-accent); }
 .side nav a:focus-visible { outline: 2px solid var(--on-accent); outline-offset: 1px; }
 
-/* ---------------- the Perch ----------------
-   The closed perch is a little piece of the jewel ground, so it uses --on-*.
-   Its popover paints cream and changes back to the --ink* scale. */
-.perch-shell { position: relative; color: var(--on-bg); }
-/* On the rows' edges: the bell box takes the same width as every door. */
-.perch-desk { flex: none; margin: 18px 0 0; }
-.perch-trigger {
-  display: block;
-  width: 100%;
-  min-height: 50px;
-  padding: 5px 8px;
-  cursor: pointer;
-  background-color: var(--bg-2);
-  border: var(--border) solid var(--line);
-  border-radius: var(--radius-sm);
-  color: var(--on-bg);
-  font-family: var(--body);
-}
-.perch-trigger:focus-visible { outline: 3px solid var(--on-accent); outline-offset: 2px; }
-.perch-branch {
-  position: relative;
-  display: block;
-  width: 82%;
-  height: 34px;
-  margin: 0 auto;
-  border-bottom: 2px solid var(--on-bg-2);
-  transform: rotate(-2deg);
-}
-.perch-branch::after {
-  content: '';
-  position: absolute;
-  right: 14%;
-  bottom: -2px;
-  width: 16px;
-  border-bottom: 2px solid var(--on-bg-2);
-  transform: rotate(-30deg);
-  transform-origin: right;
-}
-.perch-owl {
-  position: absolute;
-  left: 50%;
-  bottom: -1px;
-  transform: translateX(-50%) rotate(2deg);
-}
-svg.perch-owl { width: 26px; height: 26px; color: var(--on-accent); }
-.perch-popover {
-  position: absolute;
-  z-index: 16;
-  top: calc(100% + 8px);
-  left: 0;
-  width: 220px;
-  padding: 10px 12px;
-  background-color: var(--surface);
-  border: var(--border) solid var(--line);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow);
-  color: var(--ink);
-}
-.perch-desk .perch-popover {
-  right: 0;
-  left: 0;
-  width: auto;
-}
-.perch-line {
-  display: block;
-  width: 100%;
-  margin: 0;
-  padding: 7px 2px;
-  color: var(--ink-2);
-  font-family: var(--body);
-  font-size: 12.5px;
-  line-height: 1.35;
-  text-align: left;
-}
-.perch-line + .perch-line { border-top: 1px dotted var(--line-soft); }
-.perch-letter-line {
-  cursor: pointer;
-  background: none;
-  border-right: 0;
-  border-bottom: 0;
-  border-left: 0;
-  color: var(--accent-ink);
-}
-/* The phone owl (2026-11-01 phone pass, D-owl): it sits in the page's top row,
-   the row .perch-clearance reserves under the status-bar inset, and scrolls
-   away with the page, so nothing ever passes under it. Absolute against .app
-   (the document scrolls; .app is the positioned ground). Its right edge is the
-   cards' right edge, and it is exactly the row's 44 px at the inset's foot, so
-   the 44px + env(safe-area-inset-top) every module already reads still holds.
-   The 16 px inset is the page gutter written as a literal: the impersonation
-   banner above reserves this footprint by its numbers. */
-.perch-touch {
-  position: absolute;
-  z-index: 16;
-  top: env(safe-area-inset-top);
-  right: 16px;
-  width: 70px;
-}
-.perch-touch .perch-trigger { min-height: 44px; padding: 2px 5px; }
-.perch-touch .perch-branch { height: 31px; }
-.perch-touch .perch-popover {
-  right: 0;
-  left: auto;
-  width: min(300px, calc(100vw - 2 * var(--page-gutter)));
-}
 @media (max-width: 1099px) {
-  /* The owl's row: the inset plus the owl's 44 px. Every page's head begins
-     directly under it. */
-  .perch-clearance { padding-top: calc(44px + env(safe-area-inset-top)); }
+  /* Every page's head begins just under the status bar. */
+  .main { padding-top: calc(10px + env(safe-area-inset-top)); }
 
   /* B-17 (lane 2b, handed to the merge): the family bar sits in flow after the
      shell, 71 px plus the bottom inset tall, so a shell of 100dvh made every
@@ -7187,3 +7077,14 @@ header.ad-section-head { display: grid; justify-content: start; gap: var(--sp-1)
     transition-property: none;
   }
 }
+
+/* The wall settings hub: one row a setting. */
+.wall-settings { max-width: 640px; margin: 0 auto; }
+.wall-settings h1 { margin: 8px 0 16px; font-size: 28px; color: var(--on-bg); }
+.wall-settings-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background-color: var(--surface); overflow: clip; }
+.wall-settings-list li + li { border-top: 1px solid var(--line-soft); }
+.wall-settings-list a { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 16px; color: var(--ink); text-decoration: none; }
+.wall-settings-list span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.wall-settings-list b { font-size: 17px; font-weight: 600; }
+.wall-settings-list small { font-size: 14px; color: var(--ink-2); }
+.wall-settings-list svg { width: 20px; height: 20px; color: var(--ink-2); }

@@ -249,7 +249,7 @@ export function WallAddEvent({ onDone }: WallAddEventProps) {
               : step === 'who' ? (
                 <div className="wall-add-who">
                   <div className="wall-add-people" role="group" aria-label="Who is adding it?">
-                    <span className="wall-kit-ask">{target ? 'Who added it, or a parent?' : 'Who is adding it?'}</span>
+                    <span className="wall-kit-ask">{target ? 'Who is changing it?' : 'Who is adding it?'}</span>
                     <div className="wall-add-faces">
                       {(people ?? []).map((one) => (
                         <button type="button" key={one.id} className={`wall-add-face${person?.id === one.id ? ' is-on' : ''}`} aria-pressed={person?.id === one.id}

@@ -168,61 +168,23 @@ test('ISC-377: registry GET route walk hides an active guest from family people 
         row('scriptorium', 'scriptorium_answers', 'user_id');
         row('scriptorium', 'scriptorium_actions', 'user_id');
       },
-      owlery: async () => {
-        await call(guest.id, '/api/m/owlery/owl', { portrait: 2, name: 'Fixture refused owl' }, 'POST', 400);
-        for (const [person, portrait, name] of [[guest.id, 2, guest.name], [alex, 1, 'Fixture owl'], [nora, 3, 'Fixture member owl']] as const) {
-          app.db.query('INSERT INTO owlery_owls(user_id,portrait,name,claimed_at) VALUES(?,?,?,?)').run(person, portrait, name, past);
-        }
-        const letters: string[] = [];
-        for (const audience of [alex, 'everyone']) {
-          const sent = await call(guest.id, '/api/m/owlery/letters', { audience, body_text: 'Fixture guest letter' });
-          app.db.query('UPDATE owlery_letters SET sent_at=?,deliver_at=? WHERE id=?').run(past, past, sent.id);
-          letters.push(sent.id);
-        }
-        for (const sender of [alex, nora]) {
-          const id = rid('fixture-letter');
-          app.db.query('INSERT INTO owlery_letters(id,sender,audience,body_text,sent_at,deliver_at) VALUES(?,?,?,\'Fixture retained recipient\',?,?)')
-            .run(id, sender, guest.id, past, past);
-          await call(guest.id, `/api/m/owlery/letters/${id}/open`, {});
-          letters.push(id);
-        }
-        await call(alex, `/api/m/owlery/letters/${letters[0]}/open`, {});
-        await call(guest.id, '/api/m/owlery/owl/feed', {});
-        await call(guest.id, '/api/m/owlery/owl/preen', {});
-        ids.owlery = letters;
-        row('owlery', 'owlery_owls', 'user_id'); row('owlery', 'owlery_letters', 'sender'); row('owlery', 'owlery_letters', 'audience');
-      },
       calendar: async () => {
-        await call(guest.id, '/api/m/calendar/countdowns/voice', { name: 'Fixture trip' }, 'POST', 403);
-        const spoken = { key: 'route-walk-voice-key', title: 'Fixture event', day: '2026-12-12', start: '09:00' };
-        await call(guest.id, '/api/m/calendar/events/voice', spoken, 'POST', 403);
-        Object.assign(process.env, { BURROW_PAT_TOKEN_ID: 'agent_fixture_not_a_session', BURROW_PAT_USERNAME: 'route.guest.fixture', BURROW_WALL_NETS: '127.0.0.1' });
-        try {
-          await call(guest.id, '/api/m/calendar/countdowns/voice', { name: 'Fixture trip' }, 'POST', 403);
-          await call(guest.id, '/api/m/calendar/events/voice', spoken, 'POST', 403);
-        } finally {
-          for (const key of ['BURROW_PAT_TOKEN_ID', 'BURROW_PAT_USERNAME', 'BURROW_WALL_NETS']) delete process.env[key];
+        await call(guest.id, '/api/m/calendar/events', { title: 'Fixture event', day: '2026-12-12', start: '09:00' }, 'POST', 403);
+        for (const method of ['PATCH', 'DELETE']) {
+          await call(guest.id, '/api/m/calendar/events/missing', {}, method, 403);
         }
       },
       grocery: async () => {
         const item = await call(guest.id, '/api/m/grocery/items', { name: '__route_walk_item__' });
         await call(guest.id, `/api/m/grocery/items/${item.id}/done`, {});
         await call(guest.id, '/api/m/grocery/items', { name: '__route_walk_open_item__' });
-        await call(guest.id, '/api/m/grocery/dinner/voice', { dish: 'Fixture dish' }, 'POST', 403);
-        Object.assign(process.env, { BURROW_PAT_TOKEN_ID: 'agent_fixture_not_a_session', BURROW_PAT_USERNAME: 'route.guest.fixture', BURROW_WALL_NETS: '127.0.0.1' });
-        try {
-          await call(guest.id, '/api/m/grocery/dinner/voice', { dish: 'Fixture dish' }, 'POST', 403);
-        } finally {
-          for (const key of ['BURROW_PAT_TOKEN_ID', 'BURROW_PAT_USERNAME', 'BURROW_WALL_NETS']) delete process.env[key];
-        }
         row('grocery', 'grocery_items', 'added_by');
       },
-      tasks: async () => {
-        for (const [path, body] of [
-          ['/api/m/tasks/marks', {task_id:'task_seed_bed',done:true}],
-          ['/api/m/tasks/steps', {task_id:'task_seed_bed',step_id:'missing',done:true}],
-          ['/api/m/tasks/tasks/task_seed_bed/narration', {}],
-        ] as const) await call(guest.id,path,body,'POST',403);
+      todo: async () => {
+        await call(guest.id, '/api/m/todo/items', { name: 'Fixture' }, 'POST', 403);
+        for (const [method, path] of [['PATCH', 'missing'], ['DELETE', 'missing'], ['POST', 'missing/done']] as const) {
+          await call(guest.id, `/api/m/todo/items/${path}`, {}, method, 403);
+        }
       },
       map: async () => {
         await call(guest.id, '/api/m/map/dinner', {}, 'POST', 403);
@@ -236,7 +198,7 @@ test('ISC-377: registry GET route walk hides an active guest from family people 
       },
     };
     const writableModules = MODULES.filter((module) => module.routes.some((route) => !route.admin && !['GET', 'HEAD'].includes(route.method)));
-    expect(writableModules.length).toBe(9);
+    expect(writableModules.length).toBe(8);
     expect(Object.keys(fixtures).sort()).toEqual(writableModules.map((module) => module.id).sort());
     for (const module of writableModules) await fixtures[module.id]!();
     expect([...writes].sort(), 'every guest write route has a fixture action or an explicit refusal').toEqual(writeRoutes.map((route) => `${route.method} ${route.path}`).sort());
@@ -273,7 +235,6 @@ test('ISC-377: registry GET route walk hides an active guest from family people 
       let filled = [route.path];
       for (const parameter of route.path.matchAll(/:([a-zA-Z]+)/g)) filled = filled.flatMap((path) => values[parameter[1]!]!.map((value) => path.replace(parameter[0], encodeURIComponent(value))));
       if (route.path === '/api/m/scriptorium/decks/:slug/notes') filled.push(`${filled[0]}?q=Fixture`);
-      if (route.path === '/api/m/owlery/chest') filled.push(`${route.path}?with=sent`);
       if (route.path === '/api/m/scriptorium/ladder') filled.push(`${route.path}?user=${guest.id}`);
       if (route.path.endsWith('/passage')) filled = filled.map((path) => `${path}?ref=John%203:16`);
       if (route.path === '/api/m/calendar/events') filled = [`${route.path}?from=${today}&to=${today}`];
@@ -308,7 +269,7 @@ test('ISC-377: registry GET route walk hides an active guest from family people 
     expect((await call(guest.id, `/api/m/scriptorium/notes/${ids.scriptorium![0]}`)).created_by).toBe(guest.id);
     expect(app.db.query('SELECT created_by FROM notes WHERE id=?').get(ids.scriptorium![0]!)).toEqual({ created_by: guest.id });
     expect(app.db.query('SELECT created_by FROM decks WHERE slug=?').get(ids.slug![0]!)).toEqual({ created_by: guest.id });
-    await call(guest.id, '/api/m/tasks/today', undefined, 'GET', 403);
+    await call(guest.id, '/api/m/todo/state', undefined, 'GET', 403);
     app.db.query('INSERT INTO module_grants(user_id,module_id,created_at) VALUES(?,?,?)').run(guest.id, 'pensieve', at);
     const pensieveRoutes = moduleRoutes().filter((route) => route.group === 'pensieve');
     expect(pensieveRoutes.filter((route) => route.method !== 'GET').map((route) => `${route.method} ${route.path}`)).toEqual(['PUT /api/m/pensieve/mapping/:personId', 'PUT /api/m/pensieve/faces/:id/photo', 'PUT /api/m/pensieve/faces/:id/names', 'PUT /api/m/pensieve/front']);

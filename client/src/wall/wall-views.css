@@ -141,8 +141,7 @@
 }
 .wall-day-middle {
   display: grid;
-  /* The photo card needs less than half; who has read needs more. */
-  grid-template-rows: minmax(0, .8fr) minmax(0, 1.2fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 28px;
   min-height: 0;
   min-width: 0;

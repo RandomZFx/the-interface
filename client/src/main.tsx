@@ -7,7 +7,6 @@ import '@fontsource-variable/inter';
 import './app.css';
 import { startSchemeClock } from './scheme.ts';
 import './map-batch.css';
-import './owlery-canvas.css';
 import './family-shell.css';
 import './burrow-dropdown.css';
 import './modern.css';

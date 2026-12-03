@@ -38,9 +38,7 @@ test('the wall\'s add and a parent\'s writer check may stay quiet longer than th
     expect(requestTimeoutSeconds(method, '/api/panel/m/calendar/wall/events/family%3Ab0abc')! * 1000).toBeGreaterThan(4 * WRITER_TIMEOUT_MS);
     expect(requestTimeoutSeconds(method, '/api/panel/m/calendar/wall/events/a/b')).toBeNull();
   }
-  // H3: Pat's voice add and the wall's Undo of it; the Undo bar's `shown` asks Google nothing and keeps the default.
-  for (const path of ['/api/m/calendar/events/voice', '/api/panel/m/calendar/wall/events/family%3Ab0abc/undo']) {
-    expect(requestTimeoutSeconds('POST', path)! * 1000).toBeGreaterThan(4 * WRITER_TIMEOUT_MS);
-  }
-  expect(requestTimeoutSeconds('POST', '/api/panel/m/calendar/wall/events/family%3Ab0abc/shown')).toBeNull();
+  // The phone's add, change and removal.
+  expect(requestTimeoutSeconds('POST', '/api/m/calendar/events')! * 1000).toBeGreaterThan(4 * WRITER_TIMEOUT_MS);
+  for (const method of ['PATCH', 'DELETE']) expect(requestTimeoutSeconds(method, '/api/m/calendar/events/family%3Ab0abc')! * 1000).toBeGreaterThan(4 * WRITER_TIMEOUT_MS);
 });

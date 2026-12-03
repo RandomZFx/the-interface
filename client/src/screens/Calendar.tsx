@@ -12,12 +12,13 @@ import { kept } from '../kept.ts';
 import { LONG_DATE, Masthead, plural, SHORT_DATE } from '../ui.tsx';
 import { lockBodyScroll } from '../App.tsx';
 import { Icon } from '../icons.tsx';
+import { CalendarEventForm, canChange } from './CalendarEventForm.tsx';
 
 /**
  * THE CALENDAR — the month.
  *
- * A read-only mirror of two Google feeds. Nothing here writes to Google, and
- * nothing here filters, hides or rewrites a title: a work event's title is
+ * The house's own calendar, with two Google feeds when they are connected. What
+ * the house added can be added to, changed and removed here; nothing here filters, hides or rewrites a title: a work event's title is
  * printed exactly as it arrived, with its feed's label in front of it. The
  * only thing this screen decides is where a day sits in the grid.
  *
@@ -278,7 +279,7 @@ export function calendarSync(input: {
 
 export function feedStateNote(feed: CalendarFeed): string | null {
   if (feed.state === 'paused') return 'paused';
-  if (feed.state === 'disconnected') return 'disconnected — the Keeper can reconnect it';
+  if (feed.state === 'disconnected') return 'disconnected — reconnect it in Calendar settings';
   if (feed.state === 'not_connected') return 'not connected yet';
   if (feed.stale) return 'may be out of date';
   return null;
@@ -361,7 +362,9 @@ export function DayCell({
 }
 
 export function CalendarLegend({ feeds }: { feeds: CalendarFeed[] }) {
-  const rows: CalendarFeedId[] = ['family', 'work'];
+  // With one calendar there is nothing to tell apart, and one that was never set up is not news.
+  const rows = (['family', 'work'] as CalendarFeedId[]).filter((id) => feeds.find((feed) => feed.id === id)?.state !== 'not_connected');
+  if (rows.length < 2 && feeds.length > 0) return null;
   return (
     <ul className="cal-legend">
       {rows.map((id) => {
@@ -383,13 +386,20 @@ export function DayDetail({
   day,
   events,
   feeds,
+  tz = null,
+  onChanged,
   onClose,
 }: {
   day: string;
   events: CalendarEvent[];
   feeds: CalendarFeed[];
+  tz?: string | null;
+  /** The calendar was changed here; `day` is where the event now is. Left out, the day is only read. */
+  onChanged?: (day: string) => void;
   onClose: () => void;
 }) {
+  const [form, setForm] = useState<{ event: CalendarEvent | null } | null>(null);
+  useEffect(() => setForm(null), [day]);
   // On phone widths the detail is a fixed bottom sheet over the month. Without
   // this lock, a finger dragging the sheet scrolls the month BEHIND it (met on
   // real glass 2026-08-30) — the same trap the More sheet and Training already
@@ -418,11 +428,27 @@ export function DayDetail({
           <Icon name="close" />
         </button>
       </div>
-      {events.length === 0 ? (
+      {form && onChanged ? (
+        <CalendarEventForm
+          key={form.event?.id ?? 'new'}
+          event={form.event}
+          day={day}
+          tz={tz ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
+          onDone={(next) => { setForm(null); onChanged(next); }}
+          onCancel={() => setForm(null)}
+        />
+      ) : events.length === 0 ? (
         <p className="cal-detail-empty">Nothing on this day.</p>
       ) : (
         <ul className="cal-detail-list">
-          {events.map((event) => (
+          {events.map((event) => onChanged && canChange(event) ? (
+            <li className="cal-detail-item" data-feed={event.feed} key={event.id}>
+              <button className="cal-detail-change" type="button" aria-label={`Change ${event.title}`} onClick={() => setForm({ event })}>
+                <span className="cal-detail-time">{eventTimeLabel(event)}</span>
+                <span className="cal-detail-title">{event.title}</span>
+              </button>
+            </li>
+          ) : (
             <li className="cal-detail-item" data-feed={event.feed} key={event.id}>
               <span className="cal-detail-time">{eventTimeLabel(event)}</span>
               <span className="cal-detail-title">
@@ -438,6 +464,7 @@ export function DayDetail({
           ))}
         </ul>
       )}
+      {onChanged && !form ? <button className="cal-detail-add" type="button" onClick={() => setForm({ event: null })}>Add an event</button> : null}
     </section>
   );
 }
@@ -459,6 +486,7 @@ export type CalendarViewProps = {
   onOpenDay: (day: string) => void;
   onCloseDay: () => void;
   onKeeper: () => void;
+  onChanged?: (day: string) => void;
 };
 
 export function CalendarView({
@@ -478,6 +506,7 @@ export function CalendarView({
   onOpenDay,
   onCloseDay,
   onKeeper,
+  onChanged,
 }: CalendarViewProps) {
   const feeds = range?.feeds ?? [];
   const grid = monthGrid(cursor);
@@ -500,8 +529,8 @@ export function CalendarView({
 
         {sync.kind === 'none' ? (
           <p className="cal-quiet" role="status" data-cal-state="not-connected">
-            The Calendar isn&apos;t connected yet. Once the Keeper drops the Google
-            credentials in, the family and work months appear here on their own.
+            The Calendar isn&apos;t connected yet. Once the Google
+            keys are added on the server, the months appear here on their own.
           </p>
         ) : null}
 
@@ -664,6 +693,8 @@ export function CalendarView({
                 day={selected}
                 events={byDay.get(selected) ?? []}
                 feeds={feeds}
+                tz={range?.tz ?? null}
+                onChanged={onChanged}
                 onClose={onCloseDay}
               />
             </>
@@ -672,7 +703,7 @@ export function CalendarView({
 
         {keeper ? (
           <button className="cal-keeper-link" type="button" onClick={onKeeper}>
-            Open the Keeper&apos;s calendar desk
+            Calendar settings
           </button>
         ) : null}
       </div>
@@ -686,6 +717,7 @@ export function Calendar({ me, go }: { me: Person; go: (href: string) => void })
   const [week, setWeek] = useState(() => sundayOf(todayIn(null)));
   const [range, setRange] = useState<CalendarRange | null>(() => keptRange(view, cursor, week));
   const [reachable, setReachable] = useState(true);
+  const [edits, setEdits] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const correctedWeekToHouseTime = useRef(false);
   const fetchRange = useMemo(
@@ -718,7 +750,7 @@ export function Calendar({ me, go }: { me: Person; go: (href: string) => void })
         setReachable(false);
       });
     return () => { live = false; };
-  }, [fetchRange.from, fetchRange.to]);
+  }, [fetchRange.from, fetchRange.to, edits]);
 
   useEffect(() => {
     if (!selected) return;
@@ -769,6 +801,12 @@ export function Calendar({ me, go }: { me: Person; go: (href: string) => void })
       }}
       onOpenDay={(day) => setSelected((current) => (current === day ? null : day))}
       onCloseDay={() => setSelected(null)}
+      onChanged={(day) => {
+        setEdits((n) => n + 1);
+        setSelected(day);
+        if (view === 'month') setCursor(monthOf(day));
+        else setWeek(sundayOf(day));
+      }}
       onKeeper={() => go('/calendar/keeper')}
     />
   );

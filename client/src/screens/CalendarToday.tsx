@@ -153,7 +153,7 @@ export function CalendarDayBody({
   const events = calendarDayEvents(view.events);
   return (
     <>
-      <CalendarPillLine pill={view.pill} surface={surface} />
+      {view.feeds.some((feed) => feed.id === 'work' && feed.state !== 'not_connected') ? <CalendarPillLine pill={view.pill} surface={surface} /> : null}
       {events.length > 0 ? (
         <span className="cal-events">
           {events.map((event) => (

@@ -7,6 +7,7 @@ import type { DB } from '../server/db.ts';
 import {
   COOKIE,
   createUser,
+  FAMILY_ONLY_MODULES,
   KEEPER_SCOPES,
   mintToken,
   mintableScopes,
@@ -883,7 +884,7 @@ describe("the Keeper's Desk — sessions, audit, and agent keys", () => {
     ].map((option) => ({
       ...option,
       // Parents-only implies family-only, including both explicit keeper lanes.
-      family_only: ['videos:read', 'videos:write', 'videos:keeper', 'cycle:read', 'cycle:write', 'cycle:keeper', 'gringotts:read', 'gringotts:write', 'gringotts:keeper', 'music:read', 'music:write', 'music:keeper', 'tasks:read', 'tasks:write', 'tasks:keeper', 'pensieve:read', 'pensieve:write', 'pensieve:keeper', 'watch:read', 'watch:write', 'watch:keeper', 'listen:read', 'listen:write', 'listen:keeper', 'christmas:read', 'christmas:write', 'christmas:keeper'].includes(option.scope),
+      family_only: FAMILY_ONLY_MODULES.has(option.scope.split(':')[0]!),
     }));
     expect([...scopes].sort((a, b) => a.scope.localeCompare(b.scope))).toEqual(
       expected.sort((a, b) => a.scope.localeCompare(b.scope)),

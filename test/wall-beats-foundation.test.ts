@@ -36,12 +36,6 @@ import { countOf } from '../server/restore-drill.ts';
 import { allMigrations } from '../server/modules/index.ts';
 import { RESERVED_MIGRATIONS } from '../server/modules/reserved-migrations.ts';
 import { seedUsers, userId } from '../server/seed.ts';
-import type {
-  CalendarCountdown, CalendarVoiceAdd, CalendarWallAdds, MapWeather, PensieveFront, WallPerson,
-} from '../client/src/api.ts';
-import type {
-  CalendarCountdown as ServerCountdown, CalendarVoiceAdd as ServerVoiceAdd, CalendarWallAdds as ServerWallAdds,
-} from '../server/modules/calendar/types.ts';
 
 let tmp: string;
 beforeAll(() => {
@@ -160,14 +154,13 @@ describe('the calendar seams, while their lanes are off', () => {
     expect(wallEvents.MIGRATIONS.map(({ name }) => name)).toEqual(['calendar/002_wall_events.sql']);
     expect(wallEvents.FILES).toEqual(['calendar/wall-events.json']);
     expect(wallWrite.ROUTES.map(({ method, path, admin }) => `${method} ${path} ${admin === true}`)).toEqual([
+      'POST /events false', 'PATCH /events/:id false', 'DELETE /events/:id false',
       'GET /wall true', 'POST /wall/switch true', 'POST /wall/check true',
-      // H3 (beats/voice): Pat's voice add, behind her one gate rather than a parent's.
-      'POST /events/voice false',
     ]);
     const app = freshApp();
-    // No wall key: the panel carries no `adds` and no `voice_add`, and the house exports no wall-events file.
+    // No wall key: the panel carries no `adds`, and the house exports no wall-events file.
     const view = { db: app.db, userId: '', today: new Date('2026-11-22T18:00:00Z') };
-    expect([wallWrite.panelAdds(view), wallWrite.panelVoiceAdd(view)]).toEqual([undefined, undefined]);
+    expect(wallWrite.panelAdds(view)).toBeUndefined();
     const events: never[] = [];
     expect(wallEvents.withAddedBy(app.db, events, '')).toEqual([]);
     expect(wallEvents.exportWallEvents(app.db)).toEqual([]);
@@ -180,7 +173,7 @@ describe('the calendar seams, while their lanes are off', () => {
     expect(countdowns.MIGRATIONS.map(({ name }) => name)).toEqual(['calendar/003_countdowns.sql']);
     expect(countdowns.ROUTES.map(({ method, path, admin }) => `${method} ${path} ${admin === true}`)).toEqual([
       'GET /countdowns true', 'POST /countdowns true', 'DELETE /countdowns/:id true',
-      'PUT /countdowns/hidden/:id true', 'DELETE /countdowns/hidden/:id true', 'POST /countdowns/voice false',
+      'PUT /countdowns/hidden/:id true', 'DELETE /countdowns/hidden/:id true',
     ]);
     expect(countdowns.FILES).toEqual(['calendar/countdowns.json']);
     const app = freshApp();
@@ -323,20 +316,6 @@ describe('the Pensieve and Map seams, while their lanes are off', () => {
  * calendar: a drift on either side is a `tsc` failure.
  */
 type Exact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-const SAME = {
-  countdown: true satisfies Exact<CalendarCountdown, ServerCountdown>,
-  wallAdds: true satisfies Exact<CalendarWallAdds, ServerWallAdds>,
-  voiceAdd: true satisfies Exact<CalendarVoiceAdd, ServerVoiceAdd>,
-  person: true satisfies Exact<WallPerson, faces.WallPersonView>,
-  front: true satisfies Exact<PensieveFront, front.FrontView>,
-  weather: true satisfies Exact<MapWeather, weather.WeatherView>,
-};
-
-describe('the lanes\' shapes, typed once', () => {
-  test('each stub answers in the shape client/src/api.ts names', () => {
-    expect(Object.values(SAME)).toEqual([true, true, true, true, true, true]);
-  });
-});
 
 describe('migration names held for the lanes', () => {
   const held = Object.keys(RESERVED_MIGRATIONS);

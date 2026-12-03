@@ -92,12 +92,6 @@ export function startWords(state: TimerSheetState): { go: boolean; line: string 
   return { go: true, line: `${name ? `${name} timer` : 'Timer'} · ${minutes} min` };
 }
 
-/** The voice line under START: the timer by its name, as Pat knows it. */
-export function voiceLine(state: TimerSheetState): ReactNode {
-  const name = nameWord(state.name);
-  return <>It rings out loud, and Pat knows it:<br />“Hey Pat, cancel the {name ? `${name.toLowerCase()} ` : ''}timer”</>;
-}
-
 export function TimerSheetView({ state, onTap, onTouch }: TimerSheetViewProps) {
   const start = startWords(state);
   const resting = state.sending;
@@ -162,7 +156,6 @@ export function TimerSheetView({ state, onTap, onTouch }: TimerSheetViewProps) {
               <b>START</b>
               <span>{start.line}</span>
             </button>
-            <p className="wall-ts-hint">{voiceLine(state)}</p>
           </div>
         </div>
       </section>

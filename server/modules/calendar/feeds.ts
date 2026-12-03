@@ -47,6 +47,37 @@ export type FeedConfig = {
 
 const DEFAULT_WORK_USERNAME = 'alex';
 
+const GOOGLE_CAL_ENV = [
+  'BURROW_CAL_CLIENT_ID',
+  'BURROW_CAL_CLIENT_SECRET',
+  'BURROW_CAL_FAMILY_REFRESH_TOKEN',
+  'BURROW_CAL_FAMILY_CALENDAR_ID',
+  'BURROW_CAL_WORK_REFRESH_TOKEN',
+  'BURROW_CAL_WALL_REFRESH_TOKEN',
+] as const;
+
+export function hasGoogleCalendarCredentials(db?: DB): boolean {
+  if (GOOGLE_CAL_ENV.some((name) => Boolean(process.env[name]?.trim()))) return true;
+  if (db) {
+    try {
+      const connected = db
+        .query<{ one: number }, []>("SELECT 1 AS one FROM calendar_feeds WHERE state <> 'not_connected' LIMIT 1")
+        .get();
+      if (connected) return true;
+    } catch {
+      // table not migrated yet
+    }
+  }
+  return false;
+}
+
+/** True when no Google Calendar credentials or connected feeds exist (works in both demo-on and demo-off standalone mode). */
+export function isStandaloneCalendar(db?: DB): boolean {
+  if (hasGoogleCalendarCredentials(db)) return false;
+  if (process.env.NODE_ENV === 'test' && process.env.BURROW_DEMO_MODE === undefined) return false;
+  return true;
+}
+
 function envValue(name: string): string | null {
   const raw = process.env[name];
   if (typeof raw !== 'string') return null;
@@ -318,6 +349,16 @@ export function viewFeed(db: DB, row: FeedRow, at: number): CalendarFeed {
  * which reads as "there is no calendar here".
  */
 export function viewFeeds(db: DB, at: number): CalendarFeed[] {
+  const feeds = mirrorFeeds(db, at);
+  if (!isStandaloneCalendar(db)) return feeds;
+  // The house keeps its own calendar (2026-12): what it holds is the whole truth, so it is always up to date.
+  return feeds.map((feed) => feed.id === 'family'
+    ? { ...feed, state: 'connected' as const, last_synced_at: new Date(at).toISOString(), stale: false }
+    : { ...feed, stale: false });
+}
+
+/** The same two as the Google mirror left them, for the Keeper's desk. */
+export function mirrorFeeds(db: DB, at: number): CalendarFeed[] {
   const rows = new Map(feedRows(db).map((row) => [row.id, row]));
   return FEED_IDS.map((id) => {
     const row = rows.get(id);

@@ -24,10 +24,10 @@ export type WallDoor = 'day' | 'family' | 'house' | 'note' | 'watch' | 'settings
 /** What GET /api/panel answers. */
 export type WallPanel = Awaited<ReturnType<typeof api.panel>>;
 
-/** The dock, left to right (ISC-28). pat is her button, not a view. */
+/** The dock, left to right (ISC-28).  */
 export const WALL_DOCK = [
   { id: 'day', label: 'Calendar', sub: 'Week · Month · Photos' },
-  { id: 'family', label: 'Tasks', sub: 'Chores · Rewards' },
+  { id: 'family', label: 'Tasks', sub: 'Today · Coming up' },
   { id: 'note', label: 'Notes', sub: 'Draw · Leave a note' },
   { id: 'music', label: 'Music', sub: 'Your Jellyfin library' },
   { id: 'watch', label: 'Watch', sub: 'YouTube on this screen' },
@@ -39,40 +39,13 @@ export const WALL_BLOCK_PLACES: Record<string, readonly WallView[]> = {
   pensieve: ['home', 'day'],
   // The home board carries tonight's dinner (grocery) once its lane is on (F10).
   grocery: ['home', 'day'],
-  // The Owlery's approved position is behind THE DAY (test/owlery.test.ts pins this line); the home board
-  // also carries the family's note from this block (F6, lane E), which moved that pin with this line.
-  owlery: ['home', 'day'],
-  tasks: ['home', 'family'],
-  scriptorium: ['home', 'family'],
+  // The note board: its own door, and its count on the dock.
+  owlery: ['home'],
   map: ['home', 'house'],
   watch: ['home', 'watch'],
+  todo: ['home', 'family'],
   listen: ['home', 'music'],
 };
-
-/** Pat, as the page sees her. */
-export type PatPhase = 'idle' | 'listening' | 'thinking' | 'speaking' | 'message';
-
-export interface PatApi {
-  phase: PatPhase;
-  /** True from her wake until her card is gone. The idle return waits while it is true (ISC-31). */
-  active: boolean;
-  /** True when this screen has a voice service answering on its own loopback. */
-  available: boolean;
-  /** True when the feed says the microphone is muted (ISC-98). */
-  muted: boolean;
-  /** What she heard, what she is saying, and a plain line when she cannot answer. */
-  heard: string;
-  answer: string;
-  message: string;
-  /** The PAT button: start her listening, or stop her when she is active (ISC-42, ISC-43). */
-  toggle: () => void;
-}
-
-/** The voice service's feed on the wall's own Pi, and when a page may open it. */
-export const PAT_FEED_URL = 'ws://127.0.0.1:6055';
-export function patFeedWanted(search: string): boolean {
-  return new URLSearchParams(search).get('voice') === '1';
-}
 
 /** What the shell hands the view behind a door, or the note board. */
 export interface WallViewHostProps {
@@ -107,25 +80,6 @@ export interface WallViewHostProps {
 export interface WallAutoViewArgs {
   view: WallView;
   setView: (view: WallView, focusPerson?: string | null) => void;
-  patActive: boolean;
-}
-
-/**
- * The Daily Burrow's one mount (run ISA wall-kit F5, lane F).
- * A layer over the home board, never a view: the reload rule reloads only on
- * home (reload-rule.ts), so a build reaches the wall while the front page is
- * up (ISC-111). The shell draws it only on home with the memories viewer
- * closed; the front page decides for itself when to show, and a touch takes it down.
- */
-export interface WallFrontPageProps {
-  panel: WallPanel | null;
-  now: Date;
-  /** The header's words when the wall has lost the house, else null (ISC-110). */
-  lost: string | null;
-  /** True from Pat's wake until her card is gone: her turn ending restarts the idle count (ISC-109). */
-  patActive: boolean;
-  /** Open the memories viewer on the Pensieve photo at this address (ISC-46). */
-  openPhoto: (src: string) => void;
 }
 
 /**

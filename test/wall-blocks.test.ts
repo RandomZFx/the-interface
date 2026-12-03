@@ -13,7 +13,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createApp } from '../server/app.ts';
 import type { BurrowModule } from '../server/module.ts';
-import { MODULES } from '../server/modules/index.ts';
+import { HIDDEN_FROM_NAV, MODULES } from '../server/modules/index.ts';
 import { seedUsers } from '../server/seed.ts';
 import type { MapDevice, MapPanelBlock } from '../client/src/api.ts';
 import { musicCard } from '../client/src/wall/home/music.ts';
@@ -25,7 +25,7 @@ const DOOR_IDS = WALL_DOCK.map((d) => d.id as string).filter((id) => id !== 'pat
 
 /** Modules that put a block on the wall and have no place on it. */
 function unplaced(mods: readonly Pick<BurrowModule, 'id' | 'panel'>[], places: Record<string, readonly WallView[]>): string[] {
-  return mods.filter((m) => typeof m.panel === 'function').map((m) => m.id).filter((id) => !(places[id]?.length));
+  return mods.filter((m) => typeof m.panel === 'function' && !HIDDEN_FROM_NAV.has(m.id)).map((m) => m.id).filter((id) => !(places[id]?.length));
 }
 
 let tmp: string;
@@ -69,7 +69,7 @@ describe('ISC-13 every wall block is on the home board or one tap away', () => {
       const body = (await res.json()) as { blocks: Record<string, unknown> };
       const shown = Object.keys(body.blocks);
       expect(shown.length, 'the wall answer corpus is not empty').toBeGreaterThan(5);
-      expect(shown.filter((id) => !(WALL_BLOCK_PLACES[id]?.length))).toEqual([]);
+      expect(shown.filter((id) => !HIDDEN_FROM_NAV.has(id) && !(WALL_BLOCK_PLACES[id]?.length))).toEqual([]);
     } finally {
       app.db.close();
     }

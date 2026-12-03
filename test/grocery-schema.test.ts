@@ -109,7 +109,6 @@ describe('grocery module skeleton', () => {
       { method: 'GET', path: '/dinner', scope: 'grocery:read', admin: undefined },
       { method: 'PUT', path: '/dinner/:day', scope: 'grocery:write', admin: true },
       { method: 'DELETE', path: '/dinner/:day', scope: 'grocery:write', admin: true },
-      { method: 'POST', path: '/dinner/voice', scope: 'grocery:write', admin: undefined },
     ]);
     expect(typeof grocery.panelApi).toBe('function');
     expect(tables).toEqual(EXPECTED_TABLES);

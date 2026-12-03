@@ -3,11 +3,11 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../server/app.ts';
-import { COOKIE, createUser, mintToken, setGrants } from '../server/auth.ts';
+import { COOKIE } from '../server/auth.ts';
+import { resetSharedHomeAssistant } from '../server/ha.ts';
 import { isMusicDemo } from '../server/demo/index.ts';
 import { collectExport } from '../server/export.ts';
 import { rid, sha256 } from '../server/lib/ids.ts';
-import { PAT_HOUSE_SCOPES } from '../server/lib/pat.ts';
 import { standaloneTimers } from '../server/modules/map/timer-start.ts';
 import { seed, userId } from '../server/seed.ts';
 import { resetFamily } from '../tools/reset-family.ts';
@@ -38,6 +38,7 @@ const INTEGRATION_KEYS = [
 ] as const;
 
 beforeEach(() => {
+  resetSharedHomeAssistant();
   tmp = mkdtempSync(join(tmpdir(), 'burrow-demo-mode-'));
   savedEnv = INTEGRATION_KEYS.map((k) => [k, process.env[k]]);
   for (const k of INTEGRATION_KEYS) delete process.env[k];
@@ -75,7 +76,7 @@ describe('Zero-Key Demo Mode & Sample Data (ISC-14..20)', () => {
       };
       expect(body.branding.houseName).toBe('The Burrow');
 
-      for (const id of ['scriptorium', 'owlery', 'grocery', 'calendar', 'pensieve', 'tasks', 'map']) {
+      for (const id of ['scriptorium', 'owlery', 'grocery', 'calendar', 'pensieve', 'map']) {
         expect(body.blocks).toHaveProperty(id);
         expect(body.blocks[id]).not.toBeNull();
       }
@@ -89,7 +90,6 @@ describe('Zero-Key Demo Mode & Sample Data (ISC-14..20)', () => {
       expect(body.blocks.pensieve.slides.length).toBeGreaterThan(0);
       expect(body.blocks.grocery.needs).toBeGreaterThan(0);
       expect(body.blocks.grocery.dinner).toBeTruthy();
-      expect(body.blocks.tasks.lists.length).toBe(4);
 
       const musicRes = await app.fetch(
         new Request('http://burrow.local/api/panel/m/music/state', { headers: { host: 'burrow.local' } }),
@@ -347,174 +347,6 @@ describe('Zero-Key Demo Mode & Sample Data (ISC-14..20)', () => {
       const body = (await res.json()) as { tz: string };
       expect(body.tz).toBe('America/Los_Angeles');
     } finally {
-      app.db.close();
-    }
-  });
-
-  test('standalone calendar: creating an event with zero Google env vars stores it locally in calendar_events, retires demo events, and works with BURROW_DEMO_MODE=off', async () => {
-    const app = createApp(join(tmp, 'standalone-cal.sqlite'));
-    seed(app.db);
-    const cookie = sessionCookie(app, 'Alex');
-    const savedPatId = process.env.BURROW_PAT_TOKEN_ID;
-    const savedPatUser = process.env.BURROW_PAT_USERNAME;
-    try {
-      const panelBeforeRes = await app.fetch(
-        new Request('http://burrow.local/api/panel', { headers: { host: 'burrow.local' } }),
-      );
-      expect(panelBeforeRes.status).toBe(200);
-      const panelBefore = (await panelBeforeRes.json()) as {
-        blocks: { calendar: { date: string; events: { id: string; title: string }[] } };
-      };
-      const todayDate = panelBefore.blocks.calendar.date;
-      expect(panelBefore.blocks.calendar.events.some((e) => e.id.startsWith('demo-'))).toBe(true);
-
-      const setPinRes = await app.fetch(
-        new Request(`http://burrow.local/api/m/tasks/people/${userId('Alex')}/pin`, {
-          method: 'POST',
-          headers: {
-            host: 'burrow.local',
-            origin: 'http://burrow.local',
-            cookie,
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify({ pin: '9999' }),
-        }),
-      );
-      expect(setPinRes.status).toBe(200);
-
-      const openWallRes = await app.fetch(
-        new Request('http://burrow.local/api/panel/m/tasks/open', {
-          method: 'POST',
-          headers: {
-            host: 'burrow.local',
-            origin: 'http://burrow.local',
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify({ user_id: userId('Alex'), pin: '9999' }),
-        }),
-        '127.0.0.1',
-      );
-      expect(openWallRes.status).toBe(200);
-      const openedWall = (await openWallRes.json()) as { state: string; wall_session?: string };
-      expect(openedWall.state).toBe('open');
-      const wallSession = openedWall.wall_session!;
-
-      const createRes = await app.fetch(
-        new Request('http://burrow.local/api/panel/m/calendar/wall/events', {
-          method: 'POST',
-          headers: {
-            host: 'burrow.local',
-            origin: 'http://burrow.local',
-            'x-burrow-wall-session': wallSession,
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify({
-            key: 'wall-add-key-standalone-0001',
-            title: 'Standalone Stargazing Night',
-            day: todayDate,
-            all_day: false,
-            start: '19:30',
-            end: '20:30',
-          }),
-        }),
-        '127.0.0.1',
-      );
-      expect(createRes.status).toBe(200);
-      const created = (await createRes.json()) as { state: string; id: string };
-      expect(created.state).toBe('saved');
-
-      const storedCount = app.db
-        .query<{ n: number }, [string]>('SELECT COUNT(*) AS n FROM calendar_events WHERE title = ?')
-        .get('Standalone Stargazing Night')!.n;
-      expect(storedCount).toBe(1);
-
-      const panelAfterRes = await app.fetch(
-        new Request('http://burrow.local/api/panel', { headers: { host: 'burrow.local' } }),
-      );
-      expect(panelAfterRes.status).toBe(200);
-      const panelAfter = (await panelAfterRes.json()) as {
-        blocks: { calendar: { events: { id: string; title: string }[] } };
-      };
-      const titles = panelAfter.blocks.calendar.events.map((e) => e.title);
-      expect(titles).toEqual(['Standalone Stargazing Night']);
-      expect(panelAfter.blocks.calendar.events.some((e) => e.id.startsWith('demo-'))).toBe(false);
-
-      // Even with BURROW_DEMO_MODE=off and BURROW_WALL_NETS unset, loopback wall writes and Pat's voice door write locally
-      process.env.BURROW_DEMO_MODE = 'off';
-      delete process.env.BURROW_WALL_NETS;
-      const patUser = createUser(app.db, {
-        name: 'Pat Voice',
-        username: 'pat',
-        role: 'guest',
-        auth_kind: 'password',
-        glyph: '🎙',
-      });
-      setGrants(app.db, patUser.id, ['calendar', 'grocery']);
-      const patToken = mintToken(app.db, 'Pat HA Voice', [...PAT_HOUSE_SCOPES], patUser.id);
-      process.env.BURROW_PAT_USERNAME = 'pat';
-      process.env.BURROW_PAT_TOKEN_ID = patToken.id;
-
-      const patOnWallAdd = await app.fetch(
-        new Request('http://burrow.local/api/panel/m/calendar/wall/events', {
-          method: 'POST',
-          headers: {
-            host: 'burrow.local',
-            origin: 'http://burrow.local',
-            authorization: `Bearer ${patToken.token}`,
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify({
-            key: 'wall-add-key-standalone-0002',
-            title: 'Should Be Refused',
-            day: todayDate,
-            all_day: false,
-            start: '12:00',
-            end: '13:00',
-          }),
-        }),
-        '127.0.0.1',
-      );
-      expect(patOnWallAdd.status).toBe(403);
-
-      const patVoiceRes = await app.fetch(
-        new Request('http://burrow.local/api/m/calendar/events/voice', {
-          method: 'POST',
-          headers: {
-            host: 'burrow.local',
-            origin: 'http://burrow.local',
-            authorization: `Bearer ${patToken.token}`,
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify({
-            key: 'pat-event-20261128193000-4321',
-            title: 'Pat Standalone Voice Event',
-            day: todayDate,
-            start: '21:00',
-            end: '22:00',
-          }),
-        }),
-        '127.0.0.1',
-      );
-      expect(patVoiceRes.status).toBe(200);
-      const patCreated = (await patVoiceRes.json()) as { state: string };
-      expect(patCreated.state).toBe('saved');
-
-      const panelFinalRes = await app.fetch(
-        new Request('http://burrow.local/api/panel', { headers: { host: 'burrow.local' } }),
-      );
-      expect(panelFinalRes.status).toBe(200);
-      const panelFinal = (await panelFinalRes.json()) as {
-        blocks: { calendar: { events: { id: string; title: string }[] } };
-      };
-      expect(panelFinal.blocks.calendar.events.map((e) => e.title)).toEqual([
-        'Standalone Stargazing Night',
-        'Pat Standalone Voice Event',
-      ]);
-    } finally {
-      if (savedPatId === undefined) delete process.env.BURROW_PAT_TOKEN_ID;
-      else process.env.BURROW_PAT_TOKEN_ID = savedPatId;
-      if (savedPatUser === undefined) delete process.env.BURROW_PAT_USERNAME;
-      else process.env.BURROW_PAT_USERNAME = savedPatUser;
       app.db.close();
     }
   });

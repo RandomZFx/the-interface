@@ -160,11 +160,8 @@ describe('ISC-12 Yours today: only what needs her, morning before evening', () =
       },
       { school: null, now: SCHOOL_MORNING },
     );
-    expect(keys([day.next, ...day.today])).toEqual(['bread', 'letters', 'verses', 'school']);
+    expect(keys([day.next, ...day.today])).toEqual(['bread', 'verses', 'school']);
     expect(words(day)).not.toMatch(/morning rooms|evening rooms|open my rooms/i);
-    const letter = day.today.find((item) => item.key === 'letters')!;
-    expect(letter.title).toBe('A letter is waiting for you');
-    expect(letter.letter).toBe(true);
   });
 
   test('verses and copywork retain their order when the room line is retired', () => {
@@ -241,12 +238,6 @@ describe('ISC-13 finished things fold into Done today', () => {
     expect(keys(day.done)).toEqual(['bread']);
     expect(doneLine(day.done)).toBe('Your reading is done.');
   });
-
-  test('a letter is never "done": reading is private, so it simply stops waiting', () => {
-    expect(keys(plan({ owlery: { sealed: 0 } }).done)).toEqual([]);
-    expect(keys(plan({ owlery: { sealed: 2 } }).done)).toEqual([]);
-    expect(plan({ owlery: { sealed: 2 } }).next?.title).toBe('2 letters are waiting for you');
-  });
 });
 
 describe('ISC-14 For the Keepers: admins only, and only when a parent is needed', () => {
@@ -289,33 +280,9 @@ describe('ISC-14 For the Keepers: admins only, and only when a parent is needed'
     expect(day.keepers).toEqual([]);
   });
 
-  test('ISC-2: waiting Burrow Koin asks add a For the Keepers row linking to /wall-settings/asks for admins only', () => {
-    const one = planDay({
-      role: 'admin', userId: 'u_alex', now: MORNING,
-      widgets: { tasks: { day: '2026-11-25', current_part: 'morning', user_id: 'u_alex', read_aloud: false, items: [], koin_asks_waiting: 1 } },
-    });
-    expect(one.keepers).toEqual([expect.objectContaining({
-      key: 'keeper-wall',
-      icon: 'door',
-      title: 'The kitchen wall',
-      meta: '1 ask waiting in the shop',
-      href: '/wall-settings/asks',
-    })]);
-    const three = planDay({
-      role: 'admin', userId: 'u_sam', now: MORNING,
-      widgets: { tasks: { day: '2026-11-25', current_part: 'morning', user_id: 'u_sam', read_aloud: false, items: [], koin_asks_waiting: 3 } },
-    });
-    expect(three.keepers[0]!.meta).toBe('3 asks waiting in the shop');
-    const member = planDay({
-      role: 'member', userId: 'u_nora', now: MORNING,
-      widgets: { tasks: { day: '2026-11-25', current_part: 'morning', user_id: 'u_nora', read_aloud: false, items: [], koin_asks_waiting: 2 } },
-    });
-    expect(member.keepers).toEqual([]);
-  });
-
   test('ISC-3: Keeper Desk includes a link to /wall-settings', () => {
     const adminSrc = readFileSync(new URL('../client/src/screens/Admin.tsx', import.meta.url), 'utf8');
-    expect(adminSrc).toContain('<a className="cta quiet" href="/wall-settings">The kitchen wall</a>');
+    expect(adminSrc).toContain('<a className="cta quiet" href="/wall-settings">Wall settings</a>');
   });
 });
 

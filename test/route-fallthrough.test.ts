@@ -35,6 +35,4 @@ test('App resolves a URL nobody may open through one seam that lands on "/"', ()
   expect(source).toContain("</Suspense>) ?? (\n    <HomeDoor path={path} land={() => { window.history.replaceState({}, '', '/'); setPath('/'); }}>");
   const door = source.slice(source.indexOf('export function HomeDoor('));
   expect(door.slice(0, door.indexOf('return <>{children}</>;'))).toContain("if (path !== '/') landRef.current();");
-  // The parents-only Tasks door is still gated in the chain itself.
-  expect(source).toContain("path === '/tasks/family' && me.role === 'admin'");
 });

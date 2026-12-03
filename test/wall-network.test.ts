@@ -18,7 +18,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { createApp } from '../server/app.ts';
 import { seedUsers } from '../server/seed.ts';
-import { PAT_FEED_URL } from '../client/src/wall/contract.ts';
 import { HELPER_URL } from '../client/src/wall/settings/helper.ts';
 
 const ROOT = resolve(import.meta.dir, '..');
@@ -32,7 +31,7 @@ const CSS_IMPORT = /@import\s+(?:url\()?['"]?((?:https?:)?\/\/[^'")\s;]+)/g;
 /** XML namespace names: identifiers, never fetched. */
 const NAMESPACES = new Set(['http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xlink', 'http://www.w3.org/1999/xhtml']);
 // Both are the kitchen screen talking to itself: Pat's feed, and the Settings helper (examples/pi-helper).
-const ALLOWED = new Set([PAT_FEED_URL, HELPER_URL]);
+const ALLOWED = new Set([HELPER_URL]);
 
 function resolveImport(from: string, spec: string): string | null {
   const base = resolve(dirname(from), spec);
@@ -118,7 +117,7 @@ describe('ISC-12 the wall\'s API refuses the public door', () => {
 
 describe('ISC-6 the wall\'s source names no outside host', () => {
   test('hosts: the scanner sees an outside host, a CSS url and an import (the audit of the audit)', () => {
-    const sample = `const a = 'https://cdn.example.com/x.js'; const ok = '${PAT_FEED_URL}'; const ns = 'http://www.w3.org/2000/svg';\n.x{background:url(//img.example.org/a.png)} @import url('https://fonts.example.net/f.css');`;
+    const sample = `const a = 'https://cdn.example.com/x.js'; const ok = '${HELPER_URL}'; const ns = 'http://www.w3.org/2000/svg';\n.x{background:url(//img.example.org/a.png)} @import url('https://fonts.example.net/f.css');`;
     expect(namedHosts(join(ROOT, 'sample.tsx'), sample).sort()).toEqual([
       'sample.tsx: //img.example.org/a.png',
       'sample.tsx: https://cdn.example.com/x.js',
@@ -130,13 +129,12 @@ describe('ISC-6 the wall\'s source names no outside host', () => {
     expect(reached.some((f) => f.endsWith('server/modules/cycle/oura.ts')), 'a type-only import brings no code').toBe(false);
   });
 
-  test('hosts: every file the wall page reaches names only its own origin and the loopback feed', () => {
+  test('hosts: every file the wall page reaches names only its own origin and the loopback helper', () => {
     const files = [...new Set([...reachable([ENTRY]), ...walk(WALL_DIR)])].filter((f) => /\.(tsx?|css)$/.test(f));
     expect(files.length, 'the wall source corpus is not empty').toBeGreaterThan(5);
     expect(files.some((f) => f.endsWith('contract.ts')), 'the contract is in the corpus').toBe(true);
     // The contract's own feed address is seen and allowed, so the scanner did read it.
     const contract = readFileSync(join(WALL_DIR, 'contract.ts'), 'utf8');
-    expect([...contract.matchAll(QUOTED_URL)].map((m) => m[1])).toContain(PAT_FEED_URL);
     // Watch (2026-12) plays YouTube on the wall: the player, its API and the thumbnails are its only outside hosts,
     // in its own two files and nowhere else.
     const YOUTUBE = /^client\/src\/wall\/(home\/WatchCard|watch\/WallWatch)\.tsx: (https:\/\/(www\.youtube\.com\/iframe_api|www\.youtube-nocookie\.com|i\.ytimg\.com\/vi\/))/;

@@ -133,25 +133,6 @@ function breadLine(widget: DevotionsWidget | undefined, bread: DevotionToday | n
   return { pending: item };
 }
 
-function lettersLine(widget: OwleryWidget | undefined): Line {
-  // Reading is private: the Owlery never says a letter was opened, so a letter
-  // is never "done" here — it simply stops waiting.
-  if (!widget || widget.sealed <= 0) return {};
-  const one = widget.sealed === 1;
-  return {
-    pending: {
-      key: 'letters',
-      icon: 'letter',
-      title: one ? 'A letter is waiting for you' : `${widget.sealed} letters are waiting for you`,
-      meta: 'in the Owlery',
-      href: '/owlery',
-      slot: 'any',
-      cta: one ? 'Open your letter' : 'Open your letters',
-      letter: true,
-    },
-  };
-}
-
 /** Something to do in this deck today: cards due, or guided parts to practise. */
 function deckHasWork(deck: ScriptoriumWidget['decks'][number]): boolean {
   return deck.due > 0 || (deck.guided ?? 0) > 0;
@@ -347,18 +328,6 @@ function keeperLines(
       cta: 'Open Gringotts',
     });
   }
-  const asksWaiting = widgets.tasks?.koin_asks_waiting ?? 0;
-  if (asksWaiting > 0) {
-    out.push({
-      key: 'keeper-wall',
-      icon: 'door',
-      title: 'The kitchen wall',
-      meta: `${asksWaiting} ${asksWaiting === 1 ? 'ask' : 'asks'} waiting in the shop`,
-      href: '/wall-settings/asks',
-      slot: 'any',
-      cta: 'Answer asks',
-    });
-  }
   return out;
 }
 
@@ -393,7 +362,6 @@ export function planDay(input: DayInput): DayPlan {
   const { widgets } = input;
   const lines: Line[] = [
     breadLine(widgets.devotions, input.bread, input.userId),
-    lettersLine(widgets.owlery),
     versesLine(widgets.scriptorium),
     copyworkLine(widgets.copywork),
     schoolLine(widgets.school, input.school, input.now),

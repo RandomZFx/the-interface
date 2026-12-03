@@ -26,10 +26,10 @@ const EMOJI = /\p{Extended_Pictographic}/u;
 describe('ISC-18 the desk sidebar, grouped', () => {
   test('the Pensieve has its own basin icon and hangs in Together', () => {
     expect(navIcon('/pensieve')).toBe('basin');
-    expect(NAV_GROUPS.find((group) => group.id === 'together')!.hrefs).toEqual(['/owlery', '/pensieve', '/family']);
+    expect(NAV_GROUPS.find((group) => group.id === 'together')!.hrefs).toEqual(['/pensieve', '/family']);
     const door: NavItem = { label: 'Photos', glyph: '', href: '/pensieve', order: 0 };
     const together = groupNavigation([...ADMIN_NAV.filter(({ href }) => href !== '/pensieve'), door]).groups.find((group) => group.title === 'Family')!;
-    expect(together.items.map(({ href }) => href)).toEqual(['/owlery', '/pensieve', '/family']);
+    expect(together.items.map(({ href }) => href)).toEqual(['/pensieve', '/family']);
   });
   test('Today on top, then the family groups in order, Keeper apart for admins', () => {
     const { groups, keeper } = groupNavigation(ADMIN_NAV);
@@ -37,7 +37,7 @@ describe('ISC-18 the desk sidebar, grouped', () => {
     expect(groups.map((group) => group.title)).toEqual([null, 'Home', 'Family']);
     expect(groups[0]!.items.map(navLabel)).toEqual(['Today']);
     expect(groups[1]!.items.map(({ href }) => href)).toEqual(['/calendar', '/tasks', '/grocery', '/listen', '/watch', '/wall-settings']);
-    expect(groups[2]!.items.map(({ href }) => href)).toEqual(['/owlery', '/pensieve', '/family']);
+    expect(groups[2]!.items.map(({ href }) => href)).toEqual(['/pensieve', '/family']);
     expect(keeper?.href).toBe(KEEPER_HREF);
     expect(groups.flatMap((group) => group.items).some(({ href }) => href === KEEPER_HREF)).toBe(false);
   });
@@ -123,7 +123,7 @@ describe('ISC-19 the phone bar: five slots, short words, the same for everyone',
 
 describe('ISC-20 every module in the registry keeps a door', () => {
   test('every registry module hangs in the sidebar groups, and in the More sheet', () => {
-    expect(MODULES.length).toBe(10);
+    expect(MODULES.length).toBe(11);
     const desk = groupNavigation(ADMIN_NAV);
     const deskHrefs = new Set([...desk.groups.flatMap((group) => group.items), ...(desk.keeper ? [desk.keeper] : [])].map(({ href }) => href));
     const sheet = renderToStaticMarkup(createElement(MobileNavigation, {
@@ -148,6 +148,6 @@ describe('ISC-20 every module in the registry keeps a door', () => {
   test('the grouping names each registry door exactly once', () => {
     const named = NAV_GROUPS.flatMap((group) => group.hrefs);
     expect(new Set(named).size).toBe(named.length);
-    for (const module of MODULES) expect(named, module.id).toContain(module.nav.href);
+    for (const module of MODULES.filter((m) => !HIDDEN_FROM_NAV.has(m.id))) expect(named, module.id).toContain(module.nav.href);
   });
 });

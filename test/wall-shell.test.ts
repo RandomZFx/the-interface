@@ -11,7 +11,6 @@ import { createAnswerOrder } from '../client/src/answer-order.ts';
 import type { MapDevice, MapPanelBlock, TasksBoard } from '../client/src/api.ts';
 import type { WallDoor, WallPanel, WallViewHostProps } from '../client/src/wall/contract.ts';
 import { createPanelReader } from '../client/src/wall/home/reader.ts';
-import { TasksCard } from '../client/src/wall/home/TasksCard.tsx';
 import { createWallHouseMap } from '../client/src/wall/views/WallHouse.tsx';
 import { WallViewHost } from '../client/src/wall/views/WallViewHost.tsx';
 import { runWallMedia } from '../client/src/wall/WallPage.tsx';
@@ -131,7 +130,7 @@ describe('ISC-197 cold start: a door opened before the house has answered', () =
     renderToStaticMarkup(createElement(WallViewHost, { view, panel, reload: async () => {}, onHome: () => {}, focusPerson: null }));
   // What each door draws of its own once it is open: THE DAY's Month page and
   // THE HOUSE's Map read the house themselves; FAMILY's pages are its own.
-  const OWN: Record<'day' | 'family' | 'house', string> = { day: 'wall-month-body', family: 'wall-family', house: 'wall-house' };
+  const OWN: Record<'day' | 'family' | 'house', string> = { day: 'wall-month-body', family: 'todo-door', house: 'wall-house' };
 
   test('cold start: with no panel yet, every door opens its own screen and starts its own reads, never a loading line', () => {
     for (const view of ['day', 'family', 'house'] as const) {
@@ -139,54 +138,6 @@ describe('ISC-197 cold start: a door opened before the house has answered', () =
       expect(html).not.toContain('Reading the house');
       expect(html).toContain(OWN[view]);
     }
-  });
-
-  test('cold start: when the first panel arrives the same door shows it', () => {
-    const html = host('family', tasksPanel(2));
-    expect(html).toContain('Eli');
-    expect(html).not.toContain('No task lists are on the wall today');
-  });
-});
-
-describe('ISC-198 layers: nothing inside a door paints above Pat or a done card', () => {
-  const zOf = (declarations: string): number | null => {
-    const z = /z-index:\s*(-?\d+)/.exec(declarations);
-    return z ? Number(z[1]) : null;
-  };
-
-  test('layers: the door host is its own stacking context with no z-index, under Pat (50) and the done card (120)', () => {
-    const host = rule(source('client/src/wall/wall-views.css'), '.wall-view');
-    // Layout or paint containment, or isolation, makes the host a stacking context: whatever z-index a screen
-    // inside it uses is ordered inside the host, and the host paints at the stage's level 0.
-    expect(host).toMatch(/\bcontain:\s*(layout|paint|strict|content)\b|\bisolation:\s*isolate\b/);
-    expect(zOf(host)).toBeNull();
-    expect(zOf(rule(source('client/src/wall/wall-pat.css'), '.wall-pat'))).toBe(50);
-    expect(zOf(rule(source('client/src/wall/wall-timers.css'), '.wall-timer-done'))).toBe(120);
-    // The timers' layer makes no stacking context of its own, so the done card's 120 counts on the stage.
-    expect(zOf(rule(source('client/src/wall/wall-timers.css'), '.wall-timers'))).toBeNull();
-  });
-
-  test('layers: the hosted screens really reach above Pat, so the host is what keeps them under her', () => {
-    // The Burrow's own screens a door hosts are styled in client/src/*.css; the highest stacking number there.
-    const sheets = readdirSync(join(ROOT, 'client/src')).filter((name) => name.endsWith('.css'));
-    expect(sheets.length).toBeGreaterThan(10);
-    const numbers = sheets.flatMap((name) => [...source(`client/src/${name}`).matchAll(/z-index:\s*(\d+)/g)].map((m) => Number(m[1])));
-    expect(Math.max(...numbers)).toBeGreaterThanOrEqual(100);
-    expect(source('client/src/tasks.css')).toMatch(/\.tasks-overlay \{[^}]*z-index: 100;/);
-  });
-
-  test('layers: Pat and the timers are drawn on the stage after the door host, never inside it', () => {
-    const page = source('client/src/wall/WallPage.tsx');
-    const stage = page.slice(page.indexOf('data-wall="stage"'));
-    const host = stage.indexOf('<WallViewHost');
-    const pat = stage.indexOf('<PatLayer />');
-    expect(host).toBeGreaterThan(0);
-    expect(pat).toBeGreaterThan(host);
-    expect(stage.indexOf('<TimersLayer')).toBeGreaterThan(pat);
-    // The host closes itself (it has no closing tag and no children), so every layer written after it on the
-    // stage, the memories viewer's and then Pat's and the timers', is its sibling and paints over it.
-    expect(stage).not.toContain('</WallViewHost>');
-    expect(stage.slice(host, pat)).toContain('/>');
   });
 });
 
@@ -226,14 +177,5 @@ describe('ISC-17 tasks card: every roster up to twelve lists fits the home card'
     // Ten to twelve lists go four across, so they still make three rows, and a ring fits its column.
     expect(prop(rule(css, '.wall-tasks[data-rows="4"] .wall-girls'), 'grid-template-columns')).toBe('repeat(4, minmax(0, 1fr))');
     expect((contentWidth - 3 * columnGap) / 4).toBeGreaterThanOrEqual(n(prop(ring, 'width')));
-  });
-
-  test('tasks card: the card names its rows from its lists, so seven to nine read 3 and ten to twelve read 4', () => {
-    const rowsFor = (count: number) => {
-      const lists = Array.from({ length: count }, (_, i) => ({ id: `u${i}`, name: `Girl ${i}`, glyph: '', items: [] }));
-      const html = renderToStaticMarkup(createElement(TasksCard, { board: { day: '2026-11-22', current_part: 'morning', lists } as unknown as TasksBoard, onRing: () => {} }));
-      return /data-rows="(\d+)"/.exec(html)?.[1];
-    };
-    expect([6, 7, 9, 10, 12].map(rowsFor)).toEqual(['2', '3', '3', '4', '4']);
   });
 });

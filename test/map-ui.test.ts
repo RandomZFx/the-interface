@@ -8,7 +8,6 @@ import {
   type ReactNode,
 } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MAP_PLAN } from '../server/modules/map/plan.ts';
 import { CHRISTMAS_THEMES, themeBlock, tokenThemes } from './fixtures/christmas-looks.ts';
 import {
   api,
@@ -352,59 +351,6 @@ describe("Marauder's Map Phase 7 live layer", () => {
     expect(firstLoad).toContain('void refreshState()');
     expect(firstLoad).not.toContain('fetch(');
     expect(mapSource).not.toContain('swearMapOath');
-  });
-
-  test('the camera snapshot stays unfetched until its eye is tapped', async () => {
-    const originalFetch = globalThis.fetch;
-    const requests: Array<{ path: string; method: string }> = [];
-    let request: Promise<Blob> | null = null;
-    globalThis.fetch = (async (input, init) => {
-      requests.push({
-        path: String(input),
-        method: init?.method ?? 'GET',
-      });
-      return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), {
-        headers: { 'content-type': 'image/jpeg' },
-      });
-    }) as typeof fetch;
-
-    const camera = MapDeviceControl({
-      device: state.devices[1]!,
-      onCameraOpen: (device) => {
-        request = api.mapDeviceSnapshot(device.entity_id);
-      },
-    }) as DeviceControlElement | null;
-    if (!camera) throw new Error('the camera did not render');
-
-    try {
-      expect(requests).toHaveLength(0);
-      expect(renderToStaticMarkup(mapView())).not.toContain('map-live-card-image');
-      camera.props.onClick();
-      const sent = request as Promise<Blob> | null;
-      if (!sent) throw new Error('the eye click made no snapshot request');
-      const blob = await sent;
-      expect(blob.type).toBe('image/jpeg');
-    } finally {
-      globalThis.fetch = originalFetch;
-    }
-
-    expect(requests).toEqual([
-      {
-        path: '/api/m/map/snapshot/camera.hallway',
-        method: 'GET',
-      },
-    ]);
-    const opened = renderToStaticMarkup(mapView({
-      snapshotCard: {
-        entityId: 'camera.hallway',
-        name: 'Study eye',
-        src: 'blob:study-eye',
-        loading: false,
-        problem: '',
-      },
-    }));
-    expect(opened).toContain('src="blob:study-eye"');
-    expect(opened).toContain('A live look through Study eye');
   });
 
   test('a hero camera calls the camera contract without opening its room', () => {

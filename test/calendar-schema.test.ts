@@ -141,13 +141,13 @@ describe('The Calendar registers, and unregisters, cleanly', () => {
       { method: 'DELETE', path: '/countdowns/:id', scope: 'calendar:write', admin: true },
       { method: 'PUT', path: '/countdowns/hidden/:id', scope: 'calendar:write', admin: true },
       { method: 'DELETE', path: '/countdowns/hidden/:id', scope: 'calendar:write', admin: true },
-      { method: 'POST', path: '/countdowns/voice', scope: 'calendar:write', admin: undefined },
       // Lane H (calendar H1): the parents' view of the wall's adding, its switch and its check.
+      { method: 'POST', path: '/events', scope: 'calendar:write', admin: undefined },
+      { method: 'PATCH', path: '/events/:id', scope: 'calendar:write', admin: undefined },
+      { method: 'DELETE', path: '/events/:id', scope: 'calendar:write', admin: undefined },
       { method: 'GET', path: '/wall', scope: 'calendar:read', admin: true },
       { method: 'POST', path: '/wall/switch', scope: 'calendar:write', admin: true },
       { method: 'POST', path: '/wall/check', scope: 'calendar:write', admin: true },
-      // Lane H (calendar H3): Pat's voice add, behind her one gate (`patDoor`), not a parent's route.
-      { method: 'POST', path: '/events/voice', scope: 'calendar:write', admin: undefined },
     ]);
     expect(typeof calendar.widget).toBe('function');
     expect(typeof calendar.panel).toBe('function');

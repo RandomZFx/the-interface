@@ -121,7 +121,7 @@ export function failureOf(error: unknown): Answer | { pin: string } | { words: s
     return { pin: /PIN/.test(message) ? 'Your PIN timed out. Enter it again.' : `${message[0]!.toUpperCase()}${message.slice(1)}.` };
   }
   if (typeof failed?.status !== 'number' || failed.status >= 500) return { lost: true };
-  return { words: 'The wall could not reach the Burrow. Nothing changed.' };
+  return { words: 'The wall could not reach the server. Nothing changed.' };
 }
 
 /** A lost answer's words: it may have happened, so it is never told as fact, and Check again sends the same one. */

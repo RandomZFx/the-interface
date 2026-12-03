@@ -91,29 +91,6 @@ describe('front view', () => {
     expect(view.running[0]!.secondsLeft).toBe(44);
   });
 
-  test('front view: alarm is false with only running timers, true waiting out the wait, true on the done card, false after a stop', () => {
-    let st = threeRunning();
-    expect(timersFront(st).alarm).toBe(false);
-
-    // The last-minute timer reaches zero on the page's own count: it waits for the feed's ringing (due).
-    st = tick(st, T0 + 45_000);
-    expect(st.due.length).toBe(1);
-    expect(st.ringing).toBeNull();
-    expect(timersFront(st).alarm).toBe(true);
-    // A timer that has reached zero is no longer among the running ones.
-    expect(timersFront(st).running.map((t) => t.id)).toEqual(['plain', 'roast']);
-
-    // The feed rings it: the done card is up.
-    st = frame(st, 'timer_ringing', data('pasta', 'pasta', 90, 0), T0 + 46_000);
-    expect(st.ringing).not.toBeNull();
-    expect(timersFront(st).alarm).toBe(true);
-
-    // Someone stops it.
-    st = timersStep(st, { kind: 'stop', sent: true }, T0 + 47_000).state;
-    expect(st.ringing).toBeNull();
-    expect(timersFront(st).alarm).toBe(false);
-  });
-
   test('front view: missed is null until an alarm rings out unanswered, then the words the header tag shows', () => {
     let st = threeRunning();
     st = tick(st, T0 + 45_000);

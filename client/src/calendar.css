@@ -783,3 +783,19 @@
     text-underline-offset: .2em;
   }
 }
+
+/* Adding and changing events from a phone (2026-12). */
+.cal-detail-change { display: block; width: 100%; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.cal-detail-change > span { display: block; }
+.cal-detail-add, .cal-form > button { width: 100%; min-height: 50px; margin: var(--sp-4) 0 0; padding: 0 var(--sp-4); border: 0; border-radius: 12px; background-color: var(--surface-3); color: var(--ink); font: 600 16px var(--body); cursor: pointer; touch-action: manipulation; }
+.cal-detail-add, .cal-form > .cal-form-save { background-color: var(--accent); color: var(--on-fill); }
+.cal-form { display: grid; gap: var(--sp-3); margin-top: var(--sp-4); }
+.cal-form > button { margin: 0; }
+.cal-form > button:disabled { background-color: var(--disabled-bg); color: var(--disabled-ink); }
+.cal-form > .cal-form-remove { background-color: transparent; color: var(--ink-2); }
+.cal-form label { display: grid; gap: 6px; min-width: 0; color: var(--ink-2); font: 600 14px var(--body); }
+.cal-form input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background-color: var(--surface); color: var(--ink); font: 17px var(--body); }
+.cal-form .cal-form-check { display: flex; align-items: center; gap: 12px; min-height: 44px; color: var(--ink); font-size: 16px; }
+.cal-form .cal-form-check input { width: 24px; min-height: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
+.cal-form-times { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+.cal-form p { margin: 0; color: var(--ink); font-size: 14px; }

@@ -1,0 +1,93 @@
+/* TASKS (2026-12; approved mockup var/mockup tasks). Tokens only; nothing transitions a colour.
+   The phone's sizes are the plain rules; the wall's, from arm's length, are under .wall. */
+.todo-list { list-style: none; margin: 0; padding: 0; }
+.todo-line { display: flex; align-items: center; min-height: 60px; border-bottom: 1px solid var(--line-soft); color: var(--ink); }
+.todo-line:last-child { border-bottom: 0; }
+.todo-line button { margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.todo-tick { flex: none; display: grid; place-items: center; width: 48px; height: 56px; padding: 0; }
+.todo-tick span { display: grid; place-items: center; width: 28px; height: 28px; box-sizing: border-box; border: 2px solid var(--ink-3); border-radius: 8px; }
+.todo-tick[aria-checked="true"] span { border-color: var(--accent-2); background: var(--accent-2); }
+.todo-tick svg { width: 80%; fill: none; stroke: var(--on-fill); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.todo-open { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; padding: 6px 8px 6px 4px; }
+.todo-open b { font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.todo-open small { font-size: 13px; line-height: 1.3; color: var(--ink-2); }
+.todo-line[data-late="true"] small { color: var(--gold-ink); }
+.todo-line[data-done="true"] b { color: var(--ink-2); text-decoration: line-through; }
+.todo-edit { flex: none; display: flex; gap: 6px; align-items: center; justify-content: flex-end; min-width: 48px; min-height: 48px; padding: 0; }
+.todo-who { display: grid; place-items: center; min-width: 32px; height: 32px; border-radius: 16px; font-size: 14px; font-weight: 700; background: var(--soft-accent); color: var(--accent-ink); }
+.todo-who[data-tone="1"] { background: var(--soft-ok); color: var(--on-ok); }
+.todo-who[data-tone="2"] { background: var(--soft-gold); color: var(--gold-ink); }
+.todo-who[data-tone="3"], .todo-who-any { background: var(--surface-3); color: var(--ink-2); }
+.todo-who-any { padding: 0 12px; font-weight: 600; }
+.todo-none { margin: 0; padding: 28px 8px; text-align: center; font-size: 16px; color: var(--on-bg-2); }
+
+.todo-choices { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-3); }
+.todo-choices > button { flex: 1; min-width: 0; min-height: 44px; margin: 0; padding: 0 6px; border: 0; border-radius: 9px; background: none; color: var(--ink-2); font: 500 14px var(--body); cursor: pointer; touch-action: manipulation; }
+.todo-choices > button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-sm); }
+.todo-when { display: flex; flex-direction: column; gap: 10px; }
+.todo-choices-small { flex-wrap: wrap; }
+.todo-choices-small .todo-step { flex-basis: 100%; }
+.todo-step { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink); }
+.todo-step b { flex: 1; text-align: center; font-size: 16px; }
+.todo-step button, .todo-week button { width: 44px; height: 44px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); font: 600 17px var(--body); cursor: pointer; touch-action: manipulation; }
+.todo-step button:disabled { opacity: .4; }
+.todo-week { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 2px; }
+.todo-week button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-fill); }
+.todo-week .todo-week-every { flex: 1 1 100%; width: auto; border-radius: 12px; font-size: 14px; }
+
+.todo-page { display: flex; flex-direction: column; gap: 14px; max-width: 640px; margin: 0 auto; }
+.todo-quick { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.todo-quick input, .todo-form input, .todo-form textarea { box-sizing: border-box; width: 100%; min-height: 52px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: 17px var(--body); }
+.todo-quick button, .todo-form > button { min-height: 52px; margin: 0; padding: 0 20px; border: 0; border-radius: 12px; background: var(--surface-3); color: var(--ink); font: 600 16px var(--body); cursor: pointer; }
+.todo-quick button, .todo-form > .todo-save { background: var(--accent); color: var(--on-fill); }
+.todo-quick button:disabled, .todo-form > button:disabled { background: var(--disabled-bg); color: var(--disabled-ink); }
+.todo-quick p { grid-column: 1 / -1; margin: 0 4px; font-size: 14px; line-height: 1.4; color: var(--on-bg-2); }
+.todo-sheetless { padding: 2px 14px 2px 6px; border: 1px solid var(--line-soft); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
+.todo-sheetless span.todo-open { padding-left: 10px; }
+.todo-form { display: flex; flex-direction: column; gap: 12px; }
+.todo-form label, .todo-form > p { margin: 4px 0 0; font: 600 14px var(--body); color: var(--on-bg-2); }
+.todo-form label > * { margin-top: 8px; }
+.todo-form > .todo-delete { background: none; color: var(--on-bg-2); }
+.todo-home { display: flex; flex-direction: column; gap: 8px; }
+.todo-home-head { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin: 0; padding: 0 4px; border: 0; background: none; color: var(--on-bg); font: 16px var(--body); cursor: pointer; }
+.todo-home-head span { color: var(--on-bg-2); }
+
+/* ---- the wall ---- */
+.wall .todo-line { height: 70px; min-height: 0; }
+.wall .todo-tick { width: 64px; height: 70px; justify-items: start; }
+.wall .todo-tick span { width: 40px; height: 40px; border-width: 3px; border-radius: 12px; }
+.wall .todo-open { padding: 0 12px 0 0; }
+.wall .todo-open b { font-size: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wall .todo-open small { font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wall .todo-edit { min-width: 64px; height: 70px; gap: 8px; }
+.wall .todo-who { min-width: 40px; height: 40px; border-radius: 20px; font-size: 20px; }
+.wall .todo-who-any { padding: 0 14px; }
+.wall .todo-more b { color: var(--accent-ink); }
+.app.panel.wall .wall-todo .todo-list { flex: none; margin-top: 8px; }
+.wall .todo-none { flex: 1; display: grid; place-content: center; gap: 6px; font-size: 24px; color: inherit; }
+.wall .todo-none b { font-size: 34px; }
+.wall .todo-none span { font-size: 24px; opacity: .75; }
+.wall .todo-add { flex: none; height: 72px; margin: auto 0 0; border: 0; border-radius: 16px; background: var(--surface-2); color: var(--accent-ink); font: 600 24px var(--body); cursor: pointer; touch-action: manipulation; }
+.todo-door { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.todo-door-add { margin-left: auto; }
+.todo-problem { margin: 0 32px 8px; font-size: 22px; font-weight: 600; color: var(--on-accent); }
+.todo-columns { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 8px 32px 32px; }
+.todo-column { min-width: 0; min-height: 0; overflow: clip; display: flex; flex-direction: column; padding: 24px 30px; border: 1px solid var(--line-soft); border-radius: 20px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.todo-column h2 { margin: 0 0 10px; font: 600 26px var(--body); }
+.todo-pager { margin-top: auto; display: flex; align-items: center; justify-content: space-between; font-size: 22px; color: var(--ink-2); }
+.todo-sheet { position: absolute; inset: 0; z-index: 46; display: grid; place-items: center; }
+.todo-sheet-back { position: absolute; inset: 0; margin: 0; padding: 0; border: 0; background: var(--backdrop); }
+.todo-sheet-card { position: relative; box-sizing: border-box; width: 1800px; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 32px 40px; border-radius: 24px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.todo-sheet-top { align-self: stretch; display: flex; gap: 14px; }
+.todo-field { flex: 1; min-width: 0; height: 72px; margin: 0; padding: 0 22px; box-sizing: border-box; line-height: 68px; border: 2px solid var(--accent); border-radius: 16px; font-size: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.todo-field[data-empty="true"] { color: var(--ink-2); }
+.todo-heard { align-self: stretch; margin: 0 6px; font-size: 24px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.todo-sheet-choices { align-self: stretch; display: grid; grid-template-columns: 700px 1fr; gap: 32px; min-height: 152px; align-items: start; }
+.wall .todo-choices { padding: 6px; border-radius: 16px; }
+.wall .todo-choices > button { min-height: 64px; font-size: 22px; border-radius: 12px; }
+.wall .todo-choices-small { flex-wrap: nowrap; }
+.wall .todo-choices-small .todo-step { flex: 0 0 380px; }
+.wall .todo-step button, .wall .todo-week button { width: 64px; height: 64px; font-size: 26px; }
+.wall .todo-step b { font-size: 22px; }
+.wall .todo-week { flex-wrap: nowrap; justify-content: flex-start; gap: 12px; }
+.wall .todo-week .todo-week-every { flex: 1; width: auto; border-radius: 32px; font-size: 22px; }

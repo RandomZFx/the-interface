@@ -75,8 +75,6 @@ describe('the server speaks exactly the shared contract', () => {
     for (const landmark of [
       "export type CalendarFeedId = 'family' | 'work';",
       'export type CalendarDayView = {',
-      "calendarState: () => call<CalendarState>('/api/m/calendar/state'),",
-      "calendarToday: () => call<CalendarDayView>('/api/m/calendar/today'),",
       "calendarKeeper: () => call<CalendarState>('/api/m/calendar/keeper'),",
       "call<CalendarFeed>(`/api/m/calendar/feeds/${id}/${action}`, { method: 'POST' })",
       'calendar?: CalendarDayView;',
@@ -90,9 +88,8 @@ describe('the server speaks exactly the shared contract', () => {
     const paths = [...api.matchAll(/\/api\/m\/calendar\/[^`'")?]*/g)].map(([path]) => path);
     expect(paths).not.toHaveLength(0);
     const mounted = new Set([
-      '/api/m/calendar/state',
       '/api/m/calendar/events',
-      '/api/m/calendar/today',
+      '/api/m/calendar/events/${encodeURIComponent(id',
       '/api/m/calendar/keeper',
       '/api/m/calendar/feeds/${id}/${action}',
     ]);

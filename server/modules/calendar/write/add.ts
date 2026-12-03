@@ -17,6 +17,7 @@ import { audit } from '../../../audit.ts';
 import type { DB } from '../../../db.ts';
 import { badRequest } from '../../../lib/http.ts';
 import type { EventRow } from '../sync.ts';
+import { hasGoogleCalendarCredentials, isStandaloneCalendar } from '../feeds.ts';
 import { clockLabel, dayOf, instantOf, shiftDay, tz } from '../time.ts';
 import type { WallMonthEvent } from '../types.ts';
 import { toEvent, validDay } from '../view.ts';
@@ -31,39 +32,12 @@ import {
   LostAnswer, WallRefusal, dropToken, getWallEvent, insertWallEvent, markRefused, wallToken, writerStatus, type Reply,
 } from './writer.ts';
 
-const GOOGLE_CAL_ENV = [
-  'BURROW_CAL_CLIENT_ID',
-  'BURROW_CAL_CLIENT_SECRET',
-  'BURROW_CAL_FAMILY_REFRESH_TOKEN',
-  'BURROW_CAL_FAMILY_CALENDAR_ID',
-  'BURROW_CAL_WORK_REFRESH_TOKEN',
-  'BURROW_CAL_WALL_REFRESH_TOKEN',
-] as const;
-
-export function hasGoogleCalendarCredentials(db?: DB): boolean {
-  if (GOOGLE_CAL_ENV.some((name) => Boolean(process.env[name]?.trim()))) return true;
-  if (db) {
-    try {
-      const connected = db
-        .query<{ one: number }, []>("SELECT 1 AS one FROM calendar_feeds WHERE state <> 'not_connected' LIMIT 1")
-        .get();
-      if (connected) return true;
-    } catch {
-      // table not migrated yet
-    }
-  }
-  return false;
-}
-
-/** True when no Google Calendar credentials or connected feeds exist (works in both demo-on and demo-off standalone mode). */
-export function isStandaloneCalendar(db?: DB): boolean {
-  if (hasGoogleCalendarCredentials(db)) return false;
-  if (process.env.NODE_ENV === 'test' && process.env.BURROW_DEMO_MODE === undefined) return false;
-  return true;
-}
+export { hasGoogleCalendarCredentials, isStandaloneCalendar };
 
 /** The forward edge of the mirror (`sync.ts`): a day the wall can add is a day it can show. */
 export const ADD_DAYS_AHEAD = 60;
+/** A phone looks at any month, so it may add further out on the house's own calendar (2026-12). */
+export const PHONE_DAYS_AHEAD = 730;
 const TITLE_MAX = 120;
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -98,19 +72,19 @@ export type AddAnswer = {
 };
 
 /** The Add sheet's body, checked whole before anything else happens. These limits are the wall's own. */
-export function readAddBody(raw: unknown, at: number, opts?: { db?: DB; allowCappedEnd?: boolean }): AddFields {
+export function readAddBody(raw: unknown, at: number, opts?: { db?: DB; allowCappedEnd?: boolean; daysAhead?: number }): AddFields {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw badRequest('an add is an object');
   const { key, ...rest } = raw as Record<string, unknown>;
   if (typeof key !== 'string' || !WALL_KEY.test(key)) throw badRequest('the Add sheet sends its own key');
   // Look up an existing key before rejecting a past day so a just-before-midnight retry replays cleanly.
   const existing = opts?.db ? wallRow(opts.db, wallIdFor(key)) : null;
-  return { key, ...readEventFields(rest, at, { allowPastDay: existing !== null, allowCappedEnd: opts?.allowCappedEnd }) };
+  return { key, ...readEventFields(rest, at, { allowPastDay: existing !== null, allowCappedEnd: opts?.allowCappedEnd, daysAhead: opts?.daysAhead }) };
 }
 
 export type EventFields = Omit<AddFields, 'key'>;
 
 /** The title, the day and the time, as an add or a change sends them, checked whole. */
-export function readEventFields(raw: unknown, at: number, opts?: { allowPastDay?: boolean; allowCappedEnd?: boolean }): EventFields {
+export function readEventFields(raw: unknown, at: number, opts?: { allowPastDay?: boolean; allowCappedEnd?: boolean; daysAhead?: number }): EventFields {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw badRequest('an event is an object');
   const body = raw as Record<string, unknown>;
   const extra = Object.keys(body).filter((k) => !['title', 'day', 'all_day', 'start', 'end', 'days'].includes(k));
@@ -121,7 +95,8 @@ export function readEventFields(raw: unknown, at: number, opts?: { allowPastDay?
   }
   const day = validDay(body.day, 'day');
   const today = dayOf(at, tz());
-  if ((!opts?.allowPastDay && day < today) || day > shiftDay(today, ADD_DAYS_AHEAD)) throw badRequest(`the day is today or up to ${ADD_DAYS_AHEAD} days ahead`);
+  const ahead = opts?.daysAhead ?? ADD_DAYS_AHEAD;
+  if ((!opts?.allowPastDay && day < today) || day > shiftDay(today, ahead)) throw badRequest(`the day is today or up to ${ahead} days ahead`);
   if (typeof body.all_day !== 'boolean') throw badRequest('all_day is true or false');
   if (body.all_day) {
     if (body.start !== undefined || body.end !== undefined) throw badRequest('an all-day event has no start or end time');
@@ -146,6 +121,8 @@ export function whyNot(db: DB, at: number): { status: 409 | 429; outcome: string
     const writer = writerStatus(db);
     if (writer.state === 'not_set_up') return { status: 409, outcome: 'not_set_up', words: "The wall's Google account is not set up.", reopensAt: null };
     if (writer.state === 'refused') return { status: 409, outcome: 'refused', words: "Google will not let the wall's account add events. A parent can check it.", reopensAt: null };
+  } else {
+    return null; // the house's own calendar (2026-12): the hourly limit is for Google's sake
   }
   const cap = capUse(db, at);
   if (cap.used >= ADDS_PER_HOUR) {

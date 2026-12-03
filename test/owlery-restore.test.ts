@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDb } from '../server/db.ts';
 import { writeExport } from '../server/export.ts';
-import { claimOwl } from '../server/modules/owlery/index.ts';
+import { claimOwl } from './fixtures/letters.ts';
 import { allMigrations } from '../server/modules/index.ts';
 import { restore } from '../server/restore-drill.ts';
 import { seedUsers, userId } from '../server/seed.ts';

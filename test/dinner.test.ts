@@ -10,11 +10,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createElement } from 'react';
 import { createApp } from '../server/app.ts';
-import { COOKIE, createUser, mintToken, setGrants } from '../server/auth.ts';
+import { COOKIE, createUser, setGrants } from '../server/auth.ts';
 import { openDb, type DB } from '../server/db.ts';
 import { collectExport, writeExport } from '../server/export.ts';
 import { rid, sha256 } from '../server/lib/ids.ts';
-import { PAT_HOUSE_SCOPES } from '../server/lib/pat.ts';
 import { allMigrations } from '../server/modules/index.ts';
 import { grocery } from '../server/modules/grocery/index.ts';
 import {
@@ -63,15 +62,6 @@ afterEach(() => {
 });
 /** Home Assistant calls from the house network, made up here as 192.0.2.0/24. */
 const HOUSE_IP = '192.0.2.20';
-
-/** Pat's own house account: a guest holding her two rooms, a token with exactly her scopes, and the gate's settings naming both. */
-function patToken(app: App): { token: string; person: string } {
-  const pat = createUser(app.db, { name: 'Pat House __fixture__', username: 'pat.house.fixture', role: 'guest', auth_kind: 'password', glyph: 'P' });
-  setGrants(app.db, pat.id, ['calendar', 'grocery']);
-  const minted = mintToken(app.db, 'Pat dinner', [...PAT_HOUSE_SCOPES], pat.id);
-  Object.assign(process.env, { BURROW_PAT_TOKEN_ID: minted.id, BURROW_PAT_USERNAME: 'pat.house.fixture', BURROW_WALL_NETS: '192.0.2.0/24' });
-  return { token: minted.token, person: pat.id };
-}
 
 async function send(app: App, path: string, init: { method?: string; body?: unknown; cookie?: string; bearer?: string; headers?: Record<string, string>; ip?: string } = {}) {
   const headers: Record<string, string> = { host: 'burrow.local', ...init.headers };
@@ -147,47 +137,6 @@ describe('ISC-91 set: a parent on a phone, or Pat, sets dinner for today or any 
     }
   });
 
-  test("set: Pat's own house account says it by voice; she hears it back", async () => {
-    const app = freshApp();
-    const { token, person } = patToken(app);
-    const said = await send(app, `${M}/dinner/voice`, { method: 'POST', bearer: token, body: { dish: 'tacos' } });
-    expect(said).toEqual({ status: 200, body: { day: TODAY, dish: 'tacos', said: 'Dinner tonight is tacos.' } });
-    const tomorrow = await send(app, `${M}/dinner/voice`, { method: 'POST', bearer: token, body: { dish: 'Chili', day: 'tomorrow' } });
-    expect(tomorrow.body).toEqual({ day: addDays(TODAY, 1), dish: 'Chili', said: 'Dinner tomorrow is Chili.' });
-    const friday = await send(app, `${M}/dinner/voice`, { method: 'POST', bearer: token, body: { dish: 'Pizza', day: 'Friday' } });
-    expect(friday.body).toEqual({ day: '2026-11-27', dish: 'Pizza', said: 'Dinner on Friday is Pizza.' });
-    const seventh = await send(app, `${M}/dinner/voice`, { method: 'POST', bearer: token, body: { dish: 'Stew', day: addDays(TODAY, 7) } });
-    expect(seventh.status).toBe(200);
-    expect((await send(app, `${M}/dinner/voice`, { method: 'POST', bearer: token, body: { dish: 'Stew', day: addDays(TODAY, 8) } })).status).toBe(400);
-    expect(rows(app.db).filter(({ via }) => via === 'voice').map(({ day, set_by }) => [day, set_by])).toEqual([
-      [TODAY, person], [addDays(TODAY, 1), person], ['2026-11-27', person], [addDays(TODAY, 7), person],
-    ]);
-    // The phone's view tells a line said to Pat from a typed one.
-    const state = await send(app, `${M}/dinner`, { cookie: sessionFor(app, userId('Sam')) });
-    expect((state.body as State).days[0]).toEqual({ day: TODAY, dish: 'tacos', via: 'voice' });
-    expect(audits(app.db).every(({ meta }) => meta === JSON.stringify({ via: 'voice' }))).toBe(true);
-  });
-
-  test("set: Pat's door refuses the public door, a signed-in person, a girl's agent, a parent's agent and a token without the grant", async () => {
-    const app = freshApp();
-    const { token } = patToken(app);
-    const through = await send(app, `${M}/dinner/voice`, { method: 'POST', bearer: token, body: { dish: 'Tacos' }, headers: { 'cf-connecting-ip': '203.0.113.9' } });
-    expect(through.status).toBe(404);
-    const sam = sessionFor(app, userId('Sam'));
-    expect((await send(app, `${M}/dinner/voice`, { method: 'POST', cookie: sam, body: { dish: 'Tacos' } })).status).toBe(403);
-    const girls = mintToken(app.db, 'Nora helper', ['grocery:read', 'grocery:write'], userId('Nora')).token;
-    expect((await send(app, `${M}/dinner/voice`, { method: 'POST', bearer: girls, body: { dish: 'Cake' } })).status).toBe(403);
-    const readOnly = mintToken(app.db, 'Reader', ['grocery:read'], userId('Alex')).token;
-    expect((await send(app, `${M}/dinner/voice`, { method: 'POST', bearer: readOnly, body: { dish: 'Cake' } })).status).toBe(403);
-    // Pat's voice doors are Pat's alone (the lead's call, 2026-11-22 15:24): a parent's own agent sets
-    // dinner through the parents' routes, `PUT /dinner/:day`, with the same reach as the parent.
-    const alexs = mintToken(app.db, 'Alex helper', ['grocery:write', 'grocery:keeper'], userId('Alex')).token;
-    expect((await send(app, `${M}/dinner/voice`, { method: 'POST', bearer: alexs, body: { dish: 'Burgers' } })).status).toBe(403);
-    expect(rows(app.db)).toEqual([]);
-    expect((await send(app, `${M}/dinner/${TODAY}`, { method: 'PUT', bearer: alexs, body: { dish: 'Burgers' } })).status).toBe(200);
-    expect(rows(app.db).map(({ dish }) => dish)).toEqual(['Burgers']);
-  });
-
   test('set: the words Pat hears for a day', () => {
     expect(spokenDay(undefined, TODAY)).toBe(TODAY);
     expect(spokenDay('Tonight', TODAY)).toBe(TODAY);
@@ -235,19 +184,6 @@ describe('ISC-93 no carry over: a day with none says nothing; yesterday is never
     expect((body as State).today).toBe('2026-11-23');
     expect((body as State).days.every(({ dish }) => dish === null)).toBe(true);
     expect((body as State).recent).toEqual(['Tonight tacos']);
-  });
-
-  test('no carry over: the wall panel carries only the day and the dish, no person', async () => {
-    const app = freshApp();
-    const { token } = patToken(app);
-    await send(app, `${M}/dinner/voice`, { method: 'POST', bearer: token, body: { dish: 'Tacos' } });
-    // The panel reads the real clock, so this one asks for whatever today is.
-    setDinnerClock();
-    const realToday = houseDayOf(new Date());
-    app.db.query('UPDATE grocery_dinners SET day = ?').run(realToday);
-    const panel = await send(app, '/api/panel');
-    expect(panel.body.blocks.grocery).toEqual({ needs: 0, dinner: [{ day: realToday, dish: 'Tacos' }] });
-    expect(JSON.stringify(panel.body.blocks.grocery)).not.toMatch(/Pat|set_by|via|fixture/i);
   });
 });
 
@@ -353,46 +289,6 @@ describe('ISC-94: dinner lines are the family\'s and durable', () => {
 });
 
 describe('midnight rollover checks a single instant after reading the request body and updates DinnerSection', () => {
-  test('PUT /dinner/:day and POST /dinner/voice check today after awaiting the request body stream', async () => {
-    const app = freshApp();
-    const sam = sessionFor(app, userId('Sam'));
-    const { token } = patToken(app);
-    const beforeMidnight = new Date('2026-11-22T23:59:59-06:00');
-    const afterMidnight = new Date('2026-11-23T00:00:01-06:00');
-    const splitStream = (payload: string) => {
-      const half = Math.floor(payload.length / 2);
-      return new ReadableStream<Uint8Array>({
-        start(controller) {
-          controller.enqueue(new TextEncoder().encode(payload.slice(0, half)));
-          setTimeout(() => {
-            setDinnerClock(() => afterMidnight);
-            controller.enqueue(new TextEncoder().encode(payload.slice(half)));
-            controller.close();
-          }, 5);
-        },
-      });
-    };
-
-    // PUT /dinner/2026-11-22 starts before midnight, finishes body after midnight -> refused as gone by.
-    setDinnerClock(() => beforeMidnight);
-    const putRes = await app.fetch(new Request(`http://burrow.local${M}/dinner/2026-11-22`, {
-      method: 'PUT',
-      headers: { host: 'burrow.local', origin: 'http://burrow.local', cookie: sam, 'content-type': 'application/json' },
-      body: splitStream(JSON.stringify({ dish: 'Late tacos' })),
-    }), HOUSE_IP);
-    expect(putRes.status).toBe(400);
-    expect((await putRes.json() as { message: string }).message).toBe('that day has gone by');
-
-    // POST /dinner/voice starts before midnight, finishes body after midnight -> lands on 2026-11-23.
-    setDinnerClock(() => beforeMidnight);
-    const voiceRes = await app.fetch(new Request(`http://burrow.local${M}/dinner/voice`, {
-      method: 'POST',
-      headers: { host: 'burrow.local', authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: splitStream(JSON.stringify({ dish: 'Midnight chili', day: 'today' })),
-    }), HOUSE_IP);
-    expect(voiceRes.status).toBe(200);
-    expect(await voiceRes.json()).toEqual({ day: '2026-11-23', dish: 'Midnight chili', said: 'Dinner tonight is Midnight chili.' });
-  });
 
   test('DinnerSection recomputes and refreshes its 7-day window when the house day rolls past midnight', async () => {
     const initial: DinnerPage = {

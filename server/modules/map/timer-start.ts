@@ -338,7 +338,8 @@ function runStandaloneTimerIntent(body: TimerIntent): unknown {
 }
 
 const production = createTimerStartApi({
-  send: () => timerIntentSender() ?? (isStandaloneTimers() ? async (body) => runStandaloneTimerIntent(body) : null),
+  // Standalone first: a Home Assistant with no wall satellite cannot hold this wall's timers, so the house keeps them itself.
+  send: () => (isStandaloneTimers() ? async (body) => runStandaloneTimerIntent(body) : timerIntentSender()),
   satellite: () => wallSatellite() ?? (isStandaloneTimers() ? STANDALONE_SATELLITE : null),
   nets: () => process.env.BURROW_WALL_NETS,
   now: () => Date.now(),

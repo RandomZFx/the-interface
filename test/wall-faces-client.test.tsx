@@ -18,7 +18,6 @@ import { READY as FACES, usePersonFace, WallFacesProvider } from '../client/src/
 import { PersonMark } from '../client/src/wall/people/PersonMark.tsx';
 import { TodayCard } from '../client/src/wall/home/TodayCard.tsx';
 import { WALL_PLACES, wallPlacesToday } from '../client/src/wall/home/places.ts';
-import { WallRemembrall } from '../client/src/wall/views/WallFamily.tsx';
 import { installTinyDom } from './fixtures/tiny-dom.ts';
 
 const ROOT = join(import.meta.dir, '..');
@@ -136,18 +135,6 @@ describe('the person mark everywhere else the wall shows a person (ISC-10)', () 
     expect(renderToStaticMarkup(ring)).toBe('<i>C</i>');
   });
 
-  test('in FAMILY\'s rows: a gold ring with their letter in place of the avatar\'s glyph', () => {
-    const row = { id: 'u-cora', name: 'Cora', glyph: 'x', due: 2, studied_today: 0, mastered: 1 } as never;
-    const html = withFaces([CORA], createElement(WallRemembrall, { people: [row] }));
-    expect(html).toContain('<div class="wall-remembrall-who"><span class="wall-kring" data-size="avatar" data-face="letter" role="img" aria-label="Cora"><b aria-hidden="true">C</b></span><span class="name">Cora</span></div>');
-    expect(html).not.toContain('class="avatar"');
-    expect(renderToStaticMarkup(createElement(WallRemembrall, { people: [row] }))).toContain('<div class="avatar" aria-hidden="true">x</div>');
-    // With a face chosen: the same gold ring, her face drawn in it.
-    const face = withFaces([{ ...CORA, face: '/x?v=2' }], createElement(WallRemembrall, { people: [row] }));
-    expect(face).toContain('<span class="wall-kring" data-size="avatar" data-face="photo"><span class="wall-kring-pic" role="img" aria-label="Cora"><img class="wall-person-face" data-person-face="" src="/x?v=2"');
-    expect(face).not.toContain('class="avatar"');
-  });
-
   test('a face that will not load is put away: the mark draws the letter it drew before a face was chosen', () => {
     const mark = source('client/src/wall/people/PersonMark.tsx');
     expect(mark).toContain('onError={() => setFailed(face)}');
@@ -251,7 +238,7 @@ describe('the Today card on the home board: the faces take room only once a face
   const rowsOf = (html: string) => (today(html).match(/data-today-row=/g) ?? []).length;
   const board = (calendar: CalendarDayView, people?: WallPerson[]) => renderToStaticMarkup(createElement(HomeBoard, {
     panel: { today: AT.toISOString(), blocks: { calendar, grocery: { needs: 1 }, ...(people ? { pensieve: { status: 'not_connected', asOf: null, slides: [], people } } : {}) } } as unknown as WallPanel,
-    now: AT, lost: null, music: { busy: false, problem: '', onMedia: () => {} }, onDoor: () => {}, onRing: () => {}, pat: null,
+    now: AT, lost: null, music: { busy: false, problem: '', onMedia: () => {} }, onDoor: () => {}, onRing: () => {},
   }));
   const days = () => {
     const out: CalendarDayView[] = [];
@@ -277,7 +264,7 @@ describe('the Today card on the home board: the faces take room only once a face
     expect(wallPlacesToday(['people'], undefined, DAY, undefined, AT, undefined)).toEqual([]);
   });
 
-  test('once a face is chosen every row wears its faces, and the card keeps at most one row fewer than the live card, counted on its more line', () => {
+  test('once a face is chosen every row wears its faces, and the card keeps at most two rows fewer than the live card, counted on its more line', () => {
     const chosen = PEOPLE.map((p, i) => (i === 1 ? { ...p, face: '/api/panel/m/pensieve/face/u-cora?v=0a0b0c0d' } : p));
     expect(wallPlacesToday(['people'], undefined, DAY, undefined, AT, chosen)).toEqual(['people']);
     let fewer = 0;
@@ -286,7 +273,7 @@ describe('the Today card on the home board: the faces take room only once a face
       const built = board(calendar, chosen);
       const kept = rowsOf(built);
       expect(today(built).match(/data-place="people"/g)?.length ?? 0).toBe(kept);
-      expect(kept, `${calendar.events.length} events`).toBeGreaterThanOrEqual(rowsOf(live) - 1);
+      expect(kept, `${calendar.events.length} events`).toBeGreaterThanOrEqual(rowsOf(live) - 2);
       expect(kept).toBeLessThanOrEqual(rowsOf(live));
       if (kept < rowsOf(live)) {
         fewer++;

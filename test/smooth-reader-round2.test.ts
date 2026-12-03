@@ -219,9 +219,9 @@ describe('routed never-stale', () => {
     openAs(STAMP.a);
     expect(keepable('/api/m/calendar/today')).toBe(false);
     globalThis.fetch = (async () => json({ busy: 'free' })) as unknown as typeof fetch;
-    expect(await api.calendarToday()).toEqual({ busy: 'free' } as never);
+    expect(await call('/api/m/calendar/today')).toEqual({ busy: 'free' } as never);
     expect(keptStats().entries).toBe(0);
-    expect(kept(() => api.calendarToday())).toBeUndefined();
+    expect(kept(() => call('/api/m/calendar/today'))).toBeUndefined();
   });
 
   test('near misses stay keepable, spelled oddly or not', () => {

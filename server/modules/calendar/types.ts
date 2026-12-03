@@ -85,9 +85,6 @@ export type CalendarWallState = CalendarWallAdds & {
   writer: { state: 'not_set_up' | 'unchecked' | 'ready' | 'refused' | 'busy'; reason: string | null; role: string | null };
 };
 
-/** Pat's newest voice add while its Undo still stands (ISC-63). */
-export type CalendarVoiceAdd = { id: string; until: string; event: Omit<CalendarEvent, 'location'> };
-
 export type CalendarPill = {
   kind: 'busy' | 'free' | 'unknown';
   /** The work feed's person label, e.g. 'Dad'. */
@@ -113,8 +110,6 @@ export type CalendarDayView = {
   countdowns?: CalendarCountdown[];
   /** The wall panel only: the wall's adding, on or off. */
   adds?: CalendarWallAdds;
-  /** The wall panel only: Pat's newest add while it can be undone, or null. */
-  voice_add?: CalendarVoiceAdd | null;
 };
 
 export type CalendarState = {

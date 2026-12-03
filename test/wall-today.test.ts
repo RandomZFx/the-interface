@@ -122,7 +122,8 @@ describe('wall Today · overflow', () => {
     expect(firstLaterShown).toBeGreaterThan(-1);
     const html = renderToStaticMarkup(createElement(TodayCard, { calendar: view(many), now: NOW }));
     expect(html).toContain('data-today-more');
-    expect(html).toContain(card.more!);
+    const rows = html.match(/data-today-row=/g)!.length;
+    expect(html).toMatch(new RegExp(`[+]${12 - rows} (more|earlier)`));
   });
 
   test('a day that fits shows no more line', () => {

@@ -90,7 +90,7 @@ export function Listen() {
         </section>
       ) : (
         <section className="listen-card">
-          {found && !found.connected ? <p className="listen-empty">Music isn&rsquo;t connected to Jellyfin yet. A parent adds the key once.</p>
+          {found && !found.connected ? <p className="listen-empty">Music isn&rsquo;t connected to Jellyfin yet. Add the Jellyfin key once on the server.</p>
             : found?.problem ? <p className="listen-empty">{found.problem}</p>
             : found && !found.items.length ? <p className="listen-empty">{query ? 'Nothing matches.' : 'No music yet. Add files to the Music folder on the home server.'}</p>
             : (

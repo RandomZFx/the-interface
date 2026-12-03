@@ -174,10 +174,9 @@ describe('Groceries person-bound agent lane', () => {
     const writeCases = [
       { method: 'POST', route: '/items', path: '/items', body: { name: 'No binding' } },
       { method: 'POST', route: '/items/:id/done', path: '/items/missing/done' },
-      // Dinner (wall beats Skylight F10): a parent's two routes, and Pat's door, which needs a bound person too.
+      // Dinner (wall beats Skylight F10): a parent's two routes.
       { method: 'PUT', route: '/dinner/:day', path: '/dinner/2026-11-22', body: { dish: 'No binding' } },
       { method: 'DELETE', route: '/dinner/:day', path: '/dinner/2026-11-22' },
-      { method: 'POST', route: '/dinner/voice', path: '/dinner/voice', body: { dish: 'No binding' } },
     ] as const;
 
     expect(writeCases.map(({ method, route }) => `${method} ${route}`).sort()).toEqual(

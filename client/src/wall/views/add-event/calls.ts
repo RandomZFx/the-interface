@@ -30,8 +30,4 @@ export const wallCalls = {
     call<Answer>(`${BASE}/events/${encodeURIComponent(id)}`, { method: 'PATCH', ...json(body, token) }),
   remove: (token: string, id: string) =>
     call<Answer>(`${BASE}/events/${encodeURIComponent(id)}`, { method: 'DELETE', headers: session(token) }),
-  /** Pat's voice add (H3): the wall drew its Undo bar. No PIN; the server starts its 12 seconds from the first call. */
-  shown: (id: string) => call<{ id: string; until: string }>(`${BASE}/events/${encodeURIComponent(id)}/shown`, { method: 'POST' }),
-  /** Undo of Pat's voice add, inside its window. No PIN: Undo is the voice add's guard. */
-  undo: (id: string) => call<Answer>(`${BASE}/events/${encodeURIComponent(id)}/undo`, { method: 'POST' }),
 };

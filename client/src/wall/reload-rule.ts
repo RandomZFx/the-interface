@@ -5,7 +5,6 @@
  * this is the rest of the rule, asked at the moment of the reload:
  *
  * - the home board is showing (a door's view is someone's work in progress);
- * - Pat is quiet: no card up, nothing of a run on screen;
  * - no timer runs, rings or stands as the quiet notice: the page is their only record;
  * - no sheet over the home board holds work in progress (hold.ts, run ISA
  *   wall-kit): `held` is the shell's busy hold, whose every
@@ -15,9 +14,8 @@
  * instant, never the last render. Pure, so the tests drive it with real states.
  */
 import type { WallView } from './contract.ts';
-import type { PatNow } from './pat/Pat.tsx';
 import type { TimersNow } from './timers/Timers.tsx';
 
-export function wallMayReload(view: WallView, pat: PatNow, timers: TimersNow, held = false): boolean {
-  return view === 'home' && !pat.active && pat.phase === 'idle' && !timers.holdsReload && !held;
+export function wallMayReload(view: WallView, timers: TimersNow, held = false): boolean {
+  return view === 'home' && !timers.holdsReload && !held;
 }

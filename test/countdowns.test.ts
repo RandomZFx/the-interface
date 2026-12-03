@@ -15,7 +15,6 @@ import { afterEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { createApp } from '../server/app.ts';
 import { COOKIE, createUser, mintToken, setGrants } from '../server/auth.ts';
 import { rid, sha256 } from '../server/lib/ids.ts';
-import { PAT_HOUSE_SCOPES } from '../server/lib/pat.ts';
 import { peopleInDb } from '../server/lib/restore.ts';
 import { TextNormalization } from '../server/lib/text.ts';
 import * as countdowns from '../server/modules/calendar/countdowns.ts';
@@ -411,111 +410,6 @@ describe('a parent picks on a phone (ISC-35)', () => {
     for (const [body, status] of tries) expect((await h.call(`${M}/countdowns`, ada, { method: 'POST', body })).status, JSON.stringify(body)).toBe(status);
     expect(h.db.query('SELECT COUNT(*) AS n FROM calendar_countdowns').get()).toEqual({ n: 0 });
     expect((await h.call(`${M}/countdowns`, ada, { method: 'POST', body: { name: 'Lake trip', day: '2027-11-23' } })).status).toBe(200);
-  });
-});
-
-describe("Pat's door (ISC-36)", () => {
-  // The one gate for Pat's voice doors (server/lib/pat.ts): her named token, her house account, the wall's
-  // networks, her exact scopes. Home Assistant calls from the house network, made up here as 192.0.2.0/24.
-  const HOUSE_IP = '192.0.2.20';
-  const PAT_ENV = (tokenId: string) => ({ BURROW_PAT_TOKEN_ID: tokenId, BURROW_PAT_USERNAME: 'pat.house', BURROW_WALL_NETS: '192.0.2.0/24' });
-
-  function withPat(at = NOON) {
-    const h = house(at);
-    setGrants(h.db, h.ids.Pat!, ['calendar', 'grocery']);
-    const pat = mintToken(h.db, 'Pat house', [...PAT_HOUSE_SCOPES], h.ids.Pat);
-    Object.assign(process.env, PAT_ENV(pat.id));
-    const say = (body: unknown, auth: { bearer?: string; cookie?: string; headers?: Record<string, string>; ip?: string } = { bearer: pat.token }) =>
-      h.call(`${M}/countdowns/voice`, { ip: HOUSE_IP, ...auth }, { method: 'POST', body });
-    return { ...h, pat, say };
-  }
-
-  test('Pat adds a name with its day, says it back, and a second ask adds nothing', async () => {
-    const h = withPat();
-    let res = await h.say({ name: 'Lake trip', day: '2026-12-12' });
-    expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ added: true, said: 'Counting down to Lake trip, 20 days to go.', countdown: { label: 'Lake trip', words: '20 days', auto: false } });
-    res = await h.say({ name: 'lake trip', day: '2026-12-12' });
-    expect(res.body).toMatchObject({ added: false, said: 'Already counting down to Lake trip, 20 days to go.' });
-    expect(h.db.query("SELECT via, added_by FROM calendar_countdowns").all()).toEqual([{ via: 'voice', added_by: h.ids.Pat }]);
-    const audits = h.db.query<{ action: string; meta: string }, []>("SELECT action, meta FROM audit_log WHERE action = 'calendar.countdown.voice'").all();
-    expect(audits).toEqual([{ action: 'calendar.countdown.voice', meta: '{"kind":"date"}' }]);
-  });
-
-  test('a named thing on the calendar, a birthday already counting, Christmas, and a name she cannot find', async () => {
-    const h = withPat();
-    h.event('recital', 'Piano recital', '2026-12-19');
-    let res = await h.say({ name: 'the piano recital' });
-    expect(res.body).toMatchObject({ added: true, said: 'Counting down to Piano recital, 27 days to go.' });
-    expect(h.db.query('SELECT kind, name FROM calendar_countdowns').all()).toEqual([{ kind: 'event', name: null }]);
-    res = await h.say({ name: "Cora's birthday" });
-    expect(res.body).toMatchObject({ added: false, said: "Already counting down to Cora's birthday, 9 days to go." });
-    res = await h.say({ name: 'Christmas' });
-    expect(res.body).toMatchObject({ added: false, said: 'Already counting down to Christmas, 33 days to go.' });
-    res = await h.say({ name: 'Moon landing' });
-    expect(res.status).toBe(404);
-    expect(res.body.message).toContain("I couldn't find Moon landing on the calendar");
-    expect(h.db.query('SELECT COUNT(*) AS n FROM calendar_countdowns').get()).toEqual({ n: 1 });
-  });
-
-  test("Christmas beyond the window, today and tomorrow, in Pat's words", async () => {
-    const h = withPat(Date.parse('2026-09-01T17:00:00Z'));
-    expect((await h.say({ name: 'christmas day' })).body).toMatchObject({ added: true, said: 'Counting down to Christmas, 115 days to go.' });
-    expect((await h.say({ name: 'Bake day', day: '2026-09-01' })).body.said).toBe("Counting down to Bake day, it's today!");
-    expect((await h.say({ name: 'Swim day', day: '2026-09-02' })).body.said).toBe("Counting down to Swim day, it's tomorrow.");
-  });
-
-  test('only Pat\'s own named house token: closed while unset, and never the public door, a parent, or another token', async () => {
-    const h = withPat();
-    const body = { name: 'Lake trip', day: '2026-12-12' };
-    expect((await h.say(body, { bearer: h.pat.token, headers: { 'cf-connecting-ip': '203.0.113.9' } })).status).toBe(404);
-    expect((await h.say(body, { cookie: h.cookie('Ada') })).status).toBe(403);
-    const other = mintToken(h.db, 'Gus helper', ['calendar:read', 'calendar:write'], h.ids.Gus).token;
-    expect((await h.say(body, { bearer: other })).status).toBe(403);
-    const parentAgent = mintToken(h.db, 'Ada keeper', ['calendar:read', 'calendar:write', 'calendar:keeper'], h.ids.Ada).token;
-    expect((await h.say(body, { bearer: parentAgent })).status).toBe(403);
-    // The right token id on another account, or a renamed house account, is refused.
-    process.env.BURROW_PAT_USERNAME = 'someone.else';
-    expect((await h.say(body)).status).toBe(403);
-    delete process.env.BURROW_PAT_USERNAME;
-    expect((await h.say(body)).status).toBe(403);
-    process.env.BURROW_PAT_USERNAME = 'pat.house';
-    delete process.env.BURROW_PAT_TOKEN_ID;
-    expect((await h.say(body)).status).toBe(403);
-    process.env.BURROW_PAT_TOKEN_ID = h.pat.id;
-    // Outside the wall's own networks, or with those unset, the door is shut to Pat too.
-    expect((await h.say(body, { bearer: h.pat.token, ip: '198.51.100.204' })).status).toBe(403);
-    delete process.env.BURROW_WALL_NETS;
-    expect((await h.say(body)).status).toBe(403);
-    process.env.BURROW_WALL_NETS = '192.0.2.0/24';
-    expect(h.db.query('SELECT COUNT(*) AS n FROM calendar_countdowns').get()).toEqual({ n: 0 });
-    expect((await h.say(body)).status).toBe(200);
-  });
-
-  test('Pat never returns 404 after committing a duplicate label+date, and voicePlan prefers exact normalized match over partial containment', async () => {
-    const h = withPat();
-    // 1. Existing countdown with age-stripped label "Dell's birthday" on 2026-12-10, whose id sorts before any new rid('cd').
-    h.db.query("INSERT INTO calendar_countdowns (id, kind, event_id, name, day, added_by, via) VALUES ('cd_00000000000000000000', 'date', NULL, ?, '2026-12-10', ?, 'phone')")
-      .run("Dell's 8th birthday", h.ids.Ada!);
-    // Pat adds "Dell's birthday" on 2026-12-10 (same rendered label+date, different raw name -> inserts new row).
-    const dup = await h.say({ name: "Dell's birthday", day: '2026-12-10' });
-    expect(dup.status).toBe(200);
-    expect(dup.body).toMatchObject({ added: true, countdown: { label: "Dell's birthday", date: '2026-12-10' } });
-
-    // 2. Earlier event "School play rehearsal" (11-28) and later exact event "School play" (12-05).
-    h.event('rehearsal', 'School play rehearsal', '2026-11-28');
-    h.event('play', 'School play', '2026-12-05');
-    const exact = await h.say({ name: 'the school play' });
-    expect(exact.status).toBe(200);
-    expect(exact.body).toMatchObject({ added: true, countdown: { label: 'School play', date: '2026-12-05' } });
-
-    // Even when "School play rehearsal" is ALREADY counting down, asking for "School play" matches the exact calendar event.
-    h.event('concert-reh', 'Band concert rehearsal', '2026-11-29');
-    h.event('concert', 'Band concert', '2026-12-08');
-    await h.say({ name: 'Band concert rehearsal' });
-    const exactOverShown = await h.say({ name: 'Band concert' });
-    expect(exactOverShown.status).toBe(200);
-    expect(exactOverShown.body).toMatchObject({ added: true, countdown: { label: 'Band concert', date: '2026-12-08' } });
   });
 });
 

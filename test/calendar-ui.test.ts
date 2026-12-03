@@ -460,7 +460,7 @@ describe('The Calendar — four honest connection states', () => {
     });
 
     expect(html).toContain('>paused</span>');
-    expect(html).toContain('>disconnected — the Keeper can reconnect it</span>');
+    expect(html).toContain('>disconnected — reconnect it in Calendar settings</span>');
     expect(feedStateNote({ ...FAMILY, state: 'paused' })).toBe('paused');
     expect(feedStateNote({ ...FAMILY, state: 'not_connected' })).toBe('not connected yet');
     expect(feedStateNote({ ...FAMILY, stale: true })).toBe('may be out of date');

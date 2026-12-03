@@ -47,6 +47,7 @@
 .wall-music-by { max-width: 100%; margin-top: -10px; font-size: 21px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wall-music-controls { display: flex; gap: 12px; align-items: center; }
 .wall-music-controls .wall-btn { width: 80px; height: 80px; padding: 0; font-size: 28px; }
+.wall-music-controls .wall-btn svg { width: 36px; height: 36px; display: block; margin: auto; fill: currentColor; stroke: none; }
 .wall-music-controls .wall-music-big { width: 104px; height: 104px; border-radius: 50%; font-size: 34px; }
 .wall-music-queue { width: 100%; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
 .wall-music-queue button {

@@ -405,7 +405,7 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
               <div className="wall-note-cleared-words">
                 <p className="wall-note-cleared-head">The note was cleared.</p>
                 <p>{undoLeftWords(state.cleared.until, now)}</p>
-                <p>After that, a parent can bring it back from a phone today.</p>
+                <p>After that, you can still bring it back from a phone today.</p>
               </div>
               <button type="button" className="wall-note-unclear" data-note-unclear="" onClick={() => board.undo()}>
                 <NoteMark kind="undo" />

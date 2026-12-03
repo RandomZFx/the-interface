@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, type TasksKeeperPayload } from '../api.ts';
+import { api } from '../api.ts';
 
 /**
  * A person's four-digit wall PIN, on their card in Admin (2026-12). The wall
- * asks for it to open their task list and to add a calendar event. It is
+ * asks for it to add a calendar event. It is
  * write-only: the house keeps a hash and can say only whether one is set.
  */
 export function WallPinCard({ id, name }: { id: string; name: string }) {
@@ -13,7 +13,7 @@ export function WallPinCard({ id, name }: { id: string; name: string }) {
   const [message, setMessage] = useState('');
   useEffect(() => {
     let live = true;
-    api.tasksRequest<TasksKeeperPayload>(`/keeper?user=${encodeURIComponent(id)}`).then((p) => { if (live) setSet(p.pin_set); }).catch(() => undefined);
+    api.tasksRequest<{ pin_set: boolean }>(`/people/${encodeURIComponent(id)}/pin`).then((p) => { if (live) setSet(p.pin_set); }).catch(() => undefined);
     return () => { live = false; };
   }, [id]);
   const save = async (event: FormEvent) => {
@@ -34,7 +34,7 @@ export function WallPinCard({ id, name }: { id: string; name: string }) {
   return (
     <form className="card ad-card ad-form" onSubmit={(event) => void save(event)} data-wall-pin={id}>
       <div className="ad-card-title"><div><p className="label">Wall PIN</p><h2>{name}</h2></div></div>
-      <p className="meta">{set === null ? '' : set ? 'A PIN is set. Type a new one to change it.' : 'No PIN yet.'} The wall asks for it to open {name}&rsquo;s tasks and to add calendar events.</p>
+      <p className="meta">{set === null ? '' : set ? 'A PIN is set. Type a new one to change it.' : 'No PIN yet.'} The wall asks for it to add calendar events. Tasks need no PIN.</p>
       <div className="ad-fields">
         <label className="ad-field"><span>Four digits, different for each person</span>
           <input type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{4}" minLength={4} maxLength={4} required

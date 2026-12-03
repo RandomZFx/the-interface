@@ -6,15 +6,13 @@
  * door; `WALL_DOOR_BLOCKS` below is the same list, read from it, so a block the
  * contract moves moves here too.
  *
- * `useWallAutoView` is the wall's own clock on top of the shell's view: the idle
- * return (ISC-31) and Zone Mode's hold (ISC-85).
+ * `useWallAutoView` is the wall's own clock on top of the shell's view: the idle return (ISC-31).
  */
 import { useEffect, useRef } from 'react';
-import { api } from '../../api.ts';
 import { WALL_BLOCK_PLACES, type WallAutoViewArgs, type WallDoor, type WallPanel, type WallViewHostProps } from '../contract.ts';
 import { createWallAutoView, type WallAutoView } from './auto-view.ts';
 import { WallDayDoor } from './WallDayDoor.tsx';
-import { shareWallZone, WallFamily } from './WallFamily.tsx';
+import { WallTodo } from '../../todo/WallTodo.tsx';
 import { WallHouse } from './WallHouse.tsx';
 import { WallNote } from '../note/WallNote.tsx';
 import { wallNoteUse } from '../note/use.ts';
@@ -53,7 +51,7 @@ export function WallViewHost({ view, panel: given, panelAsked = 0, houseAnswer, 
       ) : view === 'day' ? (
         <WallDayDoor panel={panel} onHome={onHome} onMemories={onMemories} />
       ) : view === 'family' ? (
-        <WallFamily panel={panel} panelAsked={panelAsked} reload={reload} onHome={onHome} focusPerson={focusPerson} />
+        <WallTodo initial={panel.blocks.todo} onHome={onHome} />
       ) : (
         // THE HOUSE draws its own bar, so its Home wipes the Map's ink before the board returns (ISC-2).
         <WallHouse panel={panel} panelAsked={panelAsked} answer={houseAnswer} onHome={onHome} />
@@ -63,26 +61,23 @@ export function WallViewHost({ view, panel: given, panelAsked = 0, houseAnswer, 
 }
 
 /**
- * The idle return and Zone Mode's hold, called by the shell on every render.
+ * The idle return, called by the shell on every render.
  * A finger anywhere on the wall restarts the untouched count, and the note
  * board is left only once its own note-in-use says it is free (note/use.ts).
  */
-export function useWallAutoView({ view, setView, patActive }: WallAutoViewArgs): void {
+export function useWallAutoView({ view, setView }: WallAutoViewArgs): void {
   const go = useRef(setView);
   go.current = setView;
   const auto = useRef<WallAutoView | null>(null);
   useEffect(() => {
     const controller = createWallAutoView({
-      now: Date.now,
       schedule: (run, ms) => window.setTimeout(run, ms),
       cancel: (timer) => window.clearTimeout(timer),
-      loadZone: api.panelZoneMode,
       go: (next) => go.current(next, null),
       // The note board stays while it is written on and for 90 s after its last line (ISC-116).
       stay: (shown) => (shown === 'note' ? wallNoteUse().stayFor() : shown === 'watch' ? watchStayFor() : 0),
     });
     auto.current = controller;
-    shareWallZone(controller);
     const touch = () => controller.touch();
     const events = ['pointerdown', 'touchstart', 'keydown', 'wheel'] as const;
     for (const name of events) window.addEventListener(name, touch, { capture: true, passive: true });
@@ -90,10 +85,9 @@ export function useWallAutoView({ view, setView, patActive }: WallAutoViewArgs):
       for (const name of events) window.removeEventListener(name, touch, { capture: true });
       controller.stop();
       auto.current = null;
-      shareWallZone(null);
     };
   }, []);
   useEffect(() => {
-    auto.current?.update({ view, patActive });
-  }, [view, patActive]);
+    auto.current?.update(view);
+  }, [view]);
 }

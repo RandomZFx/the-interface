@@ -169,7 +169,7 @@ describe('C29 the home: a Pensieve row inside The house card (mockup A)', () => 
 
   test('the row draws one photo per year with its year, "+N more", and opens /pensieve', () => {
     const html = house(WIDGET);
-    expect(html).toContain('<span class="home-hk">Pensieve</span>');
+    expect(html).toContain('<span class="home-hk">Photos</span>');
     expect(html).toContain('class="home-hrow pv-hrow" type="button" data-href="/pensieve"');
     expect(html.match(/<img /g)).toHaveLength(3);
     expect(html).toContain('alt="2019, seven years ago"');
@@ -258,7 +258,7 @@ describe('C30 the wall: one memory at a time, turning every 30 s (mockup A)', ()
     expect(html).toContain('<div class="pv-s">Pine Ridge</div>');
     expect(html).toContain('<li class="on" aria-current="true">2019</li>');
     expect(html).toContain('turns every 30 s');
-    expect(html).toContain('The Pensieve · on this day');
+    expect(html).toContain('Photos · on this day');
   });
 
   test('the next turn shows the next memory, and the turn wraps around', () => {

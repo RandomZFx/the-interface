@@ -14,6 +14,7 @@ import {
   ensureFeeds,
   forFamily,
   syncedAt,
+  mirrorFeeds,
   viewFeeds,
   familyWorkLabel,
 } from './feeds.ts';
@@ -193,7 +194,7 @@ export function todayView(db: DB, at: number, viewerId: string | null = null): C
 export function stateView(db: DB, at: number, opts: { keeper?: boolean; viewerId?: string | null } = {}): CalendarState {
   const demo = isCalendarDemo(db);
   if (!demo) ensureFeeds(db, at);
-  const all = demo ? demoCalendarFeeds(at, familyWorkLabel(db, opts.viewerId ?? null)) : viewFeeds(db, at);
+  const all = demo ? demoCalendarFeeds(at, familyWorkLabel(db, opts.viewerId ?? null)) : opts.keeper ? mirrorFeeds(db, at) : viewFeeds(db, at);
   const feeds = opts.keeper ? all : forFamily(db, all, opts.viewerId);
   return {
     feeds,

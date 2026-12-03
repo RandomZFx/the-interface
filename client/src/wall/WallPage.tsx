@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { api, call, type MapCommandResult, type MapDevice, type PensievePanelBlock, type PensieveSlide } from '../api.ts';
-import { pensieveSrc } from '../pensieve.ts';
+import { api, call, type MapCommandResult, type MapDevice, type PensieveSlide } from '../api.ts';
 import { wallSlides } from '../screens/PensieveWall.tsx';
 import { WallMemories } from './memories/Memories.tsx';
 import { BASE_SEASON, isSeasonTheme, type SeasonPayload } from '../../../shared/christmas.ts';
@@ -17,15 +16,11 @@ import { CLOCK_TICK_MS, houseDay, houseLostLine } from './home/header.ts';
 import { createPanelReader, todaysPanel } from './home/reader.ts';
 import { buildMark, createFreshWatch, documentBuildMark, FRESH_REQUEST_MS, type FreshReloaded } from './home/fresh.ts';
 import { WallViewHost, useWallAutoView } from './views/WallViewHost.tsx';
-import { PatButton, PatLayer, PatProvider, usePat, usePatNow } from './pat/Pat.tsx';
-import { createFeedBridge } from './timers/bridge.ts';
 import { TimersLayer, TimersProvider, useTimersNow } from './timers/Timers.tsx';
 import { wallMayReload } from './reload-rule.ts';
 import { createWallHold, WallHoldContext } from './hold.ts';
-import { FrontPage, READY as FRONT_PAGE_READY } from './front/FrontPage.tsx';
 import { WallFacesProvider } from './people/faces.tsx';
 import { wallPlacesOn, wallPlacesToday } from './home/places.ts';
-import { VoiceUndoLayer } from './views/add-event/VoiceUndo.tsx';
 import { useWatchSummons } from './watch/useWatchSummons.ts';
 import { useDisplay } from './settings/useDisplay.ts';
 import { ListenPlayer } from './music/ListenPlayer.tsx';
@@ -124,37 +119,16 @@ export async function runWallMedia(deps: WallMediaDeps): Promise<void> {
   }
 }
 
-/** Every slide the wall's memories viewer can open: the board's slides plus any extra Daily Burrow Live Photo slides. */
-export function wallOpenableSlides(pensieve: PensievePanelBlock | null | undefined): PensieveSlide[] {
-  const base = wallSlides(pensieve);
-  const seen = new Set(base.map((slide) => slide.src));
-  const out = [...base];
-  for (const entry of pensieve?.front?.live ?? []) {
-    const slide = entry.slide;
-    if (!slide || slide.src !== entry.src) continue;
-    if (!pensieveSrc(slide.src)?.startsWith('/api/panel/m/pensieve/')) continue;
-    if (seen.has(slide.src)) continue;
-    seen.add(slide.src);
-    out.push(slide);
-  }
-  return out;
-}
-
-/** The kitchen wall: Pat's presence and her timers around one stage, both on her one feed. */
+/** The wall: its timers around one stage. */
 export function WallPage() {
-  const [bridge] = useState(createFeedBridge);
   return (
-    <TimersProvider bridge={bridge}>
-      <PatProvider share={bridge}>
-        <WallStage />
-      </PatProvider>
+    <TimersProvider>
+      <WallStage />
     </TimersProvider>
   );
 }
 
 function WallStage() {
-  const pat = usePat();
-  const patNow = usePatNow();
   const timersNow = useTimersNow();
   // The panel on screen and when the read that brought it was asked (the
   // page's answer-order count), so THE HOUSE shows the panel's map only when
@@ -212,22 +186,13 @@ function WallStage() {
     return reader.start((run, ms) => window.setTimeout(run, ms), (id) => window.clearTimeout(id));
   }, [reader]);
 
-  // When Pat's turn ends the house may hold something she just did (an event, a
-  // dinner, a countdown): read the panel at once rather than at the next poll
-  // (run ISA wall-kit ISC-124). Only her exported state is read.
-  const patWasActive = useRef(pat.active);
-  useEffect(() => {
-    if (patWasActive.current && !pat.active) void reader.read();
-    patWasActive.current = pat.active;
-  }, [pat.active, reader]);
-
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), CLOCK_TICK_MS);
     return () => window.clearInterval(timer);
   }, []);
 
-  // Every change of view closes the memories viewer: a door, a ring, the idle
-  // return and Zone Mode's takeover all come through here.
+  // Every change of view closes the memories viewer: a door and the idle
+  // return both come through here.
   const setView = useCallback((next: WallView, person: string | null = null) => {
     viewNow.current = next;
     // The viewer opens through openMemories, on a photo, never from here: asked for by name, nothing changes.
@@ -239,7 +204,7 @@ function WallStage() {
   }, []);
   /** A tap on a wall photo: open the viewer on it, with the slides the wall holds at that moment. */
   const openMemories = useCallback((src: string) => {
-    const slides = wallOpenableSlides(panelNow.current?.blocks.pensieve);
+    const slides = wallSlides(panelNow.current?.blocks.pensieve);
     const opened = slides.find((slide) => slide.src === src);
     if (!opened) return;
     viewNow.current = 'memories';
@@ -252,7 +217,7 @@ function WallStage() {
   }, []);
   // The viewer counts as a view of its own here, so the idle return closes it
   // after the same untouched 90 seconds, on the home board as on a door.
-  useWallAutoView({ view: shown, setView, patActive: pat.active });
+  useWallAutoView({ view: shown, setView });
   // A phone pressed Play now: bring the player up, whatever the wall was showing.
   useWatchSummons(shown !== 'watch', () => setView('watch'));
   // Software dimming (a monitor without HDMI brightness) and tap-to-wake at night (settings/useDisplay.ts).
@@ -276,7 +241,7 @@ function WallStage() {
     };
   }, []);
 
-  // ISC-96: a new deploy is picked up while the wall sits idle on home with Pat quiet.
+  // ISC-96: a new deploy is picked up while the wall sits idle on home.
   useEffect(() => createFreshWatch({
     current: documentBuildMark(document),
     fetchMark: async () => {
@@ -286,19 +251,19 @@ function WallStage() {
       return buildMark(await response.text(), window.location.href) || null;
     },
     quietFor: () => Date.now() - lastTouch.current,
-    // Read this instant, never from the last render: a door or Pat can wake
+    // Read this instant, never from the last render: a door can open
     // between a render and the moment the watch decides.
     canReload: () => {
-      // Home, Pat quiet, no unmute owed, no timer the page alone remembers, and no sheet over
+      // Home, no timer the page alone remembers, and no sheet over
       // the home board holding work in progress: the rule decides all of it (reload-rule.ts).
-      return wallMayReload(viewNow.current, patNow(), timersNow(), hold.held());
+      return wallMayReload(viewNow.current, timersNow(), hold.held());
     },
     reloadedFor: readReloadedFor,
     now: Date.now,
     reload: (attempt) => { writeReloadedFor(attempt); window.location.reload(); },
     schedule: (run, ms) => window.setTimeout(run, ms),
     cancel: (id) => window.clearTimeout(id),
-  }).start(), [patNow, timersNow, hold]);
+  }).start(), [timersNow, hold]);
 
   const onMedia = useCallback((entityId: string, action: 'play' | 'pause') => runWallMedia({
     command: () => api.panelMapMedia(entityId, action),
@@ -336,7 +301,6 @@ function WallStage() {
         data-wall="stage"
         data-wall-view={view}
         data-wall-memories={memories ? 'open' : undefined}
-        data-wall-pat={pat.phase}
         data-places={placesOn.length ? placesOn.join(' ') : undefined}
         data-season={season.name}
         style={{ transform: `translate(-50%, -50%) scale(${scale})` }}
@@ -353,7 +317,6 @@ function WallStage() {
               onMemories={openMemories}
               onNote={() => setView('note')}
               under={memories !== null}
-              pat={<PatButton />}
               places={placesOn}
             />
           )
@@ -366,15 +329,7 @@ function WallStage() {
               houseAnswer={houseAnswer}
             />
           )}
-        {/* The Daily Burrow (lane F): a layer over the home board, only on home with the viewer closed, under Pat and the timers. */}
-        {FRONT_PAGE_READY && view === 'home' && !memories
-          ? <FrontPage panel={panel} now={now} lost={lost} patActive={pat.active} openPhoto={openMemories} />
-          : null}
-        {/* What Pat just added by voice, with Undo (lane H, H3): read with the panel the moment her turn ends. Its z-index
-            (108) sets it over Pat (50) and under the timers' cards (110, 120), so it mounts here and the timers' layer stays last. */}
-        <VoiceUndoLayer panel={panel} reload={reload} />
         {memories && <WallMemories opened={memories.opened} slides={memories.slides} onClose={closeMemories} />}
-        <PatLayer />
         <TimersLayer home={view === 'home'} />
       </div>
       <ListenPlayer />

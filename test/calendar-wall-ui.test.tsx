@@ -312,8 +312,8 @@ describe('the Add page, driven (fix round of 2026-11-23)', () => {
   });
 
   test('a refusal with no answer (a 4xx) still says nothing changed: the Burrow said no before writing', () => {
-    expect(failureOf({ status: 404, message: 'no such panel route' })).toEqual({ words: 'The wall could not reach the Burrow. Nothing changed.' });
-    expect(failureOf({ status: 400, message: 'pick a day' })).toEqual({ words: 'The wall could not reach the Burrow. Nothing changed.' });
+    expect(failureOf({ status: 404, message: 'no such panel route' })).toEqual({ words: 'The wall could not reach the server. Nothing changed.' });
+    expect(failureOf({ status: 400, message: 'pick a day' })).toEqual({ words: 'The wall could not reach the server. Nothing changed.' });
     expect(failureOf(new TypeError('offline'))).toEqual({ lost: true });
     expect(failureOf({ status: 500, message: 'x' })).toEqual({ lost: true });
   });
@@ -362,7 +362,7 @@ describe('the Add page, driven (fix round of 2026-11-23)', () => {
       await page.tap('Later ones');
       // The ninth can be picked: it opens Who for its adder's PIN.
       await page.tap('Picnic number 9');
-      expect(page.text()).toContain('Who added it, or a parent?');
+      expect(page.text()).toContain('Who is changing it?');
       expect(page.text()).toContain('Picnic number 9');
     } finally {
       await page.done();

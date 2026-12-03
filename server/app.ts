@@ -29,7 +29,6 @@ import {
 import { badRequest, errorResponse, forbidden, json, matchPath, notFound } from './lib/http.ts';
 import { now } from './lib/ids.ts';
 import { getMedia, storeMedia } from './media.ts';
-import { markSeen, perchFor } from './perch.ts';
 import { mayHearVoice } from './modules/owlery/index.ts';
 import { maySeeCardMedia } from './modules/scriptorium/index.ts';
 import { readBranding } from './seed.ts';
@@ -494,35 +493,6 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
       widgets,
       ...(impersonating ? { impersonating } : {}),
     });
-  }
-
-  if (path === '/api/perch' && req.method === 'GET') {
-    requireScope(actor, 'core:read');
-    const userId =
-      actor.kind === 'user'
-        ? actor.user.id
-        // ISC-532: an agent acts as the person its token is bound to. This took
-        // `?user=` at face value, so any token with the core scope could read
-        // any person's screen — and no signed-in person, Keeper included, can
-        // read another's here, so the agent lane gets no broader reach either.
-        : agentPerson(db, actor, url.searchParams.get('user'));
-    return json(perchFor(db, userId));
-  }
-
-  if (path === '/api/perch/seen' && req.method === 'POST') {
-    requireScope(actor, 'core:write');
-    const userId =
-      actor.kind === 'user'
-        ? actor.user.id
-        // ISC-532: an agent acts as the person its token is bound to. This took
-        // `?user=` at face value, so any token with the core scope could read
-        // any person's screen — and no signed-in person, Keeper included, can
-        // read another's here, so the agent lane gets no broader reach either.
-        : agentPerson(db, actor, url.searchParams.get('user'));
-    const b = await body<{ channel?: unknown }>();
-    markSeen(db, userId, typeof b?.channel === 'string' ? b.channel : '');
-    audit(db, actor, 'perch.seen', userId, { channel: b.channel });
-    return json({ ok: true });
   }
 
   if (path === '/api/people' && req.method === 'GET') {

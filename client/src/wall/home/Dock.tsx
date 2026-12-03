@@ -13,7 +13,7 @@ const ICONS: Record<(typeof WALL_DOCK)[number]['id'], ReactNode> = {
  * The dock: four doors along the foot of the board, each an icon, a name and a
  * line under it. Calendar, Tasks, Notes and Watch.
  */
-export function Dock({ onDoor }: { onDoor: (door: WallDoor) => void; pat?: ReactNode }) {
+export function Dock({ onDoor }: { onDoor: (door: WallDoor) => void }) {
   return (
     <nav className="wall-dock" data-wall-card="dock" aria-label="Open a screen">
       {WALL_DOCK.map((door) => (

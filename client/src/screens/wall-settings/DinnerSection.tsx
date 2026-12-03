@@ -5,7 +5,7 @@
  *
  * The approved mockup (beats-9-parents.html, "11 · Dinner"): one row per day,
  * tonight's marked TONIGHT in words; a row with no dinner reads "Nothing
- * yet"; a line said to Pat says so. Tapping a row opens it: type the line, or
+ * yet"; a line added by voice says so. Tapping a row opens it: type the line, or
  * tap a dish had before, then Done. A set row also offers Clear.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -143,7 +143,7 @@ export function DinnerSectionView(props: DinnerSectionViewProps) {
                   <span className="dinner-text">
                     {tonight ? <span className="dinner-tonight">Tonight</span> : null}
                     {row.dish ? <b>{row.dish}</b> : <span className="dinner-none">Nothing yet</span>}
-                    {row.dish && row.via === 'voice' ? <span className="dinner-pat"><i aria-hidden="true" />said to Pat</span> : null}
+                    {row.dish && row.via === 'voice' ? <span className="dinner-pat"><i aria-hidden="true" />added by voice</span> : null}
                   </span>
                   <span className="dinner-change" aria-hidden="true">Change</span>
                 </button>

@@ -23,7 +23,6 @@ const offlineWebSocket = class {
 const MEMBER_NAV = [
   { label: 'Home', glyph: '🏠', href: '/', order: 10 },
   { label: 'Calendar', glyph: '🗓', href: '/calendar', order: 18 },
-  { label: 'Messages', glyph: '✉', href: '/owlery', order: 40 },
   { label: 'Watch', glyph: '▶', href: '/watch', order: 62 },
   { label: 'Music', glyph: '♫', href: '/listen', order: 63 },
   { label: 'Tasks', glyph: '✅', href: '/tasks', order: 72 },
@@ -40,11 +39,10 @@ const BRANDING = {
 };
 
 const MEMBER_WIDGETS = {
-  owlery: { sealed: 0 },
+  todo: { day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), people: expect.any(Array), today: [], upcoming: [], done: [] },
   watch: { status: 'idle', current: null, queued: 0 },
   listen: { connected: false, status: 'idle', current: null },
   pensieve: { status: 'not_connected', asOf: null, total: 0, dayYears: [], years: [] },
-  tasks: { day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), current_part: expect.stringMatching(/^(morning|afternoon|evening)$/), user_id: userId('Nora'), read_aloud: false, items: expect.any(Array) },
   grocery: { needs: 0 },
   calendar: {
     date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
@@ -273,7 +271,7 @@ describe('guest RBAC and Keeper API', () => {
     });
 
     for (const path of [
-      '/api/m/owlery/mailbox',
+      '/api/m/todo/state',
       '/api/m/scriptorium/queue',
       '/api/admin/people',
     ]) {

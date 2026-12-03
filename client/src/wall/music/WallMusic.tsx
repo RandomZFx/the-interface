@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, type ListenBrowse, type MusicEntry, type MusicKind } from '../../api.ts';
+import { Icon } from '../../icons.tsx';
 import { Keyboard } from '../kit/Keyboard.tsx';
 import { WallViewBar } from '../views/WallViewBar.tsx';
 import { coverSrc, listenControl, listenPlay, useListenState } from './ListenPlayer.tsx';
@@ -82,7 +83,7 @@ export function WallMusic({ onHome }: { onHome: () => void }) {
                 </div>
                 <button type="button" className="wall-btn" onClick={() => { setDraft(query); setTyping(true); }}>{query ? `“${query}” ×` : 'Search'}</button>
               </div>
-              {found && !found.connected ? <Empty title="Music isn’t connected yet" line="A parent adds the Jellyfin key once; then your music shows here." />
+              {found && !found.connected ? <Empty title="Music isn’t connected yet" line="Add the Jellyfin key once on the server; then your music shows here." />
                 : found?.problem ? <Empty title="Jellyfin didn’t answer" line={found.problem} />
                 : found && found.items.length === 0 ? <Empty title={query ? 'Nothing matches' : 'No music yet'} line={query ? 'Try other words.' : 'Add music files to the Music folder on the home server; Jellyfin finds them.'} />
                 : (
@@ -112,12 +113,12 @@ export function WallMusic({ onHome }: { onHome: () => void }) {
           <b className="wall-music-song">{current ? current.name : 'Nothing playing'}</b>
           <span className="wall-music-by">{current ? current.by : 'Pick an album, an artist or a song.'}</span>
           <div className="wall-music-controls">
-            <button type="button" className="wall-btn" aria-label="Previous song" disabled={!current} onClick={() => void listenControl('previous')}>⏮</button>
+            <button type="button" className="wall-btn" aria-label="Previous song" disabled={!current} onClick={() => void listenControl('previous')}><Icon name="previous" /></button>
             {status === 'playing'
-              ? <button type="button" className="wall-btn wall-btn-primary wall-music-big" aria-label="Pause" onClick={() => void listenControl('pause')}>❚❚</button>
-              : <button type="button" className="wall-btn wall-btn-primary wall-music-big" aria-label="Play" disabled={!current} onClick={() => void listenControl('resume')}>▶</button>}
-            <button type="button" className="wall-btn" aria-label="Next song" disabled={!current} onClick={() => void listenControl('next')}>⏭</button>
-            <button type="button" className="wall-btn" aria-label="Stop" disabled={!current} onClick={() => void listenControl('stop')}>■</button>
+              ? <button type="button" className="wall-btn wall-btn-primary wall-music-big" aria-label="Pause" onClick={() => void listenControl('pause')}><Icon name="paused" /></button>
+              : <button type="button" className="wall-btn wall-btn-primary wall-music-big" aria-label="Play" disabled={!current} onClick={() => void listenControl('resume')}><Icon name="play" /></button>}
+            <button type="button" className="wall-btn" aria-label="Next song" disabled={!current} onClick={() => void listenControl('next')}><Icon name="skip" /></button>
+            <button type="button" className="wall-btn" aria-label="Stop" disabled={!current} onClick={() => void listenControl('stop')}><Icon name="halt" /></button>
           </div>
           {state && position !== null && state.queue.length > position + 1 ? (
             <ol className="wall-music-queue" aria-label="Up next">

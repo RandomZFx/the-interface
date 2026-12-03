@@ -30,11 +30,10 @@ import { Masthead, plural } from '../ui.tsx';
 import { Icon } from '../icons.tsx';
 import { GuidedSettings } from '../GuidedSettings.tsx';
 import { KeeperMapArea } from './KeeperMap.tsx';
-import { TasksKeeperArea } from './TasksKeeper.tsx';
 import { WallPinCard } from './WallPinCard.tsx';
 import { MusicKeeperArea } from './Music.tsx';
 
-type AdminView = 'people' | 'memory' | 'map' | 'tasks' | 'stats' | 'history' | 'keys' | 'music';
+type AdminView = 'people' | 'memory' | 'map' | 'stats' | 'history' | 'keys' | 'music';
 type PersonForm = {
   name: string;
   username: string;
@@ -61,11 +60,12 @@ const AREAS: { id: AdminView; label: string; note: string }[] = [
   { id: 'memory', label: 'The Remembrall', note: 'schedules & shelves' },
   { id: 'map', label: 'The Map', note: 'rooms & live marks' },
   { id: 'music', label: 'Music', note: 'home speakers' },
-  { id: 'tasks', label: 'Tasks', note: 'family lists and habits' },
   { id: 'stats', label: 'Family activity', note: 'counts & recent work' },
   { id: 'history', label: 'Sessions & the log', note: 'devices & changes' },
   { id: 'keys', label: 'Agent keys', note: 'careful access' },
 ];
+/** Their screens are off the menu too (HIDDEN_FROM_NAV); their addresses (/admin#map) still open. */
+const OFF_THE_MENU: ReadonlySet<AdminView> = new Set(['memory', 'map', 'music']);
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /**
@@ -347,12 +347,12 @@ export function Admin({ remembrall }: { remembrall?: Person['remembrall'] } = {}
 
   return (
     <main className="touch wide ad-page">
-      <Masthead title="Admin" sub="People, tasks and how the house runs" />
+      <Masthead title="Admin" sub="People, the wall and how the house runs" />
       <p style={{ margin: '0 0 var(--sp-3)' }}>
-        <a className="cta quiet" href="/wall-settings">The kitchen wall</a>
+        <a className="cta quiet" href="/wall-settings">Wall settings</a>
       </p>
-      <nav ref={areasRef} className="ad-areas" aria-label="Keeper's Desk areas">
-        {AREAS.map((area) => (
+      <nav ref={areasRef} className="ad-areas" aria-label="Admin areas">
+        {AREAS.filter((area) => !OFF_THE_MENU.has(area.id)).map((area) => (
           <button
             className="ad-area"
             type="button"
@@ -372,7 +372,6 @@ export function Admin({ remembrall }: { remembrall?: Person['remembrall'] } = {}
         <div hidden={view !== 'memory'}>{remembrall === 'decks' ? <RemembrallMoved /> : <RemembrallArea />}</div>
         <div hidden={view !== 'map'}><KeeperMapArea /></div>
         <div hidden={view !== 'music'}><MusicKeeperArea /></div>
-        <div hidden={view !== 'tasks'}><TasksKeeperArea /></div>
         <div hidden={view !== 'stats'}><ActivityStatsArea /></div>
         <div hidden={view !== 'history'}><SessionsLogArea /></div>
         <div hidden={view !== 'keys'}><AgentKeysArea /></div>
@@ -2236,5 +2235,5 @@ function deviceName(userAgent: string | null): string {
 }
 
 function message(error: unknown): string {
-  return error instanceof Error ? error.message : 'The Keeper\'s Desk did not answer.';
+  return error instanceof Error ? error.message : 'The server did not answer.';
 }

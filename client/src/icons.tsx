@@ -171,6 +171,10 @@ const PATHS = {
     </>
   ),
   play: <path d="M8 5.5v13l10-6.5z" />,
+  paused: <path d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z" />,
+  skip: <path d="M6 5.5v13l9-6.5zM16 5.5h2.5v13H16z" />,
+  previous: <path d="M18 5.5v13L9 12zM5.5 5.5H8v13H5.5z" />,
+  halt: <path d="M6.5 6.5h11v11h-11z" />,
   cake: (
     <>
       <path d="M4 20h16v-7H4z" />

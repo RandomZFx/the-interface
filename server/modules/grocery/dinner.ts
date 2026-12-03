@@ -3,17 +3,8 @@
  * ISC-94; Alex, Q14: "One line a day").
  *
  * A dinner is shared, like the grocery list it rides: one row per house day
- * (`grocery_dinners`), for the whole family. It is set in two ways only:
- *
- * - typed on a signed-in phone by a parent (the parents' wall settings,
- *   `PUT /dinner/:day`, `DELETE /dinner/:day`; a parent's own agent reaches
- *   the same routes through `grocery:keeper`, as every grown-up route allows);
- * - said to Pat, "Hey Pat, dinner tonight is tacos": Home Assistant calls
- *   `POST /dinner/voice` with Pat's own house account's token. That route is
- *   one of Pat's voice doors and calls their one gate first (`patDoor` in
- *   `server/lib/pat.ts`): Pat's named token holding exactly her scopes, from
- *   the wall's own networks, never through the public door. A parent's own
- *   agent sets dinner through the parents' routes above instead.
+ * (`grocery_dinners`). It is typed on a signed-in phone (`PUT /dinner/:day`,
+ * `DELETE /dinner/:day`). A row set by the old voice assistant keeps its `via`.
  *
  * Today and the next seven days may be set; a day gone by or past that is
  * refused. The wall reads the same window in its panel block (`dinner`), and
@@ -29,7 +20,6 @@ import type { DB } from '../../db.ts';
 import { audit } from '../../audit.ts';
 import { agentPerson } from '../../actor.ts';
 import { badRequest } from '../../lib/http.ts';
-import { patDoor } from '../../lib/pat.ts';
 import { isDemoMode } from '../../demo/index.ts';
 import { now } from '../../lib/ids.ts';
 import { encodeMarker } from '../../lib/marker.ts';
@@ -268,23 +258,6 @@ export const dinnerRoutes: Route[] = [
         audit(ctx.db, ctx.actor, 'grocery.dinner.clear', day, { cleared: cleared > 0 });
       }).immediate();
       return dinnerState(ctx.db, today);
-    },
-  },
-  {
-    method: 'POST',
-    path: '/dinner/voice',
-    scope: 'grocery:write',
-    handler: async (ctx) => {
-      // Pat's voice doors share one gate (server/lib/pat.ts).
-      const person = patDoor(ctx);
-      const body = await objectBody(ctx);
-      const today = houseDayOf(clock());
-      const dish = dishText(body.dish);
-      const day = spokenDay(body.day, today);
-      // The day and the way it was set; never the dish.
-      writeDinner(ctx.db, { day, dish, via: 'voice', set_by: person, set_at: now() },
-        () => audit(ctx.db, ctx.actor, 'grocery.dinner.set', day, { via: 'voice' }));
-      return { day, dish, said: saidBack(day, today, dish) };
     },
   },
 ];

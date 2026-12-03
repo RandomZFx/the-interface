@@ -1,3 +1,4 @@
+import { TodoHome } from './Todo.tsx';
 import { useEffect, useState } from 'react';
 import {
   api,
@@ -23,9 +24,7 @@ import {
 import { CalendarDayBody } from './CalendarToday.tsx';
 import '../home.css';
 import { MusicHomeCard } from './Music.tsx';
-import { TasksTodayCard } from './Tasks.tsx';
 import { PensieveHomeRow } from './PensieveHome.tsx';
-import { ZoneHome } from './ZoneMode.tsx';
 import { footprint, kept, keptPage, recordFootprint } from '../kept.ts';
 
 type Props = { me: Person; go: (href: string) => void };
@@ -36,7 +35,6 @@ const NOT_SURE = 'Not sure right now';
 export function Home({ me, go }: Props) {
   const [widgets, setWidgets] = useState<HomeWidgets | null>(() => keptPage(() => api.home())?.value.widgets ?? null);
   const [people, setPeople] = useState<FamilyPerson[]>(() => kept(() => api.people()) ?? []);
-  const [zoneCountdown, setZoneCountdown] = useState<'morning' | 'evening' | 'anytime' | null>(null);
   const [withheld, setWithheld] = useState<ReadonlySet<string>>(() => keptPage(() => api.home())?.withheld ?? NONE);
   const [homeFailed, setHomeFailed] = useState(false);
   const now = new Date();
@@ -68,7 +66,7 @@ export function Home({ me, go }: Props) {
   return (
     <div className={`home${young ? ' home-young' : ''}`} data-home-young={young ? 'true' : 'false'}>
       <div className="home-top touch-only">
-        <p className="home-wordmark">The <b>Burrow</b></p>
+        <p className="home-wordmark">Home</p>
       </div>
 
       <header className="home-greet">
@@ -82,14 +80,13 @@ export function Home({ me, go }: Props) {
       {plan && widgets ? (
         <div className="home-cols">
           <div className="home-left">
-            {widgets.tasks ? <ZoneHome key={me.id} me={me} tasks={widgets.tasks} onGirlCountdown={setZoneCountdown} /> : null}
             <HomeUpNext plan={plan} go={go} />
             <HomeYoursToday plan={plan} go={go} />
             <HomeDoneFold plan={plan} go={go} />
             <HomeKeepers items={plan.keepers} go={go} />
           </div>
           <div className="home-right">
-            {widgets.tasks ? <TasksTodayCard key={me.id} initial={widgets.tasks} phoneTitle="Tasks" hideZones={zoneCountdown} /> : null}
+            {widgets.todo ? <TodoHome key={me.id} initial={widgets.todo} go={go} /> : null}
             {widgets.music ? (
               <MusicHomeCard initial={widgets.music} go={go} measure={(el) => recordFootprint('today.music', el)} />
             ) : withheld.has('widgets.music') ? (
@@ -132,12 +129,7 @@ export function HomeUpNext({ plan, go }: { plan: DayPlan; go: (href: string) => 
         </section>
       );
     }
-    return (
-      <section className="home-sheet home-next home-alldone" aria-label="Up next">
-        <h2 className="home-next-title">All clear.</h2>
-        <p className="home-next-sub">There is nothing waiting for you right now.</p>
-      </section>
-    );
+    return null;
   }
   return (
     <section className="home-sheet home-next" aria-label="Up next" data-next={item.key}>
@@ -251,7 +243,7 @@ export function HomeKeepers({ items, go }: { items: HomeItem[]; go: (href: strin
       aria-labelledby="home-keepers"
       ref={(el) => recordFootprint('today.keepers', el)}
     >
-      <SectionHead id="home-keepers" title="For the Keepers" />
+      <SectionHead id="home-keepers" title="For you" />
       <ul className="home-sheet home-rows">
         {items.map((item) => <HomeRow key={item.key} item={item} go={go} end="chev" />)}
       </ul>

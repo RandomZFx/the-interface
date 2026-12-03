@@ -534,10 +534,10 @@ describe('query key', () => {
     openAs(STAMP.parent);
     land('/api/m/tasks/keeper?user=girl-a', { rows: ['a'] });
     expect(copyOf('/api/m/tasks/keeper?user=girl-b')).toBeUndefined();
-    expect(kept(() => api.tasksKeeper('girl-a'))).toEqual({ rows: ['a'] } as never);
+    expect(kept(() => call('/api/m/tasks/keeper?user=girl-a'))).toEqual({ rows: ['a'] } as never);
     land('/api/m/tasks/keeper?user=girl-b', { rows: ['b'] });
-    expect(kept(() => api.tasksKeeper('girl-b'))).toEqual({ rows: ['b'] } as never);
-    expect(kept(() => api.tasksKeeper('girl-a'))).toEqual({ rows: ['a'] } as never);
+    expect(kept(() => call('/api/m/tasks/keeper?user=girl-b'))).toEqual({ rows: ['b'] } as never);
+    expect(kept(() => call('/api/m/tasks/keeper?user=girl-a'))).toEqual({ rows: ['a'] } as never);
     expect(copyOf('/api/m/tasks/keeper')).toBeUndefined();
   });
 });

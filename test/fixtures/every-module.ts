@@ -3,8 +3,7 @@ import { join } from 'node:path';
 import { createUser, setGrants } from '../../server/auth.ts';
 import type { DB } from '../../server/db.ts';
 import { classifyMedia } from '../../server/media.ts';
-import { feedOwl, preenOwl } from '../../server/modules/owlery/care.ts';
-import { claimOwl, sendLetter } from '../../server/modules/owlery/index.ts';
+import { claimOwl, sendLetter } from './letters.ts';
 import { addMember, saveNote, upsertDeck } from '../../server/modules/scriptorium/index.ts';
 import { resolvePassage } from '../../server/modules/scriptorium/esv.ts';
 import { generateVerseNote } from '../../server/modules/scriptorium/generate.ts';
@@ -32,6 +31,7 @@ export function populateEveryModule(db: DB, exportDir: string): void {
   populateMusic(db);
   populatePensieve(db);
   populateTasks(db);
+  populateTodo(db);
   populateMap(db);
   populateCalendarWall(db);
 }
@@ -150,8 +150,8 @@ function populateOwlery(db: DB): void {
   const sent = new Date('2026-09-01T10:00:00.000Z');
   claimOwl(db, leo(), 2, 'Zz Fixture Owl A', sent);
   claimOwl(db, nora(), 3, 'Zz Fixture Owl B', sent);
-  feedOwl(db, leo(), new Date('2026-09-01T09:00:00.000Z'));
-  preenOwl(db, leo(), new Date('2026-09-01T09:05:00.000Z'));
+  db.query('INSERT INTO owlery_care (user_id, fed_at, preened_at, feeds, preens) VALUES (?, ?, ?, 1, 1)')
+    .run(leo(), '2026-09-01T09:00:00.000Z', '2026-09-01T09:05:00.000Z');
   sendLetter(db, leo(), { audience: nora(), body_text: 'Zz fixture letter.' }, sent, 180);
   sendLetter(db, nora(), {
     audience: 'everyone',
@@ -179,6 +179,16 @@ function populateTasks(db: DB): void {
   event.run(task, nora(), '2026-10-24', 'mark', 1, null, nora(), `user:${nora()}`, '2026-10-24T12:02:00.000Z');
   db.query('INSERT INTO tasks_pardons(task_id,user_id,day,by_person,at) VALUES (?,?,?,?,?)').run(task, nora(), '2026-10-23', sam(), '2026-10-24T12:03:00.000Z');
   db.query('UPDATE tasks_tasks SET worth=7 WHERE id=?').run(task);
+  db.query('INSERT OR REPLACE INTO tasks_koin_people(user_id,earns,set_by,set_at) VALUES (?,1,?,?)').run(nora(), sam(), AT);
+  db.query("INSERT INTO tasks_koin_items(id,name,picture,price,archived_at,created_at,updated_at) VALUES ('item_made_up','A made-up treat','treat',3,NULL,?,?)").run(AT, AT);
+  db.query("INSERT INTO tasks_koin(user_id,kind,amount,reason,request_key,by_person,actor,via,at) VALUES (?,'give',4,'For a made-up kindness','made-up-request-1',?,?,'phone',?)")
+    .run(nora(), sam(), `user:${sam()}`, AT);
+}
+
+function populateTodo(db: DB): void {
+  db.query("INSERT INTO todo_items(id,name,note,who,rule,starts,created_at) VALUES ('todo_fixture','Take out the trash','Blue bin',?,?,'2026-10-20',?)")
+    .run(JSON.stringify([nora()]), JSON.stringify({ freq: 'weekly', interval: 1, weekdays: [2] }), AT);
+  db.query("INSERT INTO todo_done(item_id,due,done_day,done_at) VALUES ('todo_fixture','2026-10-20','2026-10-21',?)").run(AT);
 }
 
 function populateMap(db: DB): void {

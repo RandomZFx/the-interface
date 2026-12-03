@@ -74,7 +74,7 @@ describe('the board on the stage: its controls, its words, and nothing drawn ove
     const page = html([line('lineAAAA1')], true);
     expect(page).toContain('The note was cleared.');
     expect(page).toMatch(/Undo for (10|9) more seconds\./);
-    expect(page).toContain('After that, a parent can bring it back from a phone today.');
+    expect(page).toContain('After that, you can still bring it back from a phone today.');
     expect(page).toContain('data-note-unclear=""');
     expect(page).toMatch(/data-note-undo=""[^]*?bring the note back/);
     expect(undoLeftWords(1_000, 0)).toBe('Undo for 1 more second.');

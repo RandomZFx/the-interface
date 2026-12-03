@@ -225,3 +225,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .app.panel.wall .wall-girl[data-done="true"] .wall-ring { animation: none; }
 }
+
+/* The nearest countdown sits at the foot of Today, over the dinner when there is one (2026-12: Tasks is the shared list now). */
+.app.panel.wall .wall-home > .wall-place[data-place="countdown"] { position: absolute; left: 62px; top: 826px; width: 500px; height: 56px; display: flex; align-items: center; padding: 0; border: 0; color: var(--ink); z-index: 1; }
+.app.panel.wall[data-places~="dinner"] .wall-home > .wall-place[data-place="countdown"] { top: 730px; }

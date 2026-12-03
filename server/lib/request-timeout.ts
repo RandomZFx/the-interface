@@ -33,15 +33,13 @@ export function requestTimeoutSeconds(method: string, pathname: string, listener
   if (method === 'POST' && (pathname === '/api/panel/m/calendar/wall/events' || pathname === '/api/m/calendar/wall/check')) return 35;
   // A change or a removal (H2): the token, the access proof, a read, the write and a get after a lost answer.
   if ((method === 'PATCH' || method === 'DELETE') && matchPath('/api/panel/m/calendar/wall/events/:id', pathname)) return 35;
-  // Pat's voice add is the wall's add, and its Undo the wall's removal (H3).
-  if (method === 'POST' && (pathname === '/api/m/calendar/events/voice' || matchPath('/api/panel/m/calendar/wall/events/:id/undo', pathname))) return 35;
+  // The phone's own add, change and removal ask Google the same questions.
+  if (method === 'POST' && pathname === '/api/m/calendar/events') return 35;
+  if ((method === 'PATCH' || method === 'DELETE') && matchPath('/api/m/calendar/events/:id', pathname)) return 35;
   if (method === 'POST' && pathname === '/api/m/devotions/narration/today') {
     return Math.ceil(TTS_PROVIDER_TIMEOUT_MS / 1000) + 15;
   }
   if (method === 'POST') {
-    for(const prefix of ['/api/m/tasks','/api/panel/m/tasks']) {
-      if(pathname.startsWith(prefix) && matchPath('/tasks/:id/narration',pathname.slice(prefix.length))) return Math.ceil(TTS_PROVIDER_TIMEOUT_MS/1000)+15;
-    }
   }
   if (method === 'POST' && pathname.startsWith('/api/m/videos/')) {
     // Use the router's decoding/slash rules, so equivalent finish URLs cannot

@@ -5,8 +5,6 @@ import {
   api,
   type HouseBranding,
   type NavItem,
-  type Perch as PerchState,
-  type PerchChannel,
   type Person,
   type SessionPayload,
 } from './api.ts';
@@ -24,14 +22,11 @@ import {
 } from './nav.ts';
 import { SignIn } from './screens/SignIn.tsx';
 import { Home } from './screens/Home.tsx';
-import { Owlery } from './screens/Owlery.tsx';
 import { makeSessionReader } from './live-session.ts';
 import { Family } from './screens/Family.tsx';
 import { Profile } from './screens/Profile.tsx';
 import { oldRemembrallPath, remembrallDoor, switchedRemembrall } from './screens/remembrall/door.ts';
-import { Tasks } from './screens/Tasks.tsx';
-import { TasksKeeperArea } from './screens/TasksKeeper.tsx';
-import { TasksFamily } from './screens/TasksFamily.tsx';
+import { TodoScreen } from './screens/Todo.tsx';
 import { Grocery } from './screens/Grocery.tsx';
 import { Calendar } from './screens/Calendar.tsx';
 import { CalendarKeeper, canOpenCalendarKeeper } from './screens/CalendarKeeper.tsx';
@@ -51,7 +46,6 @@ const Admin = lazy(() => import('./screens/Admin.tsx').then((m) => ({ default: m
 const RemembrallRouter = lazy(() => import('./screens/remembrall/Router.tsx').then((m) => ({ default: m.RemembrallRouter })));
 const Illuminator = lazy(() => import('./screens/Illuminator.tsx').then((m) => ({ default: m.Illuminator })));
 const Map = lazy(() => import('./screens/Map.tsx').then((m) => ({ default: m.Map })));
-const TasksWall = lazy(() => import('./screens/TasksWall.tsx').then((m) => ({ default: m.TasksWall })));
 const Watch = lazy(() => import('./screens/Watch.tsx').then((m) => ({ default: m.Watch })));
 const Listen = lazy(() => import('./screens/Listen.tsx').then((m) => ({ default: m.Listen })));
 const WallSettings = lazy(() => import('./screens/wall-settings/WallSettings.tsx').then((m) => ({ default: m.WallSettings })));
@@ -81,10 +75,6 @@ export { MOBILE_PINNED_HREFS };
 export function remembrallUsesAnki(path: string, me: Pick<Person, 'anki' | 'role' | 'remembrall'>): boolean {
   if (switchedRemembrall(me)) return false;
   return me.role !== 'guest' && me.anki !== undefined && (path === '/review' || path === '/remembrall' || path.startsWith('/remembrall/') || path.startsWith('/decks/'));
-}
-
-export function perchChannelsToMark(_data: PerchState | null): PerchChannel[] {
-  return [];
 }
 
 export function navHrefIsActive(href: string, path: string): boolean {
@@ -255,8 +245,6 @@ export function App() {
   const [nav, setNav] = useState<NavItem[]>([]);
   const [branding, setBranding] = useState<HouseBranding | undefined>(undefined);
   const [impersonating, setImpersonating] = useState<SessionPayload['impersonating']>(undefined);
-  const [perch, setPerch] = useState<PerchState | null>(null);
-  const [perchOpen, setPerchOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [season, setSeason] = useState<SeasonPayload>(() => seasonFromDocument());
   const [seasonHeard, setSeasonHeard] = useState(false);
@@ -344,35 +332,9 @@ export function App() {
     setPath('/');
   }, [me, path]);
 
-  useEffect(() => {
-    if (!me) {
-      setPerch(null);
-      setPerchOpen(false);
-      return;
-    }
-    let mounted = true;
-    setPerchOpen(false);
-    const refresh = () => {
-      api
-        .perch()
-        .then((next) => { if (mounted) setPerch(next); })
-        .catch(() => undefined);
-    };
-    refresh();
-    const timer = window.setInterval(refresh, 120_000);
-    return () => {
-      mounted = false;
-      window.clearInterval(timer);
-    };
-  }, [me?.id, path]);
-
   useEffect(() => onRefusedCopy(() => flushSync(() => setScreenGen((n) => n + 1))), []);
 
   useEffect(() => install({ go }), []);
-
-  function togglePerch() {
-    setPerchOpen((current) => !current);
-  }
 
   async function exitImpersonation() {
     await api.endImpersonation();
@@ -397,7 +359,6 @@ export function App() {
   }
 
   if (path === '/panel') return <Suspense fallback={null}><Panel /></Suspense>;
-  if (path === '/panel/tasks') return <Suspense fallback={null}><TasksWall /></Suspense>;
 
   if (me === undefined) {
     return <div className="app"><div className="weave" /></div>;
@@ -426,22 +387,16 @@ export function App() {
       <Family me={me} go={go} seenAs={!!impersonating} />
     ) : familySlug ? (
       <Profile me={me} slug={familySlug} go={go} />
-    ) : path === '/owlery' ? (
-      <Owlery me={me} />
     ) : path === '/map' ? (
       <Map />
     ) : path === '/music' && me.role !== 'guest' ? (
       <Music key={me.id} me={me} go={go} />
     ) : path === '/pensieve' && me.role !== 'guest' ? (
       <Pensieve key={me.id} />
-    ) : path === '/tasks/family' && me.role === 'admin' ? (
-      <TasksFamily key={me.id} go={go} />
-    ) : path === '/tasks/keeper' && me.role === 'admin' ? (
-      <TasksKeeperArea key={new URLSearchParams(window.location.search).get('user') ?? ''} initialUser={new URLSearchParams(window.location.search).get('user') ?? ''} onLeave={() => back('/tasks/family', go)} />
     ) : wallSettings !== null ? (
       <WallSettings key={me.id} me={me} page={wallSettings} go={go} />
     ) : path === '/tasks' && me.role !== 'guest' ? (
-      <Tasks me={me} go={go} />
+      <TodoScreen />
     ) : path === '/listen' ? (
       <Listen />
     ) : path === '/watch' ? (
@@ -488,13 +443,6 @@ export function App() {
               <SideGroup key={group.id} group={group} active={active} go={go} />
             ))}
           </nav>
-          <PerchBell
-            data={perch}
-            open={perchOpen}
-            onToggle={togglePerch}
-            onLetters={() => { setPerchOpen(false); go('/owlery'); }}
-            className="perch-desk desk-only"
-          />
           <div className="side-foot">
             {keeperNav ? (
               <nav aria-label="For the Keepers">
@@ -511,17 +459,9 @@ export function App() {
           </div>
         </aside>
 
-        <div className="main perch-clearance" ref={regionRef}><Fragment key={screenKey}>{screen}</Fragment></div>
+        <div className="main" ref={regionRef}><Fragment key={screenKey}>{screen}</Fragment></div>
         <PageMark visit={currentVisit()} />
       </div>
-
-      <PerchBell
-        data={perch}
-        open={perchOpen}
-        onToggle={togglePerch}
-        onLetters={() => { setPerchOpen(false); go('/owlery'); }}
-        className="perch-touch touch-only"
-      />
 
       <MobileNavigation
         nav={visibleNav}
@@ -706,7 +646,7 @@ export function MobileNavigation({
             >
               <span aria-hidden="true" />
             </button>
-            <h2 id="family-more-title">All around The Burrow</h2>
+            <h2 id="family-more-title">Everything</h2>
             <nav className="family-more-nav" aria-label="Every place in The Burrow">
               {[...sheet.groups, ...(sheet.keeper ? [{ id: 'keeper', title: 'Admin', items: [sheet.keeper] }] : [])].map((group) => (
                 <div className="family-more-group" key={group.id}>
@@ -738,51 +678,6 @@ export function MobileNavigation({
         </div>
       ) : null}
     </>
-  );
-}
-
-function PerchBell({
-  data,
-  open,
-  onToggle,
-  onLetters,
-  className,
-}: {
-  data: PerchState | null;
-  open: boolean;
-  onToggle: () => void;
-  onLetters: () => void;
-  className: string;
-}) {
-  const letters = data?.letters ?? 0;
-  const waiting = letters > 0;
-  return (
-    <div className={`perch-shell ${className} ${waiting ? 'perch-waiting' : 'perch-quiet'}`}>
-      <button
-        className="perch-trigger"
-        type="button"
-        aria-label={waiting ? 'Open The Perch; something waits' : 'Open The Perch; all is well'}
-        aria-expanded={open}
-        onClick={onToggle}
-      >
-        <span className="perch-branch" aria-hidden="true">
-          {waiting ? <Icon name="owl" className="i perch-owl" /> : null}
-        </span>
-      </button>
-      {open ? (
-        <div className="perch-popover">
-          {letters > 0 ? (
-            <button className="perch-line perch-letter-line" type="button" onClick={onLetters}>
-              {letters === 1
-                ? '1 letter waits in the Owlery'
-                : `${letters} letters wait in the Owlery`}
-            </button>
-          ) : (
-            <p className="perch-line">Nothing waits. All is well.</p>
-          )}
-        </div>
-      ) : null}
-    </div>
   );
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createElement, Fragment } from 'react';
+import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type {
   CalendarDayView,
@@ -23,9 +23,7 @@ import {
   calendarIsConnected,
   calendarSyncLine,
 } from '../client/src/screens/CalendarToday.tsx';
-import { HomeHouse, HomeUpNext, HomeYoursToday } from '../client/src/screens/Home.tsx';
-import { planDay } from '../client/src/home-plan.ts';
-import { BreadPanelSection, QuillPanelRows } from '../client/src/screens/Panel.tsx';
+import { HomeHouse } from '../client/src/screens/Home.tsx';
 
 const ROOT = join(import.meta.dir, '..');
 
@@ -421,81 +419,6 @@ describe('The Calendar · today on the home screen, the pill, and the kitchen pa
     expect(unconnectedWall).not.toContain('data-cal-pill=');
 
     expect(panelHtml(null)).toBe('');
-  });
-
-  test('an absent calendar payload leaves every other home line and panel section byte-identical', () => {
-    const homeFor = (calendar: CalendarDayView | undefined) => {
-      // NOW is a Saturday; the plan reads a school day so the narration line
-      // (asked Monday to Friday only) is one of the "other lines" compared here.
-      const plan = planDay({
-        role: 'member',
-        userId: 'usr_leo',
-        widgets: { devotions: BREAD_WIDGET, school: SCHOOL_WIDGET, ...(calendar ? { calendar } : {}) },
-        school: null,
-        now: new Date(2026, 7, 28, 14, 44),
-      });
-      return renderToStaticMarkup(
-        createElement(
-          Fragment,
-          null,
-          createElement(HomeUpNext, { key: 'next', plan, go: NOOP }),
-          createElement(HomeYoursToday, { key: 'today', plan, go: NOOP }),
-          createElement(HomeHouse, {
-            key: 'house', calendar: calendar ?? null, telly: null, tellyHref: '/telly', go: NOOP, now: NOW,
-          }),
-        ),
-      );
-    };
-    const homeWithout = homeFor(undefined);
-    const homeWithAbsentCalendar = renderToStaticMarkup(
-      createElement(
-        Fragment,
-        null,
-        createElement(HomeHouse, {
-          key: 'calendar', calendar: null, telly: null, tellyHref: '/telly', go: NOOP, now: NOW,
-        }),
-      ),
-    ) + homeWithout;
-
-    const otherPanelSections = [
-      createElement(QuillPanelRows, {
-        key: 'quill',
-        assignments: [QUILL_ASSIGNMENT],
-      }),
-      createElement(BreadPanelSection, {
-        key: 'bread',
-        bread: BREAD_PANEL_BLOCK,
-      }),
-    ];
-    const panelWithout = renderToStaticMarkup(
-      createElement(Fragment, null, ...otherPanelSections),
-    );
-    const panelWithAbsentCalendar = renderToStaticMarkup(
-      createElement(
-        Fragment,
-        null,
-        createElement(CalendarPanelSection, {
-          key: 'calendar',
-          block: null,
-          now: NOW,
-        }),
-        ...otherPanelSections,
-      ),
-    );
-
-    expect(homeWithout.length).toBeGreaterThan(0);
-    expect(panelWithout.length).toBeGreaterThan(0);
-    expect(homeWithout).toContain('Read Proverbs 3');
-    expect(homeWithout).toContain('Narration');
-    expect(homeWithout).not.toContain('data-href="/calendar"');
-    // With the calendar present the other lines are untouched; the day is added after them.
-    const withCalendar = homeFor(DAY);
-    expect(withCalendar.startsWith(homeWithout)).toBe(true);
-    expect(withCalendar.slice(homeWithout.length)).toContain('data-href="/calendar"');
-    expect(panelWithout).toContain('The Quill');
-    expect(panelWithout).toContain('Today&#x27;s bread');
-    expect(homeWithAbsentCalendar).toBe(homeWithout);
-    expect(panelWithAbsentCalendar).toBe(panelWithout);
   });
 
   test('the one Home tree and the Panel read the payload by name', () => {

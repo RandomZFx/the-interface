@@ -60,7 +60,7 @@ export function PensieveWallPane({ block, index, now = new Date(), onOpen, loade
   if (line) {
     return (
       <section className="pv-panel" aria-label="The Pensieve">
-        <p className="pv-eyebrow">The Pensieve · on this day</p>
+        <p className="pv-eyebrow">Photos · on this day</p>
         <p className="pv-wall-line" data-pensieve-status={block.status}>{line}</p>
       </section>
     );
@@ -97,7 +97,7 @@ export function PensieveWallPane({ block, index, now = new Date(), onOpen, loade
           </button>
         ) : <div className="pv-one">{photos}</div>}
         <div className="pv-capside" aria-live="off">
-          <p className="pv-eyebrow">The Pensieve · on this day</p>
+          <p className="pv-eyebrow">Photos · on this day</p>
           <div className="pv-yr">{current.year}</div>
           <div className="pv-k">{current.ago}</div>
           <div className="pv-t">{who || 'The Family'}</div>

@@ -1,8 +1,7 @@
 /**
  * Timers on the kitchen wall (run ISA burrow-wall-command-center, F8).
  *
- * TimersProvider holds the timers' state from Pat's feed (through the feed
- * bridge); TimerPills is the header's row of pills; TimersLayer is the
+ * TimersProvider holds the timers' state and rings when one is done; TimerPills is the header's row of pills; TimersLayer is the
  * "Timer set" card, the list, the done card and the quiet notice, drawn over
  * the stage after Pat's own layer. The look is the approved timer mockup
  * (`mockups/previews/wall-timers-v1.html`, Alex's yes 2026-11-21) in the
@@ -20,7 +19,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import type { FeedBridge } from './bridge.ts';
+import { useTimerChime } from './chime.ts';
 import { createWallTimers, type WallTimers } from './controller.ts';
 import {
   initialTimersState,
@@ -32,7 +31,6 @@ import {
   pillsShown,
   ringWords,
   timerClock,
-  timerHint,
   timerLabel,
   timerListPage,
   TIMER_PILLS_MAX,
@@ -92,7 +90,7 @@ export function TimersShow({ state, children }: { state: TimersState; children?:
   return <TimersStateContext.Provider value={state}>{children}</TimersStateContext.Provider>;
 }
 
-export function TimersProvider({ bridge, children }: { bridge: FeedBridge; children: ReactNode }) {
+export function TimersProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<TimersState>(() => initialTimersState(Date.now()));
   const ref = useRef<WallTimers | null>(null);
   // The newest state, written as it changes, so the fresh-reload watch reads it between renders.
@@ -107,16 +105,16 @@ export function TimersProvider({ bridge, children }: { bridge: FeedBridge; child
         stateRef.current = next;
         setState(next);
       },
-      send: (command) => bridge.send(command),
+      // The page itself rings (chime.ts), so a Stop always lands.
+      send: () => true,
     });
     ref.current = timers;
-    const off = bridge.listen(timers.frame);
     return () => {
-      off();
       timers.dispose();
       ref.current = null;
     };
-  }, [bridge]);
+  }, []);
+  useTimerChime(state.ringing !== null);
 
   const actions = useMemo<TimersActions>(() => ({
     openList: () => ref.current?.openList(),
@@ -425,7 +423,6 @@ function listView(
             </div>
           ))}
         </div>
-        <p className="wall-timer-hint">{timerHint(state.timers)}</p>
       </div>
     </div>
   );
@@ -459,9 +456,6 @@ function doneView(state: TimersState, onStop: () => void): ReactNode {
         <b className="wall-timer-done-name" data-long={words.name.length > 18 ? 'true' : undefined}>{words.name}</b>
         <span className="wall-timer-done-is">{words.is}</span>
         <button type="button" className="wall-timer-stop" data-timers="stop" onClick={onStop}>STOP</button>
-        {state.ringing!.stopOwed
-          ? <p className="wall-timer-done-say" data-timers="stop-owed" role="status">Stopping as soon as Pat’s speaker answers. You can also say “Stop”.</p>
-          : <p className="wall-timer-done-say">or say “Stop”</p>}
       </div>
     </div>
   );

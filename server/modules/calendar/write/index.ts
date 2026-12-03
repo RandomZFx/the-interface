@@ -14,28 +14,23 @@
  *     bound agent holding `calendar:keeper` (`keeperByProxy`, rule of
  *     2026-09-06); one bound to anyone else is refused.
  *
- * H3 adds Pat's voice add (`voice.ts`): `POST /api/m/calendar/events/voice`
- * behind her one gate (`patDoor`), and, fenced like every wall write but with
- * no PIN, the wall's `POST …/wall/events/:id/shown` and `…/:id/undo` for it.
  */
 
 import { audit } from '../../../audit.ts';
 import type { DB } from '../../../db.ts';
-import { HttpError, badRequest, json, matchPath, notFound } from '../../../lib/http.ts';
+import { HttpError, badRequest, forbidden, json, matchPath, notFound } from '../../../lib/http.ts';
 import type { Ctx, PanelApiCtx, Route, ViewCtx } from '../../../module.ts';
 import { wallActor } from '../../tasks/pin.ts';
 import { syncWindow } from '../sync.ts';
 import { dayOf, tz } from '../time.ts';
-import type { CalendarVoiceAdd, CalendarWallAdds, CalendarWallState, WallMonthEvent } from '../types.ts';
+import type { CalendarWallAdds, CalendarWallState, WallMonthEvent } from '../types.ts';
 import { eventsBetween } from '../view.ts';
-import { addEvent, isStandaloneCalendar, readAddBody, readEventFields, whyNot } from './add.ts';
+import { PHONE_DAYS_AHEAD, addEvent, isStandaloneCalendar, readAddBody, readEventFields, whyNot } from './add.ts';
 import { changeEvent } from './change.ts';
 import { removeEvent } from './remove.ts';
 import { wallNetsOnly } from './fence.ts';
 import { ADDS_PER_HOUR, addsAllowed, capUse, notSureCount, setAddsAllowed } from './store.ts';
-import { patDoor } from '../../../lib/pat.ts';
 import { namePeople } from '../../../lib/guests.ts';
-import { markShown, readVoiceBody, undoVoiceAdd, voiceAddNow, voiceAnswer, voiceUndoOffered } from './voice.ts';
 import { WallRefusal, wallToken, writerStatus } from './writer.ts';
 
 export const READY: boolean = true;
@@ -45,13 +40,7 @@ export const WALL_WRITE_ROUTES: readonly { method: string; path: string }[] = [
   { method: 'POST', path: '/wall/events' },
   { method: 'PATCH', path: '/wall/events/:id' },
   { method: 'DELETE', path: '/wall/events/:id' },
-  // Pat's voice add (H3): its Undo and the wall's word that it drew the bar. No PIN: Undo is the voice add's guard.
-  { method: 'POST', path: '/wall/events/:id/undo' },
-  { method: 'POST', path: '/wall/events/:id/shown' },
 ];
-/** The two of those that take no PIN. */
-const NO_PIN = new Set(['/wall/events/:id/undo', '/wall/events/:id/shown']);
-
 /** One family member the Add page offers for a PIN. */
 export type WallPerson = { id: string; name: string; initial: string; parent: boolean };
 
@@ -59,7 +48,7 @@ function wallAdds(db: DB, at: number): CalendarWallAdds {
   const why = whyNot(db, at);
   return {
     allowed: why === null,
-    left_this_hour: Math.max(0, ADDS_PER_HOUR - capUse(db, at).used),
+    left_this_hour: isStandaloneCalendar(db) ? ADDS_PER_HOUR : Math.max(0, ADDS_PER_HOUR - capUse(db, at).used),
     not_sure: notSureCount(db),
     why_not: why?.words ?? null,
   };
@@ -95,30 +84,47 @@ async function checkWriter(ctx: Ctx): Promise<CalendarWallState> {
 }
 
 /** The parents' switch and the writer's state. */
+/** Someone of the house at their own phone, who needs no PIN. They share one calendar, so either may change any event on it. */
+function phoneEditor(ctx: Ctx): { actor: Ctx['actor']; userId: string; parent: boolean } {
+  if (ctx.actor.kind !== 'user' || ctx.actor.user.role === 'guest') throw forbidden('The calendar is changed by the household.');
+  return { actor: ctx.actor, userId: ctx.actor.user.id, parent: isStandaloneCalendar(ctx.db) || ctx.actor.user.role === 'admin' };
+}
+const phoneDays = (db: DB) => (isStandaloneCalendar(db) ? { daysAhead: PHONE_DAYS_AHEAD } : {});
+
 export const ROUTES: Route[] = [
+  // The phone's add, change and removal (2026-12), through the wall's own writer.
+  {
+    method: 'POST', path: '/events', scope: 'calendar:write',
+    handler: async (ctx) => {
+      const me = phoneEditor(ctx);
+      const fields = readAddBody(await ctx.body(), Date.now(), { db: ctx.db, ...phoneDays(ctx.db) });
+      const answer = await addEvent(ctx.db, {
+        ...fields, adder: me.userId, via: 'wall', actor: ctx.actor,
+        record: (db, id, outcome) => audit(db, ctx.actor, 'calendar.wall.add', id, { via: 'phone', outcome }),
+      });
+      return json(answer.body, { status: answer.status });
+    },
+  },
+  {
+    // Audited by changeEvent (`audit(`), inside the transaction that records the outcome.
+    method: 'PATCH', path: '/events/:id', scope: 'calendar:write',
+    handler: async (ctx) => {
+      const me = phoneEditor(ctx);
+      const answer = await changeEvent(ctx.db, ctx.params.id!, readEventFields(await ctx.body(), Date.now(), { allowPastDay: true, ...phoneDays(ctx.db) }), me);
+      return json(answer.body, { status: answer.status });
+    },
+  },
+  {
+    // Audited by removeEvent (`audit(`), the same way.
+    method: 'DELETE', path: '/events/:id', scope: 'calendar:write',
+    handler: async (ctx) => {
+      const answer = await removeEvent(ctx.db, ctx.params.id!, phoneEditor(ctx));
+      return json(answer.body, { status: answer.status });
+    },
+  },
   { method: 'GET', path: '/wall', scope: 'calendar:read', admin: true, handler: (ctx) => wallState(ctx.db) },
   { method: 'POST', path: '/wall/switch', scope: 'calendar:write', admin: true, handler: switchAdds },
   { method: 'POST', path: '/wall/check', scope: 'calendar:write', admin: true, handler: checkWriter },
-  // Pat's door (H3, voice.ts): not a parent's route, so the router does not gate it on a grown-up; `patDoor` does,
-  // first. The add is the wall's own; its one audit row is written here, by Pat's token, with the via and the
-  // outcome only. The answer carries what Pat says back, never stored.
-  {
-    method: 'POST', path: '/events/voice', scope: 'calendar:write',
-    handler: async (ctx) => {
-      const by = patDoor(ctx);
-      const at = Date.now();
-      const fields = readVoiceBody(await ctx.body<unknown>(), at, ctx.db);
-      const answer = await addEvent(ctx.db, {
-        ...fields, adder: by, via: 'voice', actor: ctx.actor,
-        record: (db, id, outcome) => audit(db, ctx.actor, 'calendar.wall.add', id, { via: 'voice', outcome }),
-      });
-      // A key used again for another event adds nothing and says so (voiceAnswer, review M1). Pat names Undo only
-      // when the wall offers it for this event now, read after the add (a retry past the window, a late settle: no).
-      const undo = answer.body.state === 'saved' && voiceUndoOffered(ctx.db, answer.body.id, Date.now());
-      const reply = voiceAnswer(answer, fields, at, undo);
-      return json(reply.body, { status: reply.status });
-    },
-  },
 ];
 
 const hasTasks = (db: DB) => db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'tasks_wall_sessions'").get() !== null;
@@ -157,19 +163,6 @@ export async function writePanelApi(ctx: PanelApiCtx): Promise<Response | null> 
   if (!wallNetsOnly(ctx.ip)) throw notFound('no such panel route');
   if (read?.path === '/wall/people') return json({ people: wallPeople(ctx.db) });
   if (read) return json({ events: wallAdded(ctx.db, Date.now()) });
-  if (NO_PIN.has(write!.path)) {
-    // Pat's voice add, from the wall that shows it: no PIN, only inside its window (voice.ts). Accepted, not
-    // changed (voice-add review S3, the lead's ruling of 2026-11-23): any device inside BURROW_WALL_NETS can undo a
-    // voice add inside its window or close the window early with `shown`. That is the house network already
-    // trusts for the wall's writes; a wall-only address belongs to F14's fence, not to this one setting.
-    const payloadId = matchPath(write!.path, ctx.subPath)!.id;
-    if (write!.path.endsWith('/shown')) {
-      return json(markShown(ctx.db, payloadId, Date.now(), (id) => audit(ctx.db, { kind: 'anon', scopes: [] }, 'calendar.wall.shown', id, { via: 'voice', outcome: 'shown' })));
-    }
-    // A closed Undo writes nothing at all; an open one is audited inside the removal (remove.ts, via `undo`).
-    const answer = await undoVoiceAdd(ctx.db, payloadId, Date.now());
-    return json(answer.body, { status: answer.status });
-  }
   if (!hasTasks(ctx.db)) throw new HttpError(409, 'adding needs the family PINs', 'conflict');
   const wall = wallActor(ctx.db, ctx.req);
   if (wall.actor.kind !== 'user') throw notFound('no such panel route');
@@ -190,14 +183,4 @@ export async function writePanelApi(ctx: PanelApiCtx): Promise<Response | null> 
 export function panelAdds(ctx: ViewCtx): CalendarWallAdds | undefined {
   if (!isStandaloneCalendar(ctx.db) && writerStatus(ctx.db).state === 'not_set_up') return undefined;
   return wallAdds(ctx.db, ctx.today.getTime());
-}
-
-/**
- * The wall panel's `voice_add` (H3): Pat's newest voice add while its Undo
- * stands, or null. No key at all until the wall's Google account is set up (or standalone mode is active), so
- * a dormant panel is as it was.
- */
-export function panelVoiceAdd(ctx: ViewCtx): CalendarVoiceAdd | null | undefined {
-  if (!isStandaloneCalendar(ctx.db) && writerStatus(ctx.db).state === 'not_set_up') return undefined;
-  return voiceAddNow(ctx.db, ctx.today.getTime());
 }

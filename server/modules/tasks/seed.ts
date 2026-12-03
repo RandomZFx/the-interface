@@ -3,7 +3,7 @@ import { family, saveTask, todayKey, type Task } from './model.ts';
 import { pictureFor } from '../../../shared/tasks-pictures.ts';
 import { instantOf, shiftDay } from '../calendar/time.ts';
 import { isDemoMode } from '../../demo/index.ts';
-import { readFamilyConfig } from '../../seed.ts';
+import { readFamilyConfig } from '../../lib/family-config.ts';
 import { anyKoin } from './koin-restore.ts';
 
 export const ZONES: readonly [string, readonly string[]][] = readFamilyConfig().zones;

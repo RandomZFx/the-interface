@@ -96,7 +96,7 @@ const special = new Map<string, () => Response>();
 };
 
 const kept = await import('../../client/src/kept.ts');
-const { api } = await import('../../client/src/api.ts');
+const { api, call } = await import('../../client/src/api.ts');
 const region = await import('../../client/src/page-region.tsx');
 const { hooks } = await import('./smooth-history.ts');
 
@@ -239,7 +239,7 @@ if (scenario === 'house') {
   attachQuietly();
   delay.set('/api/home', 40);
   delay.set('/api/m/videos/feed', 140);
-  const v = visit('/videos', [() => api.home(), () => api.videoFeed()]);
+  const v = visit('/videos', [() => api.home(), () => call('/api/m/videos/feed')]);
   watchSettled(v);
   await wait(400);
   result = { log, liftAt: first('-data-settling'), lastAnswerAt: first('answer /api/m/videos/feed'), renderedAt: log.filter((e) => e.what === 'rendered').map((e) => e.at) };
@@ -294,7 +294,7 @@ if (scenario === 'house') {
   visit('/e', [() => api.home()]);
   heldInert = held() && node.inert;
   delay.set('/api/m/videos/feed', 50);
-  visit('/f', [() => api.videoFeed()]);
+  visit('/f', [() => call('/api/m/videos/feed')]);
   const heldInertNewer = held() && node.inert;
   await until(() => !held(), 1000);
   ways.replacedByHeld = { heldInert: heldInert && heldInertNewer, after: { held: held(), inert: node.inert } };
@@ -461,7 +461,7 @@ if (scenario === 'house') {
   await warmUp();
   delay.set('/api/m/grocery/state', 600);
   delay.set('/api/m/videos/feed', 600);                // never read before: no copy
-  const { v, handed } = warmVisit('/grocery', [() => api.groceryState()], [() => api.groceryState(), () => api.videoFeed()]);
+  const { v, handed } = warmVisit('/grocery', [() => api.groceryState()], [() => api.groceryState(), () => call('/api/m/videos/feed')]);
   const atCommit = { warm: kept.visitWarm(v), held: held(), inert: node.inert };
   const samples = await sample(900);
   result = { handed, atCommit, samples, log, commitAt: first('commit /grocery'), unheldAt: first('-data-settling'),

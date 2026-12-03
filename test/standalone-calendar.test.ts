@@ -81,21 +81,19 @@ describe('Standalone Calendar Durability, Wall Add Button & Local Edit/Delete (I
     const demoOnRes = await app.fetch(new Request('http://burrow.local/api/panel'), '127.0.0.1');
     expect(demoOnRes.status).toBe(200);
     const demoOnBody = (await demoOnRes.json()) as {
-      blocks: { calendar: { adds?: { allowed: boolean; left_this_hour: number }; voice_add?: unknown } };
+      blocks: { calendar: { adds?: { allowed: boolean; left_this_hour: number } } };
     };
     expect(demoOnBody.blocks.calendar.adds).toBeDefined();
     expect(demoOnBody.blocks.calendar.adds?.allowed).toBe(true);
-    expect('voice_add' in demoOnBody.blocks.calendar).toBe(true);
 
     process.env.BURROW_DEMO_MODE = 'off';
     const demoOffRes = await app.fetch(new Request('http://burrow.local/api/panel'), '127.0.0.1');
     expect(demoOffRes.status).toBe(200);
     const demoOffBody = (await demoOffRes.json()) as {
-      blocks: { calendar: { adds?: { allowed: boolean; left_this_hour: number }; voice_add?: unknown } };
+      blocks: { calendar: { adds?: { allowed: boolean; left_this_hour: number } } };
     };
     expect(demoOffBody.blocks.calendar.adds).toBeDefined();
     expect(demoOffBody.blocks.calendar.adds?.allowed).toBe(true);
-    expect('voice_add' in demoOffBody.blocks.calendar).toBe(true);
   });
 
   test('creating a standalone event via POST /api/panel/m/calendar/wall/events, exporting via collectExport(db), and restoring into a fresh DB via calendar.restore preserves full title, dates/times, and added_by in calendar_events', async () => {
@@ -345,5 +343,28 @@ describe('Standalone Calendar Durability, Wall Add Button & Local Edit/Delete (I
         .query<{ state: string }, [string]>('SELECT state FROM calendar_wall_events WHERE google_id = ?')
         .get(created.id.slice('family:'.length))?.state,
     ).toBe('removed');
+  });
+});
+
+describe('The house keeps its own calendar (2026-12)', () => {
+  test('it reads as connected, and either person adds, changes and removes from a phone with no PIN', async () => {
+    process.env.BURROW_DEMO_MODE = 'off';
+    const app = freshApp('phone');
+    const { mirrorFeeds, viewFeeds } = await import('../server/modules/calendar/feeds.ts');
+    expect(viewFeeds(app.db, Date.now()).map(({ state, stale }) => [state, stale])).toEqual([['connected', false], ['not_connected', false]]);
+    expect(mirrorFeeds(app.db, Date.now())[0]!.state).toBe('not_connected');
+    const run = async (who: string, role: string, method: string, path: string, body: unknown, id?: string) => {
+      const route = calendar.routes.find((r) => r.method === method && r.path === path)!;
+      const ctx = { db: app.db, actor: { kind: 'user', user: { id: userId(who), role }, scopes: [] }, params: { id }, body: async () => body };
+      return (await (await route.handler(ctx as never)) as Response).json();
+    };
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: process.env.BURROW_TZ || undefined }).format(new Date());
+    const far = `${Number(today.slice(0, 4)) + 1}-06-15`;
+    const added = await run('Nora', 'child', 'POST', '/events', { key: 'phone-add-0000000001', title: 'Trip', day: far, all_day: true, days: 3 });
+    expect(added.state).toBe('saved');
+    const changed = await run('Leo', 'child', 'PATCH', '/events/:id', { title: 'Long trip', day: far, all_day: true, days: 4 }, added.id);
+    expect(changed).toMatchObject({ state: 'changed', event: { title: 'Long trip' } });
+    await expect(run('Nora', 'guest', 'DELETE', '/events/:id', null, added.id)).rejects.toThrow(/household/);
+    expect((await run('Leo', 'child', 'DELETE', '/events/:id', null, added.id)).state).toBe('removed');
   });
 });

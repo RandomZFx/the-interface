@@ -11,6 +11,7 @@ import { tasks } from './tasks/index.ts';
 import { map } from './map/index.ts';
 import { watch } from './watch/index.ts';
 import { listen } from './listen/index.ts';
+import { todo } from './todo/index.ts';
 
 /**
  * THE REGISTRY.
@@ -20,14 +21,14 @@ import { listen } from './listen/index.ts';
  * navigation, the home screen, the wall panel and the export — with no other
  * edit anywhere in the codebase. (ISC-42)
  */
-export const MODULES: BurrowModule[] = [scriptorium, owlery, grocery, calendar, music, pensieve, tasks, map, watch, listen];
+export const MODULES: BurrowModule[] = [scriptorium, owlery, grocery, calendar, music, pensieve, tasks, map, watch, listen, todo];
 
 /**
  * Registered but kept off the portal menu (2026-12 redesign): their data and
  * routes stay (the Map's timers and weather feed the wall header), and a module
  * comes back by leaving this list. The Map returns once Home Assistant is set up.
  */
-export const HIDDEN_FROM_NAV: ReadonlySet<string> = new Set(['scriptorium', 'music', 'map']);
+export const HIDDEN_FROM_NAV: ReadonlySet<string> = new Set(['scriptorium', 'music', 'map', 'owlery', 'tasks']);
 
 // Tasks asks the registered modules for the daily habits they keep (the contract's `dailyHabits`).
 habitsFrom(() => MODULES);

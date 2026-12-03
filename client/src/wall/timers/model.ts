@@ -30,7 +30,6 @@
  * the wall shows it, and nothing here stores, logs or sends it (ISC-95).
  */
 import { HOUSE_TZ, houseClock } from '../home/header.ts';
-import { parseFeedFrame, PAT_TIMING } from '../pat/machine.ts';
 import { WALL_IDLE_MS } from '../views/auto-view.ts';
 
 /**
@@ -50,12 +49,12 @@ export const TIMER_TIMING = {
    * itself (the feed sends nothing for a timer finishing while another rings,
    * or the link was down at that moment).
    */
-  ringGraceMs: 2_500,
+  ringGraceMs: 0,
   ringLimitMs: TIMER_RING_LIMIT_SECONDS * 1_000,
   /** The quiet notice ends by itself this long after it appeared, so one nobody taps never holds new builds off for the day (ISC-141). */
   missedMs: 60 * 60_000,
   /** The first frame this soon after a snapshot is the service's replay of its last state (as Pat's machine reads it). */
-  replayMs: PAT_TIMING.connectSettleMs,
+  replayMs: 1_000,
   /**
    * An `idle` that is the very next frame after a cancel, at most this long after it, is the idle the service sends
    * with every cancel, not a stop (ISC-189). The service sends the two back to back; allowing 1,000 ms between them
@@ -287,14 +286,6 @@ export function missedWords(missed: Pick<TimerMissed, 'timers' | 'alarms'>): { n
 }
 
 /** A name longer than this is left out of the list's hint, so the hint keeps to its two lines. */
-const HINT_NAME_MAX = 24;
-
-/** What to say to change a timer: the feed has no command to cancel one or add time, so the wall says the words. */
-export function timerHint(timers: readonly WallTimer[]): string {
-  const named = timers.find((t) => t.name && t.name.length <= HINT_NAME_MAX);
-  const which = named ? `the ${named.name.toLowerCase()} timer` : 'the timer';
-  return `Say “Hey Pat, cancel ${which}” or “add five minutes to ${which}”`;
-}
 
 const SHORT_DATE = new Intl.DateTimeFormat('en-GB', { timeZone: HOUSE_TZ, weekday: 'short', day: 'numeric', month: 'short' });
 
@@ -546,6 +537,32 @@ function settle(input: TimersState, now: number): TimersState {
   if (state.list.open && (state.timers.length === 0 || now >= state.list.until)) state = { ...state, list: LIST_CLOSED };
   else if (state.list.open) state = { ...state, list: { ...state.list, page: timerListPage(state).page } };
   return state;
+}
+
+/** One feed message, checked for shape. */
+interface FeedEvent {
+  event: string;
+  data: Record<string, unknown>;
+}
+
+/**
+ * Parse one frame off the socket. A frame that is not a JSON object with a
+ * string `event` is not from the feed's protocol and is ignored on purpose:
+ * the feed is local and unauthenticated, and nothing a frame says is logged.
+ */
+function parseFeedFrame(raw: unknown): FeedEvent | null {
+  if (typeof raw !== 'string') return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const { event, data } = value as { event?: unknown; data?: unknown };
+  if (typeof event !== 'string' || event.length === 0) return null;
+  const body = typeof data === 'object' && data !== null && !Array.isArray(data) ? (data as Record<string, unknown>) : {};
+  return { event, data: body };
 }
 
 /** Events after which an `idle` or a `listening` belongs to Pat's own run, never to a stop of the alarm. */

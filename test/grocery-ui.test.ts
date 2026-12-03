@@ -197,7 +197,7 @@ describe('Phase 7 Grocery family surface', () => {
     expect(keepers('admin', 1)[0]!.meta).toBe('1 thing on the list, ready to order');
     const present = renderToStaticMarkup(createElement(HomeKeepers, { items: three, go: NOOP }));
     expect(present).toContain('data-href="/grocery"');
-    expect(present).toContain('For the Keepers');
+    expect(present).toContain('For you');
     expect(present).not.toContain('🧺');
 
     expect(keepers('admin', 0)).toEqual([]);

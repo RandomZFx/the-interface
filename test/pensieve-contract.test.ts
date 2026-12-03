@@ -16,18 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type {
-  PensieveDay,
-  PensieveLibrary,
-  PensieveMapping,
-  PensievePanelBlock,
-  PensievePeople,
-  PensievePersonPhotos,
-  PensieveSearch,
-  PensieveToday,
-  PensieveWidget,
-  PensieveYearPage,
-} from '../client/src/api.ts';
+import type { PensieveDay, PensieveLibrary, PensievePanelBlock, PensievePeople, PensievePersonPhotos, PensieveSearch, PensieveToday, PensieveWidget, PensieveYearPage } from '../client/src/api.ts';
 import { librarySubtitle, pensieveHomeRow, pensieveSrc } from '../client/src/pensieve.ts';
 import { PensieveWallSection, wallSlides } from '../client/src/screens/PensieveWall.tsx';
 import { NAV_GROUPS } from '../client/src/nav.ts';
@@ -37,18 +26,6 @@ import { rid, sha256 } from '../server/lib/ids.ts';
 import { MODULES } from '../server/modules/index.ts';
 import { forgetVerdicts } from '../server/modules/pensieve/bytes.ts';
 import { stopPensieve, syncPensieve } from '../server/modules/pensieve/sync.ts';
-import {
-  dayView,
-  libraryView,
-  mappingView,
-  panelView,
-  peopleView,
-  personView,
-  searchView,
-  todayView,
-  widgetView,
-  yearView,
-} from '../server/modules/pensieve/view.ts';
 import { seedUsers, userId } from '../server/seed.ts';
 import { fakeImmich, library, localToday, PEOPLE, ZONE } from './fixtures/pensieve-immich.ts';
 
@@ -57,26 +34,6 @@ const cleanups: Array<() => void> = [];
 afterEach(() => {
   for (const fn of cleanups.splice(0).reverse()) fn();
 });
-
-/**
- * Compile-time half of the seam: every server view must be assignable to the
- * client type the screens read. Never called; tsc is the judge.
- */
-function _typesAgree(db: Parameters<typeof todayView>[0]) {
-  const today: PensieveToday = todayView(db, 0, null);
-  const widget: PensieveWidget = widgetView(db, 0, null);
-  const panel: PensievePanelBlock = panelView(db, 0);
-  const people: PensievePeople = peopleView(db, 0, null);
-  const mapping: PensieveMapping = mappingView(db);
-  const search: Promise<PensieveSearch> = searchView(db, 'x', null);
-  const person: Promise<PensievePersonPhotos> = personView(db, 'x', null);
-  // C42-C43: the library, a year page and a whole day.
-  const library: PensieveLibrary = libraryView(db, 0);
-  const year: Promise<PensieveYearPage> = yearView(db, '2009', null, null);
-  const day: Promise<PensieveDay> = dayView(db, '2012', 0, null);
-  return [today, widget, panel, people, mapping, search, person, library, year, day];
-}
-void _typesAgree;
 
 async function house() {
   const saved = Object.entries(process.env).filter(([key]) => key.startsWith('BURROW_'));

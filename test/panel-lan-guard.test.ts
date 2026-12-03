@@ -147,69 +147,6 @@ describe('ISC-8 & ISC-42 LAN-only /api/panel* proxy guard and loopback default f
       );
       expect(timerLanRefused.status).toBe(404);
 
-      // 3. Burrow Koin request write behind kid PIN 1111 (Maya)
-      const openRes = await app.fetch(
-        new Request('http://burrow.local/api/panel/m/tasks/open', {
-          method: 'POST',
-          headers: {
-            host: 'burrow.local',
-            origin: 'http://burrow.local',
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify({ user_id: userId('Maya'), pin: '1111' }),
-        }),
-        '127.0.0.1',
-      );
-      expect(openRes.status).toBe(200);
-      const opened = (await openRes.json()) as { state: string; wall_session?: string };
-      expect(opened.state).toBe('open');
-      const token = opened.wall_session!;
-
-      const shopItem = app.db
-        .query<{ id: string; price: number; name: string }, []>(
-          'SELECT id, price, name FROM tasks_koin_items WHERE archived_at IS NULL ORDER BY price ASC LIMIT 1',
-        )
-        .get()!;
-
-      const koinLoopback = await app.fetch(
-        new Request('http://burrow.local/api/panel/m/tasks/koin/requests', {
-          method: 'POST',
-          headers: {
-            host: 'burrow.local',
-            origin: 'http://burrow.local',
-            'content-type': 'application/json',
-            'x-burrow-wall-session': token,
-          },
-          body: JSON.stringify({
-            item_id: shopItem.id,
-            price: shopItem.price,
-            name: shopItem.name,
-            request_key: 'koin_req_loopback_01',
-          }),
-        }),
-        '127.0.0.1',
-      );
-      expect(koinLoopback.status).toBe(200);
-
-      const koinLanRefused = await app.fetch(
-        new Request('http://burrow.local/api/panel/m/tasks/koin/requests', {
-          method: 'POST',
-          headers: {
-            host: 'burrow.local',
-            origin: 'http://burrow.local',
-            'content-type': 'application/json',
-            'x-burrow-wall-session': token,
-          },
-          body: JSON.stringify({
-            item_id: shopItem.id,
-            price: shopItem.price,
-            name: shopItem.name,
-            request_key: 'koin_req_lan_refused_01',
-          }),
-        }),
-        '192.168.1.1',
-      );
-      expect(koinLanRefused.status).toBe(404);
     } finally {
       app.db.close();
     }

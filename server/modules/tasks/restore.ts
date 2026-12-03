@@ -5,7 +5,7 @@ import { exactKeys, jsonRows, validIso } from '../../lib/restore.ts';
 import { validateRule, validTaskDay, ruleWords } from '../../../shared/tasks-words.ts';
 import { tasksIn, type Task } from './model.ts';
 import { seedTasks } from './seed.ts';
-import { exportZone, restoreZone, ZONE_EXPORT_PATH } from './zone.ts';
+import { exportZone, restoreZone, ZONE_EXPORT_PATH } from './zone-restore.ts';
 import { anyKoin, exportKoin, KOIN_EXPORT_PATH, restoreKoin } from './koin-restore.ts';
 const TASK_KEYS = ['id', 'name', 'picture', 'parts', 'rule', 'anchor', 'mode', 'who', 'steps', 'habit', 'worth', 'turn_anchor', 'turn_offset', 'archived_at', 'created_at'];
 const FILES = ['tasks/tasks.json', 'tasks/versions.json', 'tasks/ledger.json', 'tasks/pardons.json', 'tasks/people.json', 'tasks/state.json', 'tasks/list.md'];

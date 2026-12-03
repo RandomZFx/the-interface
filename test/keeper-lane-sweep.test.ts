@@ -143,25 +143,12 @@ describe('the keeper lane reaches every module’s grown-up gate', () => {
     expect(strays.map((route) => `${route.path} → ${route.scope}`)).toEqual([]);
   });
 
-  /**
-   * BURROW KOIN IS PHONE ONLY (Alex, 2026-11-22: "No, phone only"; the same nine routes and the same words as
-   * KOIN_PHONE_ONLY in test/agent-reach.test.ts): what a task pays, who earns, a gift or a take by hand, setting a
-   * PIN, the shop's price list and a parent's yes or no are closed to every agent token, a parent's own included.
-   * A deliberate exception he made to the 2026-09-06 directive this file sweeps; a parent reaches each on a phone.
-   */
+  /** Setting a wall PIN is for a signed-in person, never an agent token. */
   const HUMAN_ONLY = [
     'POST /api/m/tasks/people/:id/pin → 403',
-    'PUT /api/m/tasks/koin/pay/:task_id → 403',
-    'PUT /api/m/tasks/koin/people/:id → 403',
-    'POST /api/m/tasks/koin/hand → 403',
-    'POST /api/m/tasks/koin/items → 403',
-    'PATCH /api/m/tasks/koin/items/:id → 403',
-    'POST /api/m/tasks/koin/items/:id/archive → 403',
-    'POST /api/m/tasks/koin/requests/:seq/yes → 403',
-    'POST /api/m/tasks/koin/requests/:seq/no → 403',
   ];
 
-  test('a Keeper-bound token reaches every admin route except Burrow Koin\'s nine phone-only routes', async () => {
+  test('a Keeper-bound token reaches every admin route except setting a PIN', async () => {
     const app = freshApp();
     const routes = adminRoutes();
     expect(routes.length).toBeGreaterThanOrEqual(20);

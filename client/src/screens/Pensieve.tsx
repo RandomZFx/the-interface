@@ -661,7 +661,7 @@ export function PensieveFaces({ people, onOpen }: { people: PensievePerson[]; on
             </li>
           ))}
         </ul>
-        <p className="pv-faces-cap">Tap a face for every photo of that person. Names come from <b>the Keeper</b>; a new face waits until a parent names it.</p>
+        <p className="pv-faces-cap">Tap a face for every photo of that person.</p>
       </div>
     </section>
   );
@@ -710,7 +710,7 @@ export function PensieveFoot({ today, now }: { today: PensieveToday | null; now:
   const at = formatAsOf(today.asOf, now);
   return (
     <p className="pv-asof">
-      Photos live on the house photo server. The Pensieve looks in every 15 minutes{at ? ` · last look ${at}` : ''}
+      Photos live on the house photo server. New ones show up within 15 minutes{at ? ` · last look ${at}` : ''}
     </p>
   );
 }

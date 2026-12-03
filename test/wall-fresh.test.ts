@@ -249,16 +249,14 @@ describe('wall fresh', () => {
     }
   });
 
-  test('the page answers "may it reload" from Pat and the view this instant, not from its last render', () => {
+  test('the page answers "may it reload" from the timers and the view this instant, not from its last render', () => {
     // A wake or a door can land between React's render and the watch's check;
     // the page's answer reads the feed's state and the view setView just wrote.
     const page = readFileSync(new URL('../client/src/wall/WallPage.tsx', import.meta.url), 'utf8');
-    const pat = readFileSync(new URL('../client/src/wall/pat/Pat.tsx', import.meta.url), 'utf8');
     const canReload = /canReload: \(\) => \{([\s\S]*?)\n    \},/.exec(page)?.[1] ?? '';
-    expect(canReload).toContain('patNow()');
+    expect(canReload).toContain('timersNow()');
     expect(canReload).toContain('viewNow.current');
     expect(page).toMatch(/const setView = useCallback\(\(next: WallView[^)]*\) => \{\s*viewNow\.current = next;/);
-    expect(pat).toMatch(/onChange: \(next\) => \{\s*stateRef\.current = next;/);
   });
 
   test('a page with no build mark (the dev server) never reloads', async () => {

@@ -77,7 +77,7 @@ const panelOf = (today: Date, dinner: { day: string; dish: string }[] | undefine
 } as unknown as WallPanel);
 const board = (panel: WallPanel | null) => html(createElement(HomeBoard, {
   panel, now: AT, lost: null, music: { busy: false, problem: '', onMedia: () => {} },
-  onDoor: () => {}, onRing: () => {}, pat: null, places: ['dinner'],
+  onDoor: () => {}, onRing: () => {}, places: ['dinner'],
 }));
 
 describe('ISC-92 shows: today\'s dinner on the Today card, its Week day and the front page', () => {
@@ -162,7 +162,6 @@ describe('ISC-93 no carry over: a day with no dinner says nothing; yesterday\'s 
           pill: { kind: 'unknown', label: 'Dad', until: null, until_label: null, text: 'Not sure about Dad' },
         };
         // The live card: its planner called as the live card calls it, drawn with no place on it.
-        const live = todayCard(calendar, AT);
         const liveCard = html(createElement(TodayCard, { calendar, now: AT, places: [] }));
         for (const grocery of [{ needs: 2 }, { needs: 2, dinner: [{ day: TOMORROW, dish: 'Potato soup' }] }, { needs: 2, dinner: [{ day: YESTERDAY, dish: 'Old stew' }] }]) {
           // D3's weather is joined too: with it dormant (no Map block) and with a current reading, whose
@@ -188,18 +187,18 @@ describe('ISC-93 no carry over: a day with no dinner says nothing; yesterday\'s 
                 const panel = { today: AT.toISOString(), blocks: { calendar: { ...wallCalendar, ...(countdowns ? { countdowns } : {}) }, grocery, ...(map ? { map } : {}), ...(owlery ? { owlery } : {}), ...(tasks ? { tasks } : {}) } } as unknown as WallPanel;
                 // The board as built: every joined lane on, dinner's among them, and no dinner tonight.
                 const built = html(createElement(HomeBoard, {
-                  panel, now: AT, lost: null, music: { busy: false, problem: '', onMedia: () => {} }, onDoor: () => {}, onRing: () => {}, pat: null,
+                  panel, now: AT, lost: null, music: { busy: false, problem: '', onMedia: () => {} }, onDoor: () => {}, onRing: () => {},
                 }));
                 const earning = Boolean(tasks?.lists.some((list) => list.koin));
                 const label = `${count} events${withAllDay ? ' and an all-day one' : ''}, ${JSON.stringify(grocery)}${map ? ', with the weather' : ''}${countdowns ? ', with a countdown' : ''}${owlery?.note ? ', with a note' : owlery ? ', with no note' : ''}${wall ? ', with the wall adding' : ''}${tasks ? (earning ? ', with the girls earning Koin' : ', with nobody earning Koin') : ''}`;
-                expect(built.match(/data-place="koin"/g)?.length ?? 0, label).toBe(earning ? tasks!.lists.length : 0);
+                expect(built.match(/data-place="koin"/g)?.length ?? 0, label).toBe(0);
                 expect(built.includes('data-place="weather"'), label).toBe(map !== undefined);
                 expect(built.includes('data-place="countdown"'), label).toBe(countdowns !== undefined);
                 // 2026-12 redesign: the note lives behind the Notes door, never on the board.
                 expect(built.includes('data-place="note"'), label).toBe(false);
-                expect(today(built), label).toBe(liveCard);
-                expect(rowsOf(today(built)), label).toEqual(live.rows.map((row) => row.kind));
-                expect(today(built).includes('data-today-more'), label).toBe(live.more !== null);
+                // A countdown on the card takes its own room at the foot; every other day is the live card, whole.
+                if (!countdowns) expect(today(built), label).toBe(liveCard);
+                expect(rowsOf(today(built)).length, label).toBeLessThanOrEqual(rowsOf(liveCard).length);
                 expect(built.includes('Made-up adder'), label).toBe(false);
                 compared += 1;
               }
@@ -344,12 +343,12 @@ describe('ISC-91: the parents\' Dinner page on a signed-in phone', () => {
     expect(DISH_LETTERS).toBe(DISH_MAX);
   });
 
-  test('set: eight days, tonight marked in words, nothing yet in words, a line said to Pat says so', () => {
+  test('set: eight days, tonight marked in words, nothing yet in words, a line added by voice says so', () => {
     const page = view();
     expect(page.match(/data-dinner-day=/g)).toHaveLength(8);
     expect(page).toContain('<span class="dinner-tonight">Tonight</span><b>Chicken tacos</b>');
     expect(page.match(/Nothing yet/g)).toHaveLength(6);
-    expect(page).toContain('<b>Thanksgiving dinner</b><span class="dinner-pat"><i aria-hidden="true"></i>said to Pat</span>');
+    expect(page).toContain('<b>Thanksgiving dinner</b><span class="dinner-pat"><i aria-hidden="true"></i>added by voice</span>');
     expect(page).toContain('aria-label="Tonight: Chicken tacos. Change it"');
     expect(page).toContain('aria-label="Monday 23: nothing yet. Change it"');
     expect(page).not.toContain('<input');

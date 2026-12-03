@@ -450,7 +450,7 @@ describe('start: at most three taps (ISC-95)', () => {
     expect(problemOf(429, 'too_many')).toBe('too_many');
     expect(problemOf(502, 'house_said_no')).toBe('house');
     expect(problemOf(null, undefined)).toBe('failed');
-    for (const problem of ['not_set_up', 'away', 'house', 'failed'] as const) expect(problemWords(problem)).toContain('Hey Pat, set a timer');
+    for (const problem of ['not_set_up', 'away', 'house', 'failed'] as const) expect(problemWords(problem)).not.toContain('Pat');
     // A late answer to a sheet already closed changes nothing.
     expect(timerAnswer(CLOSED, { kind: 'answer', ok: true })).toBe(CLOSED);
   });
@@ -490,10 +490,10 @@ describe('start: at most three taps (ISC-95)', () => {
     expect(chosen).toContain('<span class="wall-ts-tick" aria-hidden="true"></span>');
     expect(sheetHow(named)).toBe('Dinner chosen: now a length, and it starts');
     expect(startWords(named)).toEqual({ go: true, line: 'Dinner timer · 12 min' });
-    expect(chosen).toContain('cancel the dinner timer');
+    expect(chosen).not.toContain('Pat');
     const refused = renderToStaticMarkup(createElement(TimerSheetView, { state: { ...named, problem: 'away' }, onTap: () => {}, onTouch: () => {} }));
     expect(refused).toContain('role="alert"');
-    expect(refused).toContain('<span class="wall-ts-problem-mark" aria-hidden="true">!</span>Timers by touch work at home only.');
+    expect(refused).toContain('<span class="wall-ts-problem-mark" aria-hidden="true">!</span>Timers work at home only.');
   });
 
   test('the sheet\'s buttons tap through to the flow', () => {

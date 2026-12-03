@@ -29,12 +29,11 @@ import { audit } from '../../audit.ts';
 import { getUser, keeperPerson } from '../../actor.ts';
 import type { DB, Migration } from '../../db.ts';
 import { nameFor } from '../../lib/guests.ts';
-import { badRequest, HttpError, notFound } from '../../lib/http.ts';
+import { badRequest, notFound } from '../../lib/http.ts';
 import { rid } from '../../lib/ids.ts';
-import { patDoor } from '../../lib/pat.ts';
 import { exactKeys, fileText, validDay as isDay } from '../../lib/restore.ts';
 import { hasLineBreak, type TextNormalization } from '../../lib/text.ts';
-import type { Ctx, ExportFile, RestorePeople, Route, ViewCtx } from '../../module.ts';
+import type { ExportFile, RestorePeople, Route, ViewCtx } from '../../module.ts';
 import { peopleInTitle, type NamedPerson } from '../../../client/src/wall/people/match.ts';
 import * as faces from '../pensieve/faces.ts';
 import { dayOf, daySpan, shiftDay, tz } from './time.ts';
@@ -444,76 +443,9 @@ function autoTarget(db: DB, id: string, at: number): Item {
   return item;
 }
 
-// ── Pat's door ──────────────────────────────────────────────────────────────
-// Who may knock is the one gate all of Pat's voice doors share, `patDoor` in
-// server/lib/pat.ts: her named token holding exactly PAT_HOUSE_SCOPES, bound to
-// her house account, from the wall's own networks, never the public door.
-
-const ARTICLE = /^(?:the|a|an|my|our)\s+/i;
-const plain = (text: string) => fold(squash(text)).replace(/[’]/g, "'").replace(ARTICLE, '').replace(/[.!?]+$/, '');
-
-/** Whether a spoken name means this title: the same words, or one holding the other as whole words. */
-function means(said: string, title: string): boolean {
-  const a = plain(said);
-  const b = plain(title);
-  if (!a || !b) return false;
-  if (a === b) return true;
-  const within = (outer: string, inner: string) => new RegExp(`(?<![\\p{L}\\p{N}])${inner.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u').test(outer);
-  return within(b, a) || within(a, b);
-}
-
-/** What Pat says back: what she counts down to and the time left. Never stored. */
-export function saidBack(label: string, left: number, added: boolean): string {
-  const when = left <= 0 ? "it's today!" : left === 1 ? "it's tomorrow." : `${left} days to go.`;
-  return `${added ? 'Counting down to' : 'Already counting down to'} ${label}, ${when}`;
-}
-
-function exact(said: string, title: string): boolean {
-  const a = plain(said);
-  const b = plain(title);
-  return Boolean(a && b && a === b);
-}
-
-/**
- * What "Hey Pat, count down to …" means (ISC-36): a name with the day said is
- * a new countdown on that day; otherwise check exact normalized matches across
- * visible countdowns and upcoming events before partial containment ("School
- * play" before "School play rehearsal"), then Christmas, else 404.
- */
-function voicePlan(db: DB, name: string, day: unknown, at: number): { write: What } | { id: string } {
-  const today = houseDay(at);
-  if (day !== undefined) return { write: { name, day: comingDay(day, today) } };
-  const visible = coming(db, at).list.filter(({ hidden }) => !hidden);
-  const upcoming = eventsBetween(db, today, shiftDay(today, AUTO_HORIZON_DAYS))
-    .map((event) => ({ event, first: event.days.find((d) => d >= today) }))
-    .filter((entry): entry is { event: typeof entry.event; first: string } => entry.first !== undefined);
-
-  const exactShown = visible.find(({ item }) => exact(name, item.label));
-  if (exactShown) return { id: exactShown.item.id };
-  const exactEvent = upcoming.find(({ event }) => exact(name, event.title));
-  if (exactEvent) return { write: { event: exactEvent.event.id, day: exactEvent.first } };
-
-  const partialShown = visible.find(({ item }) => means(name, item.label));
-  if (partialShown) return { id: partialShown.item.id };
-  const partialEvent = upcoming.find(({ event }) => means(name, event.title));
-  if (partialEvent) return { write: { event: partialEvent.event.id, day: partialEvent.first } };
-
-  if (plain(name) === 'christmas' || plain(name) === 'christmas day') return { write: { name: 'Christmas', day: nextYearly(today, '12-25') } };
-  throw new HttpError(404, `I couldn't find ${name} on the calendar. Say the day too, or add it on a phone.`, 'not_found');
-}
-
-/** Pat's answer: look up by exact id before label+date deduplication, and build the words she says back. */
-function voiceAnswer(db: DB, id: string, added: boolean, name: string, at: number) {
-  const { today, items } = rawItems(db, at);
-  const found = items.find((item) => item.id === id);
-  if (!found) throw notFound(`I couldn't find ${name} coming up.`);
-  const countdown = toCountdown(found, today);
-  return { countdown, added, said: saidBack(countdown.label, countdown.days_left, added) };
-}
-
 // ── routes ──────────────────────────────────────────────────────────────────
 
-/** A parent's add, remove, hide and show on a signed-in phone (or a parent's agent holding calendar:keeper), and Pat's one voice route. */
+/** A parent's add, remove, hide and show on a signed-in phone (or a parent's agent holding calendar:keeper). */
 export const ROUTES: Route[] = [
   { method: 'GET', path: '/countdowns', scope: 'calendar:read', admin: true, handler: (ctx) => countdownsPage(ctx.db, keeperPerson(ctx.db, ctx.actor)) },
   {
@@ -538,7 +470,7 @@ export const ROUTES: Route[] = [
       const parent = keeperPerson(ctx.db, ctx.actor);
       ctx.db.transaction(() => {
         const gone = ctx.db.query('DELETE FROM calendar_countdowns WHERE id = ?').run(ctx.params.id ?? '').changes;
-        if (!gone) throw notFound('No countdown a parent or Pat added has that id.');
+        if (!gone) throw notFound('No countdown you added has that id.');
         audit(ctx.db, ctx.actor, 'calendar.countdown.remove', ctx.params.id ?? null, {});
       }).immediate();
       return countdownsPage(ctx.db, parent);
@@ -572,25 +504,6 @@ export const ROUTES: Route[] = [
         audit(ctx.db, ctx.actor, 'calendar.countdown.show', null, { kind: item.source });
       }).immediate();
       return countdownsPage(ctx.db, parent, at);
-    },
-  },
-  // Pat's door: not a parent's route, so the router does not gate it on a grown-up; `patDoor` does.
-  {
-    method: 'POST', path: '/countdowns/voice', scope: 'calendar:write',
-    handler: async (ctx) => {
-      const by = patDoor(ctx);
-      const at = Date.now();
-      const body = objectBody(await ctx.body<unknown>(), [['name'], ['name', 'day']], 'Send { name } and, when a day was said, { day }.');
-      const name = cleanName(body.name);
-      const plan = voicePlan(ctx.db, name, body.day, at);
-      if (!('write' in plan)) return voiceAnswer(ctx.db, plan.id, false, name, at);
-      const { id, added } = ctx.db.transaction(() => {
-        const result = insertCountdown(ctx.db, by, 'voice', plan.write, houseDay(at));
-        // The audit row names the countdown's id and kind, never what was said or its day.
-        if (result.added) audit(ctx.db, ctx.actor, 'calendar.countdown.voice', result.id, { kind: kindOf(plan.write) });
-        return result;
-      }).immediate();
-      return voiceAnswer(ctx.db, id, added, name, at);
     },
   },
 ];

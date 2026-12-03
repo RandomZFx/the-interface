@@ -5,7 +5,8 @@ import { WallHeader } from './WallHeader.tsx';
 import { TodayCard } from './TodayCard.tsx';
 import { WatchCard } from './WatchCard.tsx';
 import { api } from '../../api.ts';
-import { TasksCard } from './TasksCard.tsx';
+import { TodoCard } from '../../todo/WallTodo.tsx';
+import { CountdownLine } from '../countdowns/CountdownLine.tsx';
 import { PhotoCard } from './PhotoCard.tsx';
 import { Dock } from './Dock.tsx';
 import { wallPlacesOn, wallPlacesToday, WallPlacesShown, type WallPlaceId } from './places.ts';
@@ -39,7 +40,6 @@ export function HomeBoard({
   onMemories,
   onNote,
   under = false,
-  pat,
   places = wallPlacesOn(),
 }: {
   panel: WallPanel | null;
@@ -54,7 +54,6 @@ export function HomeBoard({
   onNote?: () => void;
   /** True while the memories viewer covers the board: it stays mounted, hidden and inert. */
   under?: boolean;
-  pat: ReactNode;
   /** The places that are on: every lane's switch, unless a test names them. */
   places?: readonly WallPlaceId[];
 }) {
@@ -68,7 +67,8 @@ export function HomeBoard({
       <WallHeader now={now} lost={lost} weather={blocks?.map?.weather} places={shown} onSettings={() => onDoor('settings')} />
       <TodayCard calendar={blocks?.calendar} now={now} />
       {shown.includes('dinner') ? <div className="wall-place" data-place="dinner"><DinnerLine dinner={blocks?.grocery?.dinner} day={day} /></div> : null}
-      <TasksCard board={blocks?.tasks} onRing={onRing} countdowns={blocks?.calendar?.countdowns} now={now} places={shown} />
+      {shown.includes('countdown') ? <div className="wall-place" data-place="countdown"><CountdownLine countdowns={blocks?.calendar?.countdowns} now={now} /></div> : null}
+      <TodoCard initial={blocks?.todo} onMore={() => onDoor('family')} />
       {shown.includes('note') ? <div className="wall-place" data-place="note"><NoteSlip note={blocks?.owlery?.note} onOpen={() => onNote?.()} /></div> : null}
       <PhotoCard block={blocks?.pensieve} index={turn} onOpen={onMemories} />
       <WatchCard watch={blocks?.watch} onOpen={() => {
