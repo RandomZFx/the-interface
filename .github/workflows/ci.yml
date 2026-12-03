@@ -20,4 +20,4 @@ jobs:
 
       - name: Install, Typecheck, Verify Custom, Test & Build
         run: |
-          bun install --frozen-lockfile && bunx tsc --noEmit && bun run verify-custom && bun test && bun run build
+          bun install --frozen-lockfile && bunx tsc --noEmit && bun run verify-custom && bun run test && bun run build

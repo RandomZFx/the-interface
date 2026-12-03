@@ -1,8 +1,8 @@
-import { StrictMode } from 'react';
+import { StrictMode, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App.tsx';
 import { documentRetired, onRetired, takeDown, watchDocument } from './kept.ts';
 import { personActed } from './kept.ts';
+import './styles.ts';
 import '@fontsource-variable/inter';
 import './app.css';
 import { startSchemeClock } from './scheme.ts';
@@ -69,8 +69,22 @@ function neutralScreen(reload: () => void): HTMLElement {
   return screen;
 }
 
-root.render(
+// The kitchen wall and the family's portal are two apps that share this page (2026-12): each fetches only its own.
+const load = (): Promise<ComponentType> => (window.location.pathname === '/panel'
+  ? import('./screens/Panel.tsx').then((m) => m.Panel as ComponentType)
+  : import('./App.tsx').then((m) => m.App));
+
+// A part that is gone was replaced by a newer build: open the new one, at most once a minute.
+window.addEventListener('vite:preloadError', (event) => {
+  const KEY = 'burrow-part-reload';
+  if (Date.now() - Number(window.sessionStorage.getItem(KEY) ?? 0) < 60_000) return;
+  event.preventDefault();
+  window.sessionStorage.setItem(KEY, String(Date.now()));
+  window.location.reload();
+});
+
+void load().then((Root) => root.render(
   <StrictMode>
-    <App />
+    <Root />
   </StrictMode>,
-);
+));

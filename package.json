@@ -18,7 +18,8 @@
     "media-sweep": "bun server/media-sweep.ts",
     "optimize": "bun tools/optimize.ts",
     "agent-reach": "bun tools/agent-reach.ts",
-    "test": "bun test"
+    "test": "bun test --parallel",
+    "test:changed": "bun test --parallel --changed"
   },
   "dependencies": {
     "@codemirror/lang-markdown": "6.5.2",

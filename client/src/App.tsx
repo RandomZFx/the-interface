@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import {
   api,
@@ -25,35 +25,37 @@ import {
 import { SignIn } from './screens/SignIn.tsx';
 import { Home } from './screens/Home.tsx';
 import { Owlery } from './screens/Owlery.tsx';
-import { Review } from './screens/Review.tsx';
 import { makeSessionReader } from './live-session.ts';
 import { Family } from './screens/Family.tsx';
 import { Profile } from './screens/Profile.tsx';
-import { Panel } from './screens/Panel.tsx';
-import { Shelf } from './screens/Shelf.tsx';
-import { DeckBrowser } from './screens/DeckBrowser.tsx';
-import { Stats } from './screens/Stats.tsx';
-import { Admin } from './screens/Admin.tsx';
-import { RemembrallRouter } from './screens/remembrall/Router.tsx';
 import { oldRemembrallPath, remembrallDoor, switchedRemembrall } from './screens/remembrall/door.ts';
-import { Illuminator } from './screens/Illuminator.tsx';
-import { Map } from './screens/Map.tsx';
 import { Tasks } from './screens/Tasks.tsx';
 import { TasksKeeperArea } from './screens/TasksKeeper.tsx';
 import { TasksFamily } from './screens/TasksFamily.tsx';
-import { TasksWall } from './screens/TasksWall.tsx';
 import { Grocery } from './screens/Grocery.tsx';
-import { Watch } from './screens/Watch.tsx';
-import { Listen } from './screens/Listen.tsx';
 import { Calendar } from './screens/Calendar.tsx';
 import { CalendarKeeper, canOpenCalendarKeeper } from './screens/CalendarKeeper.tsx';
-import { WallSettings } from './screens/wall-settings/WallSettings.tsx';
 import { wallSettingsPage } from './screens/wall-settings/sections.ts';
-import { Music } from './screens/Music.tsx';
 import { Pensieve } from './screens/Pensieve.tsx';
 import './grocery.css';
 import './calendar.css';
 import { BASE_SEASON, SEASON_THEMES, type SeasonPayload, type SeasonTheme } from '../../shared/christmas.ts';
+
+// Opened rarely, so fetched when opened (2026-12): a phone's first load holds only the everyday screens.
+const Review = lazy(() => import('./screens/Review.tsx').then((m) => ({ default: m.Review })));
+const Panel = lazy(() => import('./screens/Panel.tsx').then((m) => ({ default: m.Panel })));
+const Shelf = lazy(() => import('./screens/Shelf.tsx').then((m) => ({ default: m.Shelf })));
+const DeckBrowser = lazy(() => import('./screens/DeckBrowser.tsx').then((m) => ({ default: m.DeckBrowser })));
+const Stats = lazy(() => import('./screens/Stats.tsx').then((m) => ({ default: m.Stats })));
+const Admin = lazy(() => import('./screens/Admin.tsx').then((m) => ({ default: m.Admin })));
+const RemembrallRouter = lazy(() => import('./screens/remembrall/Router.tsx').then((m) => ({ default: m.RemembrallRouter })));
+const Illuminator = lazy(() => import('./screens/Illuminator.tsx').then((m) => ({ default: m.Illuminator })));
+const Map = lazy(() => import('./screens/Map.tsx').then((m) => ({ default: m.Map })));
+const TasksWall = lazy(() => import('./screens/TasksWall.tsx').then((m) => ({ default: m.TasksWall })));
+const Watch = lazy(() => import('./screens/Watch.tsx').then((m) => ({ default: m.Watch })));
+const Listen = lazy(() => import('./screens/Listen.tsx').then((m) => ({ default: m.Listen })));
+const WallSettings = lazy(() => import('./screens/wall-settings/WallSettings.tsx').then((m) => ({ default: m.WallSettings })));
+const Music = lazy(() => import('./screens/Music.tsx').then((m) => ({ default: m.Music })));
 
 export function seasonFromDocument(): SeasonPayload {
   if (typeof document === 'undefined') return BASE_SEASON;
@@ -394,8 +396,8 @@ export function App() {
     });
   }
 
-  if (path === '/panel') return <Panel />;
-  if (path === '/panel/tasks') return <TasksWall />;
+  if (path === '/panel') return <Suspense fallback={null}><Panel /></Suspense>;
+  if (path === '/panel/tasks') return <Suspense fallback={null}><TasksWall /></Suspense>;
 
   if (me === undefined) {
     return <div className="app"><div className="weave" /></div>;
@@ -407,7 +409,7 @@ export function App() {
 
   const door = oldRemembrallPath(path) ? remembrallDoor(path, window.location.search, me) : null;
 
-  if (!door && path === '/review') return <Review onLeave={() => go('/')} />;
+  if (!door && path === '/review') return <Suspense fallback={null}><Review onLeave={() => go('/')} /></Suspense>;
 
   const deckSlug = path.startsWith('/decks/') ? path.slice('/decks/'.length) : null;
   const familySlug = path.startsWith('/family/') ? safeSegment(path.slice('/family/'.length)) : null;
@@ -462,7 +464,7 @@ export function App() {
       <Admin remembrall={me.remembrall} />
     ) : null);
 
-  const screen = routed ?? (
+  const screen = (routed && <Suspense fallback={<p className="meta" role="status">Opening…</p>}>{routed}</Suspense>) ?? (
     <HomeDoor path={path} land={() => { window.history.replaceState({}, '', '/'); setPath('/'); }}>
       <Home key={`${me.id}:${me.anki ?? 'off'}`} me={me} go={go} />
     </HomeDoor>

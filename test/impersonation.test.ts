@@ -847,9 +847,9 @@ describe('impersonation client', () => {
     expect(positions[0]!).toBeLessThan(positions[1]!);
     expect(positions[1]!).toBeLessThan(positions[2]!);
 
-    expect(source).toContain("if (path === '/panel') return <Panel />;");
+    expect(source).toContain("if (path === '/panel') return <Suspense fallback={null}><Panel /></Suspense>;");
     // Before the Remembrall's switch the old review is still its own chromeless screen (no door opened).
-    expect(source).toContain("if (!door && path === '/review') return <Review onLeave={() => go('/')} />;");
+    expect(source).toContain("if (!door && path === '/review') return <Suspense fallback={null}><Review onLeave={() => go('/')} /></Suspense>;");
   });
 
   test('the person editor offers safe impersonation only for enabled non-admin people', () => {
