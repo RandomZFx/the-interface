@@ -1,0 +1,6 @@
+[Unit]
+Description=The Interface: fetch the current Spotify Soloist (each build stops after 90 days)
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh %h/interface-helper/spotify-update.sh

@@ -4,12 +4,18 @@
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p ~/interface-helper ~/.config/systemd/user
-cp "$HERE/interface_helper.py" ~/interface-helper/
-cp "$HERE"/interface-*.service ~/.config/systemd/user/
+cp "$HERE/interface_helper.py" "$HERE"/spotify-*.sh ~/interface-helper/
+cp "$HERE"/interface-*.service "$HERE"/interface-*.timer ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now interface-helper.service
-# Speakers: only those whose program is installed (the one-time sudo setup installs them).
-[ -x /usr/bin/librespot ] && systemctl --user enable --now interface-spotify.service || echo "Spotify Connect waits for raspotify"
+# Spotify: Soloist comes from Spotify itself, and starts once its key is saved (spotify-key.sh).
+if sh ~/interface-helper/spotify-update.sh; then
+  systemctl --user enable --now interface-spotify-update.timer
+  systemctl --user is-enabled --quiet interface-spotify.service || echo "Spotify waits for its key: sh ~/interface-helper/spotify-key.sh"
+else
+  echo "Spotify Soloist did not install"
+fi
+# Other speakers: only those whose program is installed (the one-time sudo setup installs them).
 [ -x /usr/bin/shairport-sync ] && systemctl --user enable --now interface-airplay.service || echo "AirPlay waits for shairport-sync"
 [ -x /usr/bin/bt-agent ] && systemctl --user enable --now interface-btagent.service || echo "Phone pairing waits for bluez-tools"
 echo HELPER-INSTALLED

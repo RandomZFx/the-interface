@@ -1,0 +1,10 @@
+[Unit]
+Description=The Interface: weekly Spotify Soloist update, while the house sleeps
+
+[Timer]
+OnCalendar=Tue *-*-* 04:30
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

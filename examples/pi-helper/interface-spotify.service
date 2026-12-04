@@ -1,11 +1,12 @@
 [Unit]
-Description=The Interface: Spotify Connect speaker (librespot)
+Description=The Interface: Spotify Connect speaker (Spotify Soloist)
 After=pipewire-pulse.service network-online.target
 
 [Service]
-ExecStart=/usr/bin/librespot --name "The Interface" --device-type speaker --backend pulseaudio --bitrate 320 --initial-volume 70 --cache %h/.cache/librespot
+# The API key is not here: spotify-key.sh has Soloist save it in ~/.local/share/soloist.
+ExecStart=%h/interface-helper/soloist --device-name "The Interface" --initial-volume 70 --cache-size 1024
 Restart=always
-RestartSec=5
+RestartSec=15
 
 [Install]
 WantedBy=default.target
