@@ -231,3 +231,10 @@
 /* The nearest countdown sits at the foot of Today, over the dinner when there is one (2026-12: Tasks is the shared list now). */
 .app.panel.wall .wall-home > .wall-place[data-place="countdown"] { position: absolute; left: 62px; top: 826px; width: 500px; height: 56px; display: flex; align-items: center; padding: 0; border: 0; color: var(--ink); z-index: 1; }
 .app.panel.wall[data-places~="dinner"] .wall-home > .wall-place[data-place="countdown"] { top: 730px; }
+
+/* ---------- the bar over every door: plain lettering, so nothing runs off its end ---------- */
+.app.panel.wall .wall-view-name h1, .app.panel.wall .wall-note-name h1 { font-weight: 700; letter-spacing: -.01em; }
+.app.panel.wall .wall-view-name p, .app.panel.wall .wall-note-name p { letter-spacing: 0; }
+.app.panel.wall .wall-home-btn, .app.panel.wall .wall-note-act b { letter-spacing: 0; }
+/* The calendar's bar is the full one: the buttons name its pages, so the line under its name goes. */
+.app.panel.wall .wall-view-bar.has-extra:has(.wall-add-open) .wall-view-name p { display: none; }

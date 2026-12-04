@@ -1,65 +1,65 @@
 /* MUSIC on the wall (2026-12). Tokens only; nothing scrolls; touch targets 64 px and up. */
-.wall-music { position: absolute; inset: 0; display: flex; flex-direction: column; color: var(--on-bg); }
-.wall-music-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 560px; gap: 24px; padding: 8px 32px 32px; }
-.wall-music-browse, .wall-music-now {
+.wall-listen { position: absolute; inset: 0; display: flex; flex-direction: column; color: var(--on-bg); }
+.wall-listen-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 560px; gap: 24px; padding: 28px 32px 32px; }
+.wall-listen-browse, .wall-listen-now {
   min-height: 0; overflow: clip; display: flex; flex-direction: column; gap: 16px; padding: 24px 28px;
   border-radius: 20px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); border: 1px solid var(--line-soft);
 }
-.wall-music-head { display: flex; align-items: center; gap: 16px; }
-.wall-music-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.wall-music-title b { font-size: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wall-music-title span { font-size: 20px; color: var(--ink-2); }
-.wall-music-kinds { flex: 1; display: flex; gap: 8px; }
-.wall-music-kind {
+.wall-listen-head { display: flex; align-items: center; gap: 16px; }
+.wall-listen-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.wall-listen-title b { font-size: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wall-listen-title span { font-size: 20px; color: var(--ink-2); }
+.wall-listen-kinds { flex: 1; display: flex; gap: 8px; }
+.wall-listen-kind {
   height: 64px; margin: 0; padding: 0 24px; border-radius: var(--radius-pill); border: 1px solid var(--line); cursor: pointer;
   background: var(--surface-2); color: var(--ink); font: 600 22px var(--body); touch-action: manipulation;
 }
-.wall-music-kind[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-fill); }
-.wall-music-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 14px; }
-.wall-music-tile {
+.wall-listen-kind[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-fill); }
+.wall-listen-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 14px; }
+.wall-listen-tile {
   min-width: 0; min-height: 0; margin: 0; padding: 10px; border: 0; border-radius: 14px; cursor: pointer; touch-action: manipulation;
   display: grid; grid-template-rows: 1fr auto auto; gap: 4px; text-align: left; background: var(--surface-2); color: var(--ink);
 }
-.wall-music-cover { min-height: 0; display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: var(--surface-3); }
-.wall-music-cover img { width: 100%; height: 100%; object-fit: cover; }
-.wall-music-cover i, .wall-music-art i { font-style: normal; font-size: 48px; color: var(--ink-3); }
-.wall-music-tile b { font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wall-music-tile > span:last-child { font-size: 16px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wall-listen-cover { min-height: 0; display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: var(--surface-3); }
+.wall-listen-cover img { width: 100%; height: 100%; object-fit: cover; }
+.wall-listen-cover i, .wall-listen-art i { font-style: normal; font-size: 48px; color: var(--ink-3); }
+.wall-listen-tile b { font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wall-listen-tile > span:last-child { font-size: 20px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Songs and artists: a list of rows in three columns rather than covers. */
-.wall-music-grid-song, .wall-music-grid-artist { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(6, 1fr); }
-.wall-music-grid-song .wall-music-tile, .wall-music-grid-artist .wall-music-tile { grid-template-columns: 64px 1fr; grid-template-rows: auto auto; column-gap: 14px; align-items: center; }
-.wall-music-grid-song .wall-music-cover, .wall-music-grid-artist .wall-music-cover { grid-row: 1 / 3; width: 64px; height: 64px; }
-.wall-music-pager { display: flex; align-items: center; justify-content: space-between; font-size: 20px; color: var(--ink-2); }
-.wall-music-tracks { flex: 1; min-height: 0; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.wall-music-tracks button {
+.wall-listen-grid-song, .wall-listen-grid-artist { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(6, 1fr); }
+.wall-listen-grid-song .wall-listen-tile, .wall-listen-grid-artist .wall-listen-tile { grid-template-columns: 64px 1fr; grid-template-rows: auto auto; column-gap: 14px; align-items: center; }
+.wall-listen-grid-song .wall-listen-cover, .wall-listen-grid-artist .wall-listen-cover { grid-row: 1 / 3; width: 64px; height: 64px; }
+.wall-listen-pager { display: flex; align-items: center; justify-content: space-between; font-size: 20px; color: var(--ink-2); }
+.wall-listen-tracks { flex: 1; min-height: 0; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wall-listen-tracks button {
   width: 100%; min-height: 60px; margin: 0; padding: 0 16px; border: 0; border-radius: 12px; cursor: pointer; touch-action: manipulation;
   display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px; text-align: left;
   background: var(--surface-2); color: var(--ink); font: 600 21px var(--body);
 }
-.wall-music-n { color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.wall-music-tracks em { font-style: normal; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.wall-music-tracks b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wall-music-more { font-size: 19px; color: var(--ink-2); padding: 6px 4px; }
-.wall-music-now { align-items: center; text-align: center; }
-.wall-music-art { width: 340px; height: 340px; display: grid; place-items: center; overflow: hidden; border-radius: 18px; background: var(--surface-3); }
-.wall-music-art img { width: 100%; height: 100%; object-fit: cover; }
-.wall-music-song { max-width: 100%; font-size: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wall-music-by { max-width: 100%; margin-top: -10px; font-size: 21px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wall-music-controls { display: flex; gap: 12px; align-items: center; }
-.wall-music-controls .wall-btn { width: 80px; height: 80px; padding: 0; font-size: 28px; }
-.wall-music-controls .wall-btn svg { width: 36px; height: 36px; display: block; margin: auto; fill: currentColor; stroke: none; }
-.wall-music-controls .wall-music-big { width: 104px; height: 104px; border-radius: 50%; font-size: 34px; }
-.wall-music-queue { width: 100%; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
-.wall-music-queue button {
+.wall-listen-n { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.wall-listen-tracks em { font-style: normal; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.wall-listen-tracks b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wall-listen-more { font-size: 20px; color: var(--ink-2); padding: 6px 4px; }
+.wall-listen-now { align-items: center; text-align: center; }
+.wall-listen-art { width: 340px; height: 340px; display: grid; place-items: center; overflow: hidden; border-radius: 18px; background: var(--surface-3); }
+.wall-listen-art img { width: 100%; height: 100%; object-fit: cover; }
+.wall-listen-song { max-width: 100%; font-size: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wall-listen-by { max-width: 100%; margin-top: -10px; font-size: 21px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wall-listen-controls { display: flex; gap: 12px; align-items: center; }
+.wall-listen-controls .wall-btn { width: 80px; height: 80px; padding: 0; font-size: 28px; }
+.wall-listen-controls .wall-btn svg { width: 36px; height: 36px; display: block; margin: auto; fill: currentColor; stroke: none; }
+.wall-listen-controls .wall-listen-big { width: 104px; height: 104px; border-radius: 50%; font-size: 34px; }
+.wall-listen-queue { width: 100%; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.wall-listen-queue button {
   width: 100%; min-height: 64px; margin: 0; padding: 6px 16px; border: 0; border-radius: 12px; cursor: pointer; touch-action: manipulation;
   display: flex; flex-direction: column; justify-content: center; background: var(--surface-2); color: var(--ink); text-align: left;
 }
-.wall-music-queue b { font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wall-music-queue span { font-size: 16px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wall-music-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
-.wall-music-empty b { font-size: 32px; }
-.wall-music-empty span { max-width: 640px; font-size: 22px; line-height: 1.4; color: var(--ink-2); }
-.wall-music-search { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--backdrop); }
-.wall-music-search-card { width: 1500px; display: flex; flex-direction: column; gap: 18px; padding: 28px; border-radius: 20px; background: var(--surface); color: var(--ink); }
-.wall-music-search-field { min-height: 72px; display: flex; align-items: center; padding: 0 22px; border-radius: 14px; background: var(--surface-2); font-size: 30px; }
-.wall-music-search-actions { display: flex; justify-content: flex-end; gap: 12px; }
+.wall-listen-queue b { font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wall-listen-queue span { font-size: 20px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wall-listen-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+.wall-listen-empty b { font-size: 32px; }
+.wall-listen-empty span { max-width: 640px; font-size: 22px; line-height: 1.4; color: var(--ink-2); }
+.wall-listen-search { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--backdrop); }
+.wall-listen-search-card { width: max-content; max-width: 1904px; display: flex; flex-direction: column; gap: 18px; padding: 28px; border-radius: 20px; background: var(--surface); color: var(--ink); }
+.wall-listen-search-field { min-height: 72px; display: flex; align-items: center; padding: 0 22px; border-radius: 14px; background: var(--surface-2); font-size: 30px; }
+.wall-listen-search-actions { display: flex; justify-content: flex-end; gap: 12px; }

@@ -366,7 +366,7 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
           <span className="wall-note-name-mark" aria-hidden="true"><KitPicture place="mark" name="note" on="ground" size={64} kit={kit} /></span>
           <div>
             <h1>Notes</h1>
-            <p>Draw with one finger · pinch with two to zoom · stays until someone clears it</p>
+            <p>Draw with one finger · pinch with two to zoom</p>
           </div>
         </div>
         <button type="button" className="wall-note-act" data-note-undo="" disabled={!undo.can} onClick={() => board.undo()}>

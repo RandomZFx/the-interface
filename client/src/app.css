@@ -7079,12 +7079,12 @@ header.ad-section-head { display: grid; justify-content: start; gap: var(--sp-1)
 }
 
 /* The wall settings hub: one row a setting. */
-.wall-settings { max-width: 640px; margin: 0 auto; }
-.wall-settings h1 { margin: 8px 0 16px; font-size: 28px; color: var(--on-bg); }
-.wall-settings-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background-color: var(--surface); overflow: clip; }
-.wall-settings-list li + li { border-top: 1px solid var(--line-soft); }
-.wall-settings-list a { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 16px; color: var(--ink); text-decoration: none; }
-.wall-settings-list span { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.wall-settings-list b { font-size: 17px; font-weight: 600; }
-.wall-settings-list small { font-size: 14px; color: var(--ink-2); }
-.wall-settings-list svg { width: 20px; height: 20px; color: var(--ink-2); }
+.wall-hub { max-width: 640px; margin: 0 auto; }
+.wall-hub h1 { margin: 8px 0 16px; font-size: 28px; color: var(--on-bg); }
+.wall-hub-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background-color: var(--surface); overflow: clip; }
+.wall-hub-list li + li { border-top: 1px solid var(--line-soft); }
+.wall-hub-list a { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 16px; color: var(--ink); text-decoration: none; }
+.wall-hub-list span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.wall-hub-list b { font-size: 17px; font-weight: 600; }
+.wall-hub-list small { font-size: 14px; color: var(--ink-2); }
+.wall-hub-list svg { width: 20px; height: 20px; color: var(--ink-2); }

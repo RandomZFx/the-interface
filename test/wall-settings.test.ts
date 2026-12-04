@@ -1,4 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Glob } from 'bun';
 import { inNight, stepTime, timeWords } from '../client/src/wall/settings/helper.ts';
 
 describe('wall Settings: the night window and its times (2026-12)', () => {
@@ -18,5 +21,19 @@ describe('wall Settings: the night window and its times (2026-12)', () => {
     expect(timeWords('23:00')).toBe('11:00 PM');
     expect(timeWords('00:30')).toBe('12:30 AM');
     expect(timeWords('12:00')).toBe('12:00 PM');
+  });
+});
+
+describe('a wall screen owns its outermost style name (2026-12)', () => {
+  // Every stylesheet is loaded on every page, so a second rule for the same name squeezes the screen:
+  // the phone's Wall settings page once made the wall's Settings 640 px wide.
+  test('each is laid out by one rule, in one file', () => {
+    const root = join(import.meta.dir, '../client/src');
+    const sheets = [...new Glob('**/*.css').scanSync(root)].map((file) => readFileSync(join(root, file), 'utf8'));
+    expect(sheets.length).toBeGreaterThan(20);
+    for (const name of ['wall-settings', 'wall-listen', 'wall-note', 'todo-door', 'wall-watch-view']) {
+      const rules = sheets.flatMap((css) => css.match(new RegExp(`^\\.${name} \\{`, 'gm')) ?? []);
+      expect(`${name}: ${rules.length}`).toBe(`${name}: 1`);
+    }
   });
 });

@@ -3,9 +3,13 @@
 # Run on the Pi from this folder: sh install.sh
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
-mkdir -p ~/interface-helper ~/.config/systemd/user
+mkdir -p ~/interface-helper ~/.config/systemd/user ~/.config/wireplumber/wireplumber.conf.d
 cp "$HERE/interface_helper.py" "$HERE"/spotify-*.sh ~/interface-helper/
 cp "$HERE"/interface-*.service "$HERE"/interface-*.timer ~/.config/systemd/user/
+if ! cmp -s "$HERE/no-headphone-jack.conf" ~/.config/wireplumber/wireplumber.conf.d/no-headphone-jack.conf; then
+  cp "$HERE/no-headphone-jack.conf" ~/.config/wireplumber/wireplumber.conf.d/
+  systemctl --user restart wireplumber.service
+fi
 systemctl --user daemon-reload
 systemctl --user enable --now interface-helper.service
 # Spotify: Soloist comes from Spotify itself, and starts once its key is saved (spotify-key.sh).

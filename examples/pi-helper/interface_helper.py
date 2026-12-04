@@ -71,7 +71,8 @@ def audio():
         try:
             for o in json.loads(out):
                 props = (o.get("info") or {}).get("props") or {}
-                if o.get("type", "").endswith("Node") and props.get("media.class") == "Audio/Sink":
+                # auto_null is PipeWire's stand-in when there is nothing to play through.
+                if o.get("type", "").endswith("Node") and props.get("media.class") == "Audio/Sink" and props.get("node.name") != "auto_null":
                     sinks.append({
                         "id": o["id"],
                         "name": props.get("node.description") or props.get("node.name") or f"Output {o['id']}",
@@ -114,13 +115,13 @@ def monitor_has_speakers():
 def find_monitor_sound():
     """
     WirePlumber looks at each output once, when it starts. A monitor that was still off then
-    is left out for good and sound falls to the headphone jack, so have it look again.
+    is left out for good and sound goes nowhere, so have it look again.
     Returns True when it had to.
     """
     if not monitor_has_speakers():
         return False
-    outputs = audio()["outputs"]
-    if not outputs or any("HDMI" in o["name"] for o in outputs):
+    ok, out = run(["pw-dump"], timeout=10)
+    if not ok or re.search(r'"node\.name":\s*"alsa_output[^"]*hdmi', out):
         return False
     run(["systemctl", "--user", "restart", "wireplumber.service"])
     return True

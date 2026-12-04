@@ -86,6 +86,7 @@ export function WallDeviceSettings({ onHome }: { onHome: () => void }) {
                 {out.bluetooth ? <small>Bluetooth</small> : null}
               </button>
             ))}
+            {audio.outputs.length === 0 ? <p className="wall-set-hint">No speakers found. Check that the monitor is on, or connect a Bluetooth speaker.</p> : null}
           </div>
           <Slider label="Volume" value={audio.volume ?? 50} onCommit={(level) => void act('volume', '/audio/volume', { level })} />
           <h3>Play music to this screen</h3>

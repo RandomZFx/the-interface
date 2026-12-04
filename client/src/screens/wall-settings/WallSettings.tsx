@@ -13,9 +13,9 @@ export function WallSettings({ me, page, go }: { me: Person; page: string; go: (
   const open = page === 'hub' ? null : on.find((section) => section.id === page);
   if (open) return <open.Section me={me} go={go} />;
   return (
-    <section className="wall-settings" aria-label="Wall settings">
+    <section className="wall-hub" aria-label="Wall settings">
       <h1>Wall settings</h1>
-      <ul className="wall-settings-list">
+      <ul className="wall-hub-list">
         {on.map((section) => (
           <li key={section.id}>
             <a href={`${WALL_SETTINGS_PATH}/${section.id}`} data-wall-setting={section.id}>
