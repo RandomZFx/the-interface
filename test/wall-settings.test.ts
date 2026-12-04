@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Glob } from 'bun';
-import { inNight, stepTime, timeWords } from '../client/src/wall/settings/helper.ts';
+import { bluetoothList, inNight, stepTime, timeWords } from '../client/src/wall/settings/helper.ts';
 
 describe('wall Settings: the night window and its times (2026-12)', () => {
   const at = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); const d = new Date(2026, 11, 2); d.setHours(h!, m!); return d; };
@@ -36,4 +36,17 @@ describe('a wall screen owns its outermost style name (2026-12)', () => {
       expect(`${name}: ${rules.length}`).toBe(`${name}: 1`);
     }
   });
+});
+
+test('the Bluetooth list: connected, then known, then new; a phone only once paired', () => {
+  const d = (name: string, more: object = {}) => ({ mac: name, name, paired: false, connected: false, kind: '', audio: true, phone: false, ...more });
+  const list = bluetoothList([d('New B'), d('Phone', { phone: true, paired: true }), d('Stranger', { phone: true }), d('New A'), d('Known', { paired: true }), d('On', { paired: true, connected: true })]);
+  expect(list.map((one) => one.name)).toEqual(['On', 'Known', 'Phone', 'New A', 'New B']);
+});
+
+test('the Pi lists a found device only when it is named and plays sound', () => {
+  const infos = ['\tName: Soundbar\n\tIcon: audio-card\n', '\tAlias: 4C-11-22\n\tIcon: audio-card\n', '\tName: Tag 7\n', '\tName: TV\n\tUUID: Audio Sink (0000110b-0000)\n'];
+  const run = Bun.spawnSync(['python3', '-B', '-c', `import json,sys; sys.path.insert(0, ${JSON.stringify(join(import.meta.dir, '../examples/pi-helper'))})
+import interface_helper as h; print(json.dumps([h.worth_showing(i) for i in json.loads(sys.argv[1])]))`, JSON.stringify(infos)]);
+  expect(JSON.parse(run.stdout.toString())).toEqual([true, false, false, true]);
 });

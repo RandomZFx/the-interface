@@ -74,3 +74,11 @@ export function timeWords(hhmm: string): string {
 
 /** Tell the wall's dimmer and night-wake that the display settings changed. */
 export const DISPLAY_EVENT = 'interface-display';
+
+/** The Bluetooth list's order: what is connected, what is known, then what was just found; phones only once paired. */
+export function bluetoothList(devices: HelperDevice[]): HelperDevice[] {
+  const rank = (d: HelperDevice) => (d.connected ? 0 : d.paired ? 1 : 2);
+  return devices
+    .filter((d) => !d.phone || d.paired)
+    .sort((a, b) => rank(a) - rank(b) || Number(a.phone) - Number(b.phone) || a.name.localeCompare(b.name));
+}

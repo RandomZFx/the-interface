@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { WallViewBar } from '../views/WallViewBar.tsx';
 import {
   DISPLAY_EVENT,
+  bluetoothList,
   helperDo,
   helperStatus,
   stepTime,
@@ -61,8 +62,7 @@ export function WallDeviceSettings({ onHome }: { onHome: () => void }) {
   if (!status) return <div className="wall-settings"><WallViewBar door="settings" onHome={onHome} /></div>;
 
   const { audio, bluetooth, display, music } = status;
-  const speakers = bluetooth.devices.filter((d) => !d.phone);
-  const phones = bluetooth.devices.filter((d) => d.phone && d.paired);
+  const devices = bluetoothList(bluetooth.devices);
   return (
     <div className="wall-settings">
       <WallViewBar door="settings" onHome={onHome} />
@@ -111,13 +111,7 @@ export function WallDeviceSettings({ onHome }: { onHome: () => void }) {
                 <Toggle label="Let a phone connect" on={bluetooth.discoverable} disabled={busy !== null} onChange={(on) => void act('disc', '/bluetooth/discoverable', { on })} />
               </div>
               <p className="wall-set-hint">Put a speaker in pairing mode, then tap Find speakers.</p>
-              <div className="wall-set-devices">
-                {speakers.length === 0 ? <p className="wall-set-hint">No speakers yet.</p> : speakers.map((d) => (
-                  <Device key={d.mac} device={d} busy={busy} act={act} />
-                ))}
-                {phones.length ? <p className="wall-set-label">Phones</p> : null}
-                {phones.map((d) => <Device key={d.mac} device={d} busy={busy} act={act} />)}
-              </div>
+              <Devices devices={devices} scanning={bluetooth.scanning} busy={busy} act={act} />
             </>
           ) : <p className="wall-set-hint">Turn Bluetooth on to use wireless speakers or play from a phone.</p>}
         </section>
@@ -152,11 +146,33 @@ export function WallDeviceSettings({ onHome }: { onHome: () => void }) {
   );
 }
 
+const PER_PAGE = 4;
+
+/** Nothing scrolls on the wall, so a long list turns its pages. */
+function Devices({ devices, scanning, busy, act }: { devices: HelperDevice[]; scanning: boolean; busy: string | null; act: (key: string, path: string, body?: Record<string, unknown>) => Promise<void> }) {
+  const [page, setPage] = useState(0);
+  const pages = Math.max(1, Math.ceil(devices.length / PER_PAGE));
+  const at = Math.min(page, pages - 1);
+  if (devices.length === 0) return <p className="wall-set-hint">{scanning ? 'Listening for speakers…' : 'No speakers yet.'}</p>;
+  return (
+    <div className="wall-set-devices">
+      {devices.slice(at * PER_PAGE, (at + 1) * PER_PAGE).map((d) => <Device key={d.mac} device={d} busy={busy} act={act} />)}
+      {pages > 1 ? (
+        <div className="wall-set-pager">
+          <button type="button" className="wall-btn" disabled={at === 0} onClick={() => setPage(at - 1)}>Back</button>
+          <span>{at + 1} of {pages}</span>
+          <button type="button" className="wall-btn" disabled={at === pages - 1} onClick={() => setPage(at + 1)}>More</button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function Device({ device, busy, act }: { device: HelperDevice; busy: string | null; act: (key: string, path: string, body?: Record<string, unknown>) => Promise<void> }) {
   const key = `bt-${device.mac}`;
   return (
     <div className="wall-set-device" data-connected={device.connected}>
-      <span className="wall-set-device-name"><b>{device.name}</b><small>{device.connected ? 'Connected' : device.paired ? 'Paired' : 'Found'}</small></span>
+      <span className="wall-set-device-name"><b>{device.name}</b><small>{device.phone ? 'Phone · ' : ''}{device.connected ? 'Connected' : device.paired ? 'Paired' : 'New'}</small></span>
       {device.connected
         ? <button type="button" className="wall-btn" disabled={busy !== null} onClick={() => void act(key, '/bluetooth/disconnect', { mac: device.mac })}>Disconnect</button>
         : <button type="button" className="wall-btn wall-btn-primary" disabled={busy !== null} onClick={() => void act(key, '/bluetooth/connect', { mac: device.mac })}>{busy === key ? 'Connecting…' : 'Connect'}</button>}

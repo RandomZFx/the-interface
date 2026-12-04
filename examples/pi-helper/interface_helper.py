@@ -164,6 +164,12 @@ def bt(*args, timeout=20):
     return run(["bluetoothctl", *args], timeout=timeout)
 
 
+def worth_showing(info):
+    """A device just found is listed only if it has a name of its own and plays sound: not tags, sensors, watches and TVs' beacons."""
+    named = re.search(r"^\s*Name: \S", info, re.M)
+    return bool(named and re.search(r"Icon: audio-|Audio Sink|0000110b", info, re.I))
+
+
 def bluetooth():
     ok, out = bt("show", timeout=5)
     powered = ok and "Powered: yes" in out
@@ -178,11 +184,14 @@ def bluetooth():
             mac, name = m.group(1), m.group(2)
             _, info = bt("info", mac, timeout=5)
             icon = re.search(r"Icon: (\S+)", info)
+            paired, connected = "Paired: yes" in info, "Connected: yes" in info
+            if not (paired or connected or worth_showing(info)):
+                continue
             devices.append({
                 "mac": mac,
                 "name": name,
-                "paired": "Paired: yes" in info,
-                "connected": "Connected: yes" in info,
+                "paired": paired,
+                "connected": connected,
                 "kind": icon.group(1) if icon else "",
                 # A speaker or headphones to play to; a phone plays to us.
                 "audio": bool(re.search(r"Audio Sink|0000110b", info, re.I)),
@@ -193,7 +202,8 @@ def bluetooth():
 
 def bt_scan(seconds=20):
     _scan["until"] = time.time() + seconds
-    threading.Thread(target=lambda: bt("--timeout", str(seconds), "scan", "on", timeout=seconds + 5), daemon=True).start()
+    # "bredr" is the kind of Bluetooth speakers use; "on" also hears every low-energy gadget in range.
+    threading.Thread(target=lambda: bt("--timeout", str(seconds), "scan", "bredr", timeout=seconds + 5), daemon=True).start()
     return True, ""
 
 
