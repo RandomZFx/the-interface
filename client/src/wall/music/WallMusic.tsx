@@ -4,10 +4,12 @@ import { Icon } from '../../icons.tsx';
 import { Keyboard } from '../kit/Keyboard.tsx';
 import { WallViewBar } from '../views/WallViewBar.tsx';
 import { coverSrc, listenControl, listenPlay, useListenState } from './ListenPlayer.tsx';
+import { useMedia } from '../media/media.ts';
+import { SpotifyPage } from './SpotifyPage.tsx';
 import './wall-music.css';
 
 /**
- * MUSIC on the wall (2026-12): the family's Jellyfin music. Albums, artists or
+ * MUSIC on the wall (2026-12): Spotify on the Pi (SpotifyPage.tsx), and the house's own Jellyfin music. Albums, artists or
  * songs a page at a time (nothing scrolls), a search typed on the wall's own
  * keyboard, an album's or artist's songs, and what is playing with big
  * controls. Playback is the wall page's one player (ListenPlayer.tsx), so it
@@ -16,7 +18,23 @@ import './wall-music.css';
 const PER_PAGE = 12;
 const KINDS: { id: MusicKind; label: string }[] = [{ id: 'album', label: 'Albums' }, { id: 'artist', label: 'Artists' }, { id: 'song', label: 'Songs' }];
 
+const PAGES = [{ id: 'spotify', label: 'Spotify' }, { id: 'library', label: 'Your library' }] as const;
+
 export function WallMusic({ onHome }: { onHome: () => void }) {
+  const media = useMedia();
+  const own = useListenState()?.player.status === 'playing';
+  const [chosen, setChosen] = useState<string | null>(null);
+  // Only the Pi has Spotify; any other screen goes straight to the library.
+  const page = !media ? 'library' : chosen ?? (own ? 'library' : 'spotify');
+  return (
+    <div className="wall-listen">
+      <WallViewBar door="music" onHome={onHome} pages={media ? PAGES : []} page={page} onPage={setChosen} />
+      {media && page === 'spotify' ? <SpotifyPage spotify={media.spotify} /> : <Library />}
+    </div>
+  );
+}
+
+function Library() {
   const state = useListenState();
   const [kind, setKind] = useState<MusicKind>('album');
   const [query, setQuery] = useState('');
@@ -50,8 +68,7 @@ export function WallMusic({ onHome }: { onHome: () => void }) {
   const status = state?.player.status ?? 'idle';
   const position = state?.player.position ?? null;
   return (
-    <div className="wall-listen">
-      <WallViewBar door="music" onHome={onHome} />
+    <>
       <div className="wall-listen-body">
         <section className="wall-listen-browse" aria-label="Your music">
           {open ? (
@@ -143,7 +160,7 @@ export function WallMusic({ onHome }: { onHome: () => void }) {
           </div>
         </div>
       ) : null}
-    </div>
+    </>
   );
 }
 

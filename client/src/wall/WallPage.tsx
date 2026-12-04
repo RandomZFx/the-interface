@@ -25,6 +25,9 @@ import { useWatchSummons } from './watch/useWatchSummons.ts';
 import { useDisplay } from './settings/useDisplay.ts';
 import { TouchLost } from './settings/TouchLost.tsx';
 import { ListenPlayer } from './music/ListenPlayer.tsx';
+import { useWindowFollow } from './watch/useWindowFollow.ts';
+import { startMedia, useMedia, youtubeOpen } from './media/media.ts';
+import { YoutubeOpening } from './media/YoutubeOpening.tsx';
 import './settings/wall-settings.css';
 import './wall.css';
 import './wall-modern.css';
@@ -220,7 +223,23 @@ function WallStage() {
   // after the same untouched 90 seconds, on the home board as on a door.
   useWallAutoView({ view: shown, setView });
   // A phone pressed Play now: bring the player up, whatever the wall was showing.
-  useWatchSummons(shown !== 'watch', () => setView('watch'));
+  // On the Pi the video opens in the real YouTube window instead (media/media.ts, watch/follow.ts).
+  const hasWindow = useMedia() !== null;
+  useWatchSummons(shown !== 'watch' && !hasWindow, () => setView('watch'));
+  useEffect(startMedia, []);
+  useWindowFollow();
+  const [youtubeAsked, setYoutubeAsked] = useState({ at: 0, problem: '' });
+  const openWatch = useCallback((item?: string) => {
+    if (item) void api.panelWatchControl('play', item).catch(() => undefined);
+    if (!hasWindow) { setView('watch'); return; }
+    setYoutubeAsked({ at: Date.now(), problem: '' });
+    if (item) return; // the window follows the house's player
+    void youtubeOpen().then((problem) => {
+      if (!problem) return;
+      setYoutubeAsked({ at: 0, problem });
+      window.setTimeout(() => setYoutubeAsked({ at: 0, problem: '' }), 6000);
+    });
+  }, [hasWindow, setView]);
   // Software dimming (a monitor without HDMI brightness) and tap-to-wake at night (settings/useDisplay.ts).
   const { dim } = useDisplay();
 
@@ -313,7 +332,8 @@ function WallStage() {
               now={now}
               lost={lost}
               music={music}
-              onDoor={(door: WallDoor) => setView(door)}
+              onDoor={(door: WallDoor) => (door === 'watch' ? openWatch() : setView(door))}
+              onWatch={openWatch}
               onRing={(id) => setView('family', id)}
               onMemories={openMemories}
               onNote={() => setView('note')}
@@ -332,6 +352,7 @@ function WallStage() {
           )}
         {memories && <WallMemories opened={memories.opened} slides={memories.slides} onClose={closeMemories} />}
         <TimersLayer home={view === 'home'} />
+        <YoutubeOpening asked={youtubeAsked.at} problem={youtubeAsked.problem} />
         <TouchLost />
       </div>
       <ListenPlayer />

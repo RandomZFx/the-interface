@@ -137,7 +137,7 @@ describe('ISC-6 the wall\'s source names no outside host', () => {
     const contract = readFileSync(join(WALL_DIR, 'contract.ts'), 'utf8');
     // Watch (2026-12) plays YouTube on the wall: the player, its API and the thumbnails are its only outside hosts,
     // in its own two files and nowhere else.
-    const YOUTUBE = /^client\/src\/wall\/(home\/WatchCard|watch\/WallWatch)\.tsx: (https:\/\/(www\.youtube\.com\/iframe_api|www\.youtube-nocookie\.com|i\.ytimg\.com\/vi\/))/;
+    const YOUTUBE = /^client\/src\/wall\/(home\/NowCard|watch\/WallWatch)\.tsx: (https:\/\/(www\.youtube\.com\/iframe_api|www\.youtube-nocookie\.com|i\.ytimg\.com\/vi\/))/;
     const hits = files.flatMap((f) => namedHosts(f, readFileSync(f, 'utf8'))).filter((hit) => !YOUTUBE.test(hit.replace(/^.*?client\/src\//, 'client/src/')));
     expect(hits).toEqual([]);
   });

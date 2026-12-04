@@ -46,3 +46,4 @@ import './grocery.css';
 import './calendar.css';
 import './todo/todo.css';
 import './wall/settings/touch-lost.css';
+import './wall/media/wall-media.css';

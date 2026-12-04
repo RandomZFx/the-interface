@@ -5,7 +5,8 @@ The Interface — Pi device helper (2026-12).
 A tiny local service on the kitchen Pi that the wall's Settings screen calls:
 audio outputs and volume (PipeWire/WirePlumber), Bluetooth speakers and phones
 (bluetoothctl), the monitor's brightness and volume over DDC/CI (ddcutil), and
-the screen's power (wlopm) with an optional overnight schedule.
+the screen's power (wlopm) with an optional overnight schedule. What is playing
+(Spotify and the YouTube window) is in media.py beside it.
 
 It listens on 127.0.0.1 only, so nothing off the Pi can reach it, and it answers
 only the wall's own origin (INTERFACE_ORIGINS). Standard library only.
@@ -23,6 +24,8 @@ import threading
 import time
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import media
 
 PORT = int(os.environ.get("INTERFACE_HELPER_PORT", "7781"))
 ORIGINS = {o.strip() for o in os.environ.get("INTERFACE_ORIGINS", "http://192.168.1.85:7780").split(",") if o.strip()}
@@ -499,6 +502,17 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _picture(self, found):
+        if not found:
+            return self._send(404, {"error": "no such picture"})
+        self.send_response(200)
+        self._cors()
+        self.send_header("Content-Type", found[0])
+        self.send_header("Cache-Control", "max-age=86400")
+        self.send_header("Content-Length", str(len(found[1])))
+        self.end_headers()
+        self.wfile.write(found[1])
+
     def do_OPTIONS(self):
         self.send_response(204)
         self._cors()
@@ -511,15 +525,22 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, status())
         if self.path == "/touch":
             return self._send(200, touch())
+        if self.path == "/media":
+            return self._send(200, media.media())
+        if self.path.startswith("/media/cover/"):
+            return self._picture(media.cover(self.path.rsplit("/", 1)[1]))
         if self.path == "/ping":
             return self._send(200, {"ok": True})
         self._send(404, {"error": "no such route"})
 
     def do_POST(self):
         # Only the wall's own page: a JSON POST from any other origin is refused (and cannot pass the preflight).
-        if self.headers.get("Origin") not in ORIGINS or "application/json" not in self.headers.get("Content-Type", ""):
+        # The YouTube window's extension has one route of its own, and nothing else has that one.
+        report = self.path == "/youtube/report"
+        allowed = self.headers.get("Origin") == media.EXTENSION_ORIGIN if report else self.headers.get("Origin") in ORIGINS
+        if not allowed or "application/json" not in self.headers.get("Content-Type", ""):
             return self._send(403, {"error": "not this origin"})
-        route = ROUTES.get(self.path)
+        route = media.youtube_report if report else media.ROUTES.get(self.path) or ROUTES.get(self.path)
         if not route:
             return self._send(404, {"error": "no such route"})
         try:
@@ -529,8 +550,19 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
         except ValueError:
             return self._send(400, {"error": "send JSON"})
-        ok, message = route(body)
-        self._send(200 if ok else 409, {"ok": ok, "message": message, "status": status()})
+        try:
+            if report:
+                # A finger on YouTube keeps the screen awake at night, as one on the wall does.
+                if in_night() and int(body.get("idle", 0)) < 3:
+                    _state["woke_until"] = time.time() + 600
+                    if not _state["screen_on"]:
+                        screen(True)
+                return self._send(200, route(body))
+            ok, message = route(body)
+        except (TypeError, ValueError):
+            return self._send(400, {"error": "that is not a number"})
+        more = {"media": media.media()} if self.path.startswith("/media/") else {"status": status()}
+        self._send(200 if ok else 409, {"ok": ok, "message": message, **more})
 
     def log_message(self, *args):
         pass
@@ -541,4 +573,5 @@ if __name__ == "__main__":
     threading.Thread(target=night_loop, daemon=True).start()
     threading.Thread(target=monitor_sound_loop, daemon=True).start()
     threading.Thread(target=touch_loop, daemon=True).start()
+    media.start()
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

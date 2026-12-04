@@ -29,8 +29,8 @@ export const WALL_DOCK = [
   { id: 'day', label: 'Calendar', sub: 'Week · Month · Photos' },
   { id: 'family', label: 'Tasks', sub: 'Today · Coming up' },
   { id: 'note', label: 'Notes', sub: 'Draw · Leave a note' },
-  { id: 'music', label: 'Music', sub: 'Your Jellyfin library' },
-  { id: 'watch', label: 'Watch', sub: 'YouTube on this screen' },
+  { id: 'music', label: 'Music', sub: 'Spotify · Your library' },
+  { id: 'watch', label: 'Watch', sub: 'Search YouTube' },
 ] as const satisfies readonly { id: WallDoor; label: string; sub: string }[];
 
 /** Where each /api/panel block is shown: the home board, a door, or both (ISC-13). */

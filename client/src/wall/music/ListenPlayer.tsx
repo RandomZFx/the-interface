@@ -2,6 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { api, type ListenAction, type ListenState } from '../../api.ts';
 import { isWatchActive } from '../watch/active.ts';
 import { WALL_PREVIEW } from '../preview.ts';
+import { mediaNow, spotifyDo, useMedia, youtubeDo } from '../media/media.ts';
 
 /**
  * The wall's music player (2026-12): one hidden <audio>, mounted by the wall
@@ -9,7 +10,8 @@ import { WALL_PREVIEW } from '../preview.ts';
  * and any door. It follows the house's player (server/modules/listen): reads
  * it every 3 s, and plays, pauses, moves on or stops as it says. A song that
  * ends or will not play moves the house on itself. While a YouTube video is up
- * (Watch), the music holds, and picks up again when the video closes.
+ * (Watch, or the Pi's YouTube window), the music holds, and picks up again when
+ * the video closes. Spotify on the Pi is the other music: what starts last plays.
  */
 const POLL_MS = 3000;
 
@@ -68,7 +70,7 @@ export function ListenPlayer() {
       }
       const key = `${current.id}:${state?.player.position}`;
       if (loaded.current !== key) { loaded.current = key; el.src = streamSrc(current.id); }
-      const hold = status === 'paused' || isWatchActive();
+      const hold = status === 'paused' || isWatchActive() || Boolean(mediaNow()?.youtube.now?.playing);
       if (hold && !el.paused) el.pause();
       if (!hold && el.paused) void el.play().catch(() => undefined);
     };
@@ -76,6 +78,21 @@ export function ListenPlayer() {
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
   }, [current?.id, status, seq, state?.player.position]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // One music at a time: Spotify starting pauses this, and this starting pauses Spotify (and a video).
+  const spotify = useMedia()?.spotify.status === 'playing';
+  const playing = status === 'playing' ? seq : null;
+  const before = useRef<{ spotify: boolean; playing: number | null }>({ spotify: false, playing: null });
+  useEffect(() => {
+    const was = before.current;
+    before.current = { spotify, playing };
+    if (WALL_PREVIEW || playing === null) return;
+    if (spotify && !was.spotify) void listenControl('pause');
+    else if (playing !== was.playing && was.playing === null) {
+      if (spotify) void spotifyDo({ do: 'pause' });
+      if (mediaNow()?.youtube.now?.playing) void youtubeDo('pause');
+    }
+  }, [spotify, playing]);
 
   // A preview at a desk shows what is playing and leaves the playing to the kitchen.
   if (WALL_PREVIEW) return null;

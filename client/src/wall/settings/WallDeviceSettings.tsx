@@ -190,7 +190,7 @@ function Toggle({ label, on, disabled, onChange }: { label: string; on: boolean;
   );
 }
 
-function Slider({ label, value, min = 0, onCommit }: { label: string; value: number; min?: number; onCommit: (level: number) => void }) {
+export function Slider({ label, value, min = 0, onCommit }: { label: string; value: number; min?: number; onCommit: (level: number) => void }) {
   const [shown, setShown] = useState(value);
   const held = useRef(false);
   const timer = useRef<number | null>(null);

@@ -152,27 +152,6 @@
 .app.panel.wall .wall-cap b { font-size: 24px; font-weight: 600; color: var(--on-fill); }
 .app.panel.wall .wall-cap span { font-size: 20px; color: var(--on-fill); opacity: .85; }
 
-/* ---------- watch ---------- */
-.app.panel.wall .wall-watch { left: 1368px; top: 536px; width: 520px; height: 368px; display: flex; flex-direction: column; }
-.wall-watch-now { display: grid; grid-template-columns: 184px 1fr; gap: 18px; align-items: center; margin-top: 20px; }
-.wall-watch-thumb { position: relative; width: 184px; height: 104px; border-radius: 12px; overflow: hidden; background: var(--surface-3); }
-.wall-watch-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.wall-watch-words { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.wall-watch-badge {
-  align-self: flex-start; padding: 3px 9px; border-radius: 6px; font-size: 15px; font-weight: 700;
-  background: var(--accent); color: var(--on-fill);
-}
-.wall-watch-words b {
-  font-size: 24px; font-weight: 600; line-height: 1.2; color: var(--ink);
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-}
-.wall-watch-words > span:last-child { font-size: 20px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wall-watch-foot { margin-top: auto; display: flex; align-items: center; gap: 16px; min-width: 0; }
-.wall-watch-next { min-width: 0; font-size: 20px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wall-watch-empty { margin-top: 26px; display: flex; flex-direction: column; gap: 10px; }
-.wall-watch-empty b { font-size: 28px; font-weight: 600; color: var(--ink); }
-.wall-watch-empty span { font-size: 22px; line-height: 1.35; color: var(--ink-2); }
-
 /* The wall's buttons: 64 px tall at least, one primary blue. */
 .wall-btn {
   flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 10px;

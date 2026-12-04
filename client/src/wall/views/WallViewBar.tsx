@@ -15,7 +15,7 @@ export const WALL_VIEW_TITLE: Record<WallDoor, { title: string; sub: string }> =
   note: { title: 'Notes', sub: 'Draw · Leave a note' },
   watch: { title: 'Watch', sub: 'YouTube' },
   settings: { title: 'Settings', sub: 'Sound · Bluetooth · Display' },
-  music: { title: 'Music', sub: 'Albums · Artists · Songs' },
+  music: { title: 'Music', sub: 'Spotify · Your library' },
 };
 
 export function WallDoorIcon({ door }: { door: WallDoor | 'home' }) {

@@ -4,7 +4,8 @@ After=pipewire-pulse.service network-online.target
 
 [Service]
 # The API key is not here: spotify-key.sh has Soloist save it in ~/.local/share/soloist.
-ExecStart=%h/interface-helper/soloist --device-name "The Interface" --initial-volume 70 --cache-size 1024
+# --ws lets the helper (media.py) read what is playing and press its buttons. It asks for no password, so it must stay on 127.0.0.1.
+ExecStart=%h/interface-helper/soloist --device-name "The Interface" --initial-volume 70 --cache-size 1024 --ws 127.0.0.1:0
 Restart=always
 RestartSec=15
 

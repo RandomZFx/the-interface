@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "The Interface: Home button for YouTube",
+  "version": "1.0",
+  "description": "Puts a Home button on YouTube on the kitchen screen, and tells the Pi's helper what is playing.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAup/15kp9+NbSilDgBKDclrwPW8jhaxTO9d8eWmg3ZrRFXPh+yIerZEk65OMYZXHW14pUBj5kBrCTl1K5ffmvsddnjHGkxQ9u0VHBcyExQQktxE7aumLXS82jOTwmKzJ5bjemnM0ufPsjl/fpk6ccz5S7BKLC+h3ta2pQt0HNzhBhXcbH5yOGLJLUHUWbMKj1MyqNhdvzDq/tZjzSVDsHRXlaCtsrO/5v0X+mECpmpQPDWcLSQveuv9NNcVXrGyO/2a10a+pgWOrrq/iAkeCjXZ5lTk5bSDwJXTwtwB2+aaEFPznXWWfLr9ie1+86IJiXpz9QeuaC+t9V1vSFMb8uIwIDAQAB",
+  "host_permissions": [
+    "http://127.0.0.1:7781/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "format.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ],
+      "js": [
+        "page.js",
+        "keyboard.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

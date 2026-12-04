@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type WatchAction, type WatchState } from '../../api.ts';
-import { watchThumb } from '../home/WatchCard.tsx';
+import { watchThumb } from '../home/NowCard.tsx';
 import { setWatchActive } from './active.ts';
 import { WALL_PREVIEW } from '../preview.ts';
 import './wall-watch.css';

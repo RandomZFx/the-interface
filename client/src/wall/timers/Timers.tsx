@@ -19,6 +19,8 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
+import { mediaNow, youtubeDo } from '../media/media.ts';
+import { WALL_PREVIEW } from '../preview.ts';
 import { useTimerChime } from './chime.ts';
 import { createWallTimers, type WallTimers } from './controller.ts';
 import {
@@ -314,6 +316,11 @@ export function TimersLayer({ home }: { home: boolean }) {
   useEffect(() => {
     if (!home) actions.leaveHome();
   }, [home, actions]);
+  // A timer that rings under the YouTube window could not be stopped: the window steps aside.
+  const rings = state.ringing !== null;
+  useEffect(() => {
+    if (rings && !WALL_PREVIEW && mediaNow()?.youtube.shown) void youtubeDo('hide');
+  }, [rings]);
   const handleCancel = (timer: WallTimer) => {
     if (cancellingId === timer.id) return;
     setCancellingId(timer.id);

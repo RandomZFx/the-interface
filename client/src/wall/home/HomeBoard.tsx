@@ -3,8 +3,7 @@ import type { WallDoor, WallPanel } from '../contract.ts';
 import { usePensieveTurn, wallSlides } from '../../screens/PensieveWall.tsx';
 import { WallHeader } from './WallHeader.tsx';
 import { TodayCard } from './TodayCard.tsx';
-import { WatchCard } from './WatchCard.tsx';
-import { api } from '../../api.ts';
+import { NowCard } from './NowCard.tsx';
 import { TodoCard } from '../../todo/WallTodo.tsx';
 import { CountdownLine } from '../countdowns/CountdownLine.tsx';
 import { PhotoCard } from './PhotoCard.tsx';
@@ -39,6 +38,7 @@ export function HomeBoard({
   onRing,
   onMemories,
   onNote,
+  onWatch = () => onDoor('watch'),
   under = false,
   places = wallPlacesOn(),
 }: {
@@ -52,6 +52,8 @@ export function HomeBoard({
   onMemories?: (src: string) => void;
   /** Open the family's note board full screen (the note place). */
   onNote?: () => void;
+  /** Open YouTube, or start the waiting video with this id. */
+  onWatch?: (item?: string) => void;
   /** True while the memories viewer covers the board: it stays mounted, hidden and inert. */
   under?: boolean;
   /** The places that are on: every lane's switch, unless a test names them. */
@@ -71,12 +73,7 @@ export function HomeBoard({
       <TodoCard initial={blocks?.todo} onMore={() => onDoor('family')} />
       {shown.includes('note') ? <div className="wall-place" data-place="note"><NoteSlip note={blocks?.owlery?.note} onOpen={() => onNote?.()} /></div> : null}
       <PhotoCard block={blocks?.pensieve} index={turn} onOpen={onMemories} />
-      <WatchCard watch={blocks?.watch} onOpen={() => {
-        const watch = blocks?.watch;
-        // Nothing up yet: start the first queued video, then open the player.
-        if (watch && watch.player.status === 'idle' && watch.queue[0]) void api.panelWatchControl('play', watch.queue[0].id).catch(() => undefined);
-        onDoor('watch');
-      }} />
+      <NowCard watch={blocks?.watch} onMusic={() => onDoor('music')} onWatch={onWatch} />
       <Dock onDoor={onDoor} />
     </div>
     </WallPlacesShown.Provider>

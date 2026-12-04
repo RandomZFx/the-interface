@@ -4,7 +4,9 @@
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p ~/interface-helper ~/.config/systemd/user ~/.config/wireplumber/wireplumber.conf.d
-cp "$HERE/interface_helper.py" "$HERE"/spotify-*.sh ~/interface-helper/
+cp "$HERE"/interface_helper.py "$HERE"/media.py "$HERE"/spotify-*.sh ~/interface-helper/
+rm -rf ~/interface-helper/youtube-extension
+cp -r "$HERE/youtube-extension" ~/interface-helper/
 cp "$HERE"/interface-*.service "$HERE"/interface-*.timer ~/.config/systemd/user/
 if ! cmp -s "$HERE/no-headphone-jack.conf" ~/.config/wireplumber/wireplumber.conf.d/no-headphone-jack.conf; then
   cp "$HERE/no-headphone-jack.conf" ~/.config/wireplumber/wireplumber.conf.d/

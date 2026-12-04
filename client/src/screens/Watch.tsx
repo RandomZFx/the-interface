@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, type WatchAction, type WatchItem, type WatchState } from '../api.ts';
-import { watchThumb } from '../wall/home/WatchCard.tsx';
+import { watchThumb } from '../wall/home/NowCard.tsx';
 import { Masthead } from '../ui.tsx';
 import './watch.css';
 

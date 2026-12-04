@@ -31,7 +31,7 @@ describe('a wall screen owns its outermost style name (2026-12)', () => {
     const root = join(import.meta.dir, '../client/src');
     const sheets = [...new Glob('**/*.css').scanSync(root)].map((file) => readFileSync(join(root, file), 'utf8'));
     expect(sheets.length).toBeGreaterThan(20);
-    for (const name of ['wall-settings', 'wall-listen', 'wall-note', 'todo-door', 'wall-watch-view']) {
+    for (const name of ['wall-settings', 'wall-listen', 'wall-note', 'todo-door', 'wall-watch-view', 'wall-spotify', 'wall-now-what']) {
       const rules = sheets.flatMap((css) => css.match(new RegExp(`^\\.${name} \\{`, 'gm')) ?? []);
       expect(`${name}: ${rules.length}`).toBe(`${name}: 1`);
     }
