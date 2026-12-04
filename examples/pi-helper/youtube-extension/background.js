@@ -1,11 +1,11 @@
 // The window side of page.js: talks to the Pi's helper, and hides, shows or closes this YouTube window.
 const HELPER = 'http://127.0.0.1:7781/youtube/report';
 
-// A hidden Wayland window cannot raise itself, so the tab is moved, still playing, into a new window on top.
+// The helper raises this window itself (raise_window.py). Where the desktop will not, the tab is moved,
+// still playing, into a new window on top.
 async function front(tab) {
-  const old = await chrome.windows.get(tab.windowId);
-  if (old.state !== 'minimized') return;
-  const made = await chrome.windows.create({ tabId: tab.id, focused: true });
+  if ((await chrome.windows.get(tab.windowId)).state !== 'minimized') return;
+  const made = await chrome.windows.create({ tabId: tab.id, type: 'popup', focused: true });
   await chrome.windows.update(made.id, { state: 'fullscreen' });
 }
 async function closeAll() {

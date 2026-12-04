@@ -21,6 +21,8 @@ import time
 import urllib.request
 from collections import OrderedDict
 
+from raise_window import raise_window
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOLOIST = os.path.join(HERE, "soloist")
 EXTENSION = os.path.join(HERE, "youtube-extension")
@@ -274,7 +276,11 @@ def youtube_open(body):
         return False, "That is not a YouTube video."
     with _lock:
         if youtube_open_now() and _youtube["heard_at"]:
-            tell_youtube("open", url=WATCH + video) if video else tell_youtube("front")
+            if video:
+                tell_youtube("open", url=WATCH + video)
+            # The window's own way back (a new window) is slower, and only for a desktop that will not raise it.
+            if not raise_window(lambda app: "youtube" in app) and not video:
+                tell_youtube("front")
             return True, ""
         if youtube_open_now():
             return True, ""  # starting
