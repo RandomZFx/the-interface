@@ -13,6 +13,7 @@ only the wall's own origin (INTERFACE_ORIGINS). Standard library only.
 Run as the desktop user (a systemd --user service), so it shares the user's
 PipeWire session and Wayland display.
 """
+import glob
 import json
 import os
 import re
@@ -95,6 +96,49 @@ def audio():
         if not s["bluetooth"]:
             s["name"] = "Monitor speakers (HDMI)" if "HDMI" in s["name"] else "Headphone jack" if "Stereo" in s["name"] else s["name"]
     return {"outputs": sinks, "volume": volume, "muted": muted}
+
+
+def monitor_has_speakers():
+    """True when a connected monitor is telling the Pi it can play sound (its ELD lists a format)."""
+    for path in glob.glob("/proc/asound/card*/eld#*"):
+        try:
+            with open(path) as f:
+                m = re.search(r"^sad_count\s+(\d+)", f.read(), re.M)
+        except OSError:
+            continue
+        if m and int(m.group(1)) > 0:
+            return True
+    return False
+
+
+def find_monitor_sound():
+    """
+    WirePlumber looks at each output once, when it starts. A monitor that was still off then
+    is left out for good and sound falls to the headphone jack, so have it look again.
+    Returns True when it had to.
+    """
+    if not monitor_has_speakers():
+        return False
+    outputs = audio()["outputs"]
+    if not outputs or any("HDMI" in o["name"] for o in outputs):
+        return False
+    run(["systemctl", "--user", "restart", "wireplumber.service"])
+    return True
+
+
+def monitor_sound_loop():
+    """Every 10 s, waiting longer after each try that did not help (a minute, up to an hour)."""
+    wait = 60
+    while True:
+        pause = 10
+        try:
+            if find_monitor_sound():
+                pause, wait = wait, min(wait * 2, 3600)
+            else:
+                wait = 60
+        except Exception:  # keep the loop alive whatever one pass does
+            pass
+        time.sleep(pause)
 
 
 def set_output(sink_id):
@@ -385,4 +429,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     load_state()
     threading.Thread(target=night_loop, daemon=True).start()
+    threading.Thread(target=monitor_sound_loop, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
