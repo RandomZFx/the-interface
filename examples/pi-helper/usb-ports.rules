@@ -1,0 +1,4 @@
+# Let the desktop user turn the Pi's own USB sockets off and on, so the helper can restart a
+# touchscreen that dropped out (interface_helper.py). Installed once, with sudo:
+#   sh usb-ports.sh
+ACTION=="add|change|bind", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", DRIVER=="hub", RUN+="/bin/sh -c 'for p in /sys%p/*-port*/disable; do chgrp plugdev $$p && chmod g+w $$p; done'"

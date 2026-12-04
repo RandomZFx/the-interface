@@ -45,3 +45,4 @@ import './screens/wall-settings/note-section.css';
 import './grocery.css';
 import './calendar.css';
 import './todo/todo.css';
+import './wall/settings/touch-lost.css';

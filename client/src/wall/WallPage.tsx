@@ -23,6 +23,7 @@ import { WallFacesProvider } from './people/faces.tsx';
 import { wallPlacesOn, wallPlacesToday } from './home/places.ts';
 import { useWatchSummons } from './watch/useWatchSummons.ts';
 import { useDisplay } from './settings/useDisplay.ts';
+import { TouchLost } from './settings/TouchLost.tsx';
 import { ListenPlayer } from './music/ListenPlayer.tsx';
 import './settings/wall-settings.css';
 import './wall.css';
@@ -331,6 +332,7 @@ function WallStage() {
           )}
         {memories && <WallMemories opened={memories.opened} slides={memories.slides} onClose={closeMemories} />}
         <TimersLayer home={view === 'home'} />
+        <TouchLost />
       </div>
       <ListenPlayer />
       {dim > 0 ? <div className="wall-dim" aria-hidden="true" style={{ opacity: dim }} /> : null}

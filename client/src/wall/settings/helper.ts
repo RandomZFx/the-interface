@@ -27,6 +27,16 @@ export async function helperStatus(signal?: AbortSignal): Promise<HelperStatus |
   }
 }
 
+/** Has the touchscreen dropped off USB? Null where there is no helper (or an older one). */
+export async function touchStatus(): Promise<{ lost: boolean; tries: number } | null> {
+  try {
+    const res = await fetch(`${HELPER_URL}/touch`, { signal: AbortSignal.timeout(8000) });
+    return res.ok ? ((await res.json()) as { lost: boolean; tries: number }) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function helperDo(path: string, body: Record<string, unknown> = {}): Promise<HelperAnswer | null> {
   try {
     const res = await fetch(`${HELPER_URL}${path}`, {

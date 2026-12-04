@@ -43,6 +43,7 @@ def load_state():
         with open(STATE_PATH) as f:
             saved = json.load(f)
         _state.update({k: v for k, v in saved.items() if k in ("soft_brightness", "night")})
+        _touch["port"] = saved.get("touch_port")
     except (OSError, ValueError):
         pass
 
@@ -50,7 +51,7 @@ def load_state():
 def save_state():
     os.makedirs(os.path.dirname(STATE_PATH), exist_ok=True)
     with open(STATE_PATH, "w") as f:
-        json.dump({"soft_brightness": _state["soft_brightness"], "night": _state["night"]}, f)
+        json.dump({"soft_brightness": _state["soft_brightness"], "night": _state["night"], "touch_port": _touch["port"]}, f)
 
 
 def run(args, timeout=15):
@@ -330,6 +331,102 @@ def wake(minutes=10):
     return screen(True)
 
 
+# ── touchscreen ──────────────────────────────────────────────────────────────
+# The touch half of the monitor is a USB device of its own, so a loose cable leaves a
+# picture that does not answer a finger. Watch for that, restart its USB port (which
+# usb-ports.rules lets this user do), and let the wall say so. Software cannot push a
+# plug back in: when the cable is out, this keeps trying and the touchscreen works again
+# as soon as it is in.
+
+SYS = "/sys"
+USB_NAME = re.compile(r"^\d+-\d+(\.\d+)*$")
+_touch = {"present": False, "port": None, "lost_at": None, "tries": 0, "next_try": 0}
+
+
+def find_touch():
+    """(is a touchscreen attached, the Pi's USB port it hangs from). Direct input is bit 1 of the device's properties."""
+    for path in glob.glob(f"{SYS}/class/input/event*"):
+        try:
+            with open(f"{path}/device/properties") as f:
+                if not int(f.read().split()[-1], 16) & 2:
+                    continue
+        except (OSError, ValueError, IndexError):
+            continue
+        parts = os.path.realpath(path).split("/")
+        chain = [i for i, part in enumerate(parts) if USB_NAME.match(part)]
+        if not chain:
+            continue
+        # A Pi 4's four sockets hang from a hub on its own board (2109:3431): the socket is one step further out.
+        first = "/".join(parts[:chain[0] + 1])
+        try:
+            with open(f"{first}/idVendor") as v, open(f"{first}/idProduct") as d:
+                onboard = (v.read().strip(), d.read().strip()) == ("2109", "3431")
+        except OSError:
+            onboard = False
+        at = chain[1] if onboard and len(chain) > 1 else chain[0]
+        return True, os.path.realpath("/".join(parts[:at + 1]) + "/port")
+    return False, None
+
+
+def write_port(port, value):
+    try:
+        with open(f"{port}/disable", "w") as f:
+            f.write(value)
+        return True
+    except OSError:
+        return False
+
+
+def restart_port(port, rest=2):
+    """Turn one USB port off and on again. It is always turned back on."""
+    if not port or not os.access(f"{port}/disable", os.W_OK):
+        return False
+    try:
+        off = write_port(port, "1")
+        time.sleep(rest)
+    finally:
+        on = write_port(port, "0")
+    return off and on
+
+
+def touch_pass(now):
+    """One look. Lost for 5 s: restart the port, then again after 15 s, 30 s, a minute, and up to every 5 minutes."""
+    present, port = find_touch()
+    if present:
+        if _touch["lost_at"] is not None:
+            print(f"touchscreen back after {now - _touch['lost_at']:.0f} s and {_touch['tries']} port restarts", flush=True)
+        if port != _touch["port"]:
+            _touch["port"] = port
+            save_state()
+        _touch.update(present=True, lost_at=None, tries=0)
+        return
+    _touch["present"] = False
+    if not _touch["port"]:
+        return  # this screen has never had a touchscreen
+    if _touch["lost_at"] is None:
+        _touch.update(lost_at=now, tries=0, next_try=now + 5)
+        print("touchscreen lost", flush=True)
+    elif now >= _touch["next_try"]:
+        restart_port(_touch["port"])
+        _touch["tries"] += 1
+        _touch["next_try"] = now + min(300, 15 * 2 ** (_touch["tries"] - 1))
+
+
+def touch_loop():
+    if _touch["port"]:
+        write_port(_touch["port"], "0")  # in case this stopped between off and on
+    while True:
+        try:
+            touch_pass(time.monotonic())
+        except Exception:  # keep the loop alive whatever one pass does
+            pass
+        time.sleep(2)
+
+
+def touch():
+    return {"lost": _touch["lost_at"] is not None, "tries": _touch["tries"]}
+
+
 # ── http ─────────────────────────────────────────────────────────────────────
 
 def status():
@@ -402,6 +499,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(403, {"error": "not this origin"})
         if self.path == "/status":
             return self._send(200, status())
+        if self.path == "/touch":
+            return self._send(200, touch())
         if self.path == "/ping":
             return self._send(200, {"ok": True})
         self._send(404, {"error": "no such route"})
@@ -431,4 +530,5 @@ if __name__ == "__main__":
     load_state()
     threading.Thread(target=night_loop, daemon=True).start()
     threading.Thread(target=monitor_sound_loop, daemon=True).start()
+    threading.Thread(target=touch_loop, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

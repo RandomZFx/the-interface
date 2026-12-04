@@ -1,0 +1,9 @@
+/* The touchscreen dropped out (TouchLost.tsx): over every screen of the wall, and nothing under it is blocked. */
+.wall-touch-lost {
+  position: absolute; left: 50%; top: 24px; z-index: 130; width: max-content; max-width: 1500px; transform: translateX(-50%); pointer-events: none;
+  display: flex; flex-direction: column; gap: 6px; padding: 24px 40px; border-radius: 20px; text-align: center;
+  background: var(--soft-gold); color: var(--gold-ink); border: 2px solid var(--gold); box-shadow: var(--shadow);
+}
+.wall-touch-lost b { font: 700 34px var(--body); }
+.wall-touch-lost span { font: 500 25px var(--body); }
+.wall-touch-lost[data-back="true"] { background: var(--soft-ok); color: var(--ink); border-color: var(--accent-2); }
