@@ -18,8 +18,10 @@
  *   old or unsynced one is marked `stale` with the time it was taken, and a
  *   forecast older than two hours is no forecast.
  * - With no weather entity named (`BURROW_WEATHER_ENTITY`, e.g.
- *   `weather.forecast_home`) the feature is dormant: no key on the panel, no
- *   read of the house.
+ *   `weather.forecast_home`) but a place named (`BURROW_WEATHER_LAT` /
+ *   `BURROW_WEATHER_LON`), the weather comes from Open-Meteo instead
+ *   (`openmeteo.ts`). With neither the feature is dormant: no key on the
+ *   panel, no read of the house.
  *
  * No table, no route, nothing exported: the forecast is the house's copy,
  * read again within minutes of a restart.
@@ -35,6 +37,7 @@ import {
 } from '../../ha.ts';
 import { demoWeatherForecastDays, isMapDemo } from '../../demo/index.ts';
 import { houseTimeZone } from '../calendar/time.ts';
+import { openMeteoPlace, openMeteoWeather } from './openmeteo.ts';
 
 export const READY: boolean = true;
 
@@ -192,6 +195,8 @@ export function weatherFrom(client: HomeAssistantClient | undefined, entity: str
  * with what is held, and the next one carries the new days.
  */
 export function panelWeather(_db: DB, client: HomeAssistantClient | undefined, at: Date): WeatherView | undefined {
+  // A place named for Open-Meteo (`openmeteo.ts`) is used whenever no Home Assistant weather entity is named.
+  if (!process.env.BURROW_WEATHER_ENTITY?.trim() && openMeteoPlace()) return openMeteoWeather(at);
   const entity = weatherEntity();
   if (!client || !entity) return undefined;
   if (isMapDemo() && !process.env.BURROW_WEATHER_ENTITY?.trim()) {
