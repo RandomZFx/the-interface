@@ -446,6 +446,62 @@ def status():
     return {"audio": audio(), "bluetooth": bluetooth(), "display": display(), "music": music()}
 
 
+STARTED = time.time()
+
+
+def read_first(path, default=None):
+    try:
+        with open(path) as f:
+            return f.read()
+    except OSError:
+        return default
+
+
+def system():
+    """The Pi itself: how long it has been up, how warm and how busy it is."""
+    up = read_first("/proc/uptime", "0").split()[0]
+    temp = read_first("/sys/class/thermal/thermal_zone0/temp")
+    mem = {}
+    for line in (read_first("/proc/meminfo", "") or "").splitlines():
+        key, _, rest = line.partition(":")
+        if key in ("MemTotal", "MemAvailable"):
+            mem[key] = int(rest.split()[0]) // 1024
+    disk = shutil.disk_usage("/")
+    load = os.getloadavg()
+    return {
+        "hostname": os.uname().nodename,
+        "uptime_s": int(float(up)),
+        "load": [round(x, 2) for x in load],
+        "cpus": os.cpu_count(),
+        "cpu_temp_c": round(int(temp) / 1000, 1) if temp and temp.strip().isdigit() else None,
+        "memory_mb": {"total": mem.get("MemTotal"), "available": mem.get("MemAvailable")},
+        "disk_gb": {"total": round(disk.total / 1e9, 1), "free": round(disk.free / 1e9, 1)},
+        "helper_uptime_s": int(time.time() - STARTED),
+    }
+
+
+def report():
+    """One small summary for The Burrow, so a house agent can answer "how is the wall doing?"."""
+    st = status()
+    md = media.media()
+    sp, yt = md.get("spotify") or {}, md.get("youtube") or {}
+    now = sp.get("now") or {}
+    ytnow = yt.get("now") or {}
+    out = next((o for o in st["audio"]["outputs"] if o.get("default")), None)
+    return {
+        "system": system(),
+        "touch": touch(),
+        "display": {k: st["display"][k] for k in ("screen_on", "brightness", "night")},
+        "audio": {"volume": st["audio"]["volume"], "muted": st["audio"]["muted"], "output": out["name"] if out else None},
+        "bluetooth": {"powered": st["bluetooth"]["powered"], "connected": [d["name"] for d in st["bluetooth"]["devices"] if d.get("connected")]},
+        "services": st["music"],
+        "playing": {
+            "spotify": {"status": sp.get("status"), "title": now.get("title"), "artist": now.get("artist"), "from": (now.get("from") or {}).get("name")},
+            "youtube": {"open": bool(yt.get("open")), "title": ytnow.get("title"), "channel": ytnow.get("channel") or ytnow.get("author"), "playing": bool(ytnow.get("playing"))},
+        },
+    }
+
+
 def music():
     def active(unit):
         ok, out = run(["systemctl", "--user", "is-active", unit], timeout=5)
@@ -529,6 +585,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, media.media())
         if self.path.startswith("/media/cover/"):
             return self._picture(media.cover(self.path.rsplit("/", 1)[1]))
+        if self.path == "/report":
+            return self._send(200, report())
         if self.path == "/ping":
             return self._send(200, {"ok": True})
         self._send(404, {"error": "no such route"})

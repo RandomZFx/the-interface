@@ -24,6 +24,7 @@ import { wallPlacesOn, wallPlacesToday } from './home/places.ts';
 import { useWatchSummons } from './watch/useWatchSummons.ts';
 import { useDisplay } from './settings/useDisplay.ts';
 import { TouchLost } from './settings/TouchLost.tsx';
+import { startWallReport } from './report.ts';
 import { ListenPlayer } from './music/ListenPlayer.tsx';
 import { useWindowFollow } from './watch/useWindowFollow.ts';
 import { startMedia, useMedia, youtubeOpen } from './media/media.ts';
@@ -227,6 +228,7 @@ function WallStage() {
   const hasWindow = useMedia() !== null;
   useWatchSummons(shown !== 'watch' && !hasWindow, () => setView('watch'));
   useEffect(startMedia, []);
+  useEffect(startWallReport, []);
   useWindowFollow();
   const [youtubeAsked, setYoutubeAsked] = useState({ at: 0, problem: '' });
   const openWatch = useCallback((item?: string) => {

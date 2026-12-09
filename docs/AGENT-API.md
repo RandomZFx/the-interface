@@ -115,6 +115,7 @@ into "something went wrong", and never retry the same request.
 | `POST /api/media` | `core:write` | **multipart**, field `file`; type decided by magic bytes |
 | `GET /api/media/:id` | `core:read` | raw bytes; every module votes on who may fetch them |
 | `GET /api/me/activity` | `core:read` | the bound person's own activity — there is no `?user=` |
+| `GET /api/wall/status` | `core:read` | how the kitchen Pi is doing, from the wall's last minute report: `{ online, last_seen, seconds_since, helper: { system: { uptime_s, cpu_temp_c, load, memory_mb, disk_gb }, touch, display, audio, bluetooth, services, playing }, page }`. Kept in memory only; `online` is false after 3 quiet minutes or a restart |
 
 Nobody, Keeper included, reads another person's home screen or perch, so the
 agent lane gets no wider reach there either. A media id is the sha256 of the
@@ -400,6 +401,7 @@ and LAN only; requests carrying untrusted reverse-proxy headers (`cf-connecting-
 | `POST /api/session` | sign in with `{ username, secret }`; creates a person's cookie |
 | `DELETE /api/session` | end that cookie session |
 | `GET /api/panel` | ambient house panel payload (`tz`, `branding`, and all 8 module blocks) |
+| `POST /api/panel/wall/report` | the wall's minute report on the Pi; `BURROW_WALL_NETS` only, trimmed, kept in memory |
 | `ANY /api/panel/m/grocery/…` | grocery panel API prefix; LAN only |
 | `GET /api/panel/m/calendar/month?month=YYYY-MM` | the kitchen wall's whole month; LAN only, writes nothing |
 | `GET /api/panel/m/calendar/week?from=YYYY-MM-DD` | the kitchen wall's Week page: seven days from `from`; LAN only, writes nothing |

@@ -61,6 +61,7 @@ export const MEDIA_GATES: {
 import { namePeople } from './lib/guests.ts';
 import { encodeStatic } from './lib/static-encoding.ts';
 import type { BurrowModule, Ctx, SeasonCtx } from './module.ts';
+import { saveWallReport, wallStatus } from './wall-report.ts';
 
 /** What every surface paints: the season's name and the `data-theme` word. */
 export type HouseSeason = { name: string; theme: string };
@@ -378,6 +379,15 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
     return json({ today: today.toISOString(), tz: houseTimeZone(), season, branding: readBranding(), blocks });
   }
 
+  // The wall's minute report on the Pi (server/wall-report.ts): wall networks only, kept in memory.
+  if (path === '/api/panel/wall/report' && req.method === 'POST') {
+    if (!inNets(ip, process.env.BURROW_WALL_NETS)) throw forbidden('only the kitchen wall reports how it is doing');
+    const raw = await body<Record<string, unknown>>({ optional: true });
+    if (JSON.stringify(raw ?? {}).length > 32_000) throw badRequest('that report is too big');
+    saveWallReport(raw ?? {});
+    return json({ ok: true });
+  }
+
   if (path.startsWith('/api/panel/m/')) {
     const rest = path.slice('/api/panel/m/'.length);
     const modId = rest.split('/')[0]!;
@@ -493,6 +503,12 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
       widgets,
       ...(impersonating ? { impersonating } : {}),
     });
+  }
+
+  // How the kitchen wall's Pi is doing, from its last minute report.
+  if (path === '/api/wall/status' && req.method === 'GET') {
+    requireScope(actor, 'core:read');
+    return json(wallStatus());
   }
 
   if (path === '/api/people' && req.method === 'GET') {
