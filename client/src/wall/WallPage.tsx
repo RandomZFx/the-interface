@@ -24,7 +24,8 @@ import { wallPlacesOn, wallPlacesToday } from './home/places.ts';
 import { useWatchSummons } from './watch/useWatchSummons.ts';
 import { useDisplay } from './settings/useDisplay.ts';
 import { TouchLost } from './settings/TouchLost.tsx';
-import { startWallReport } from './report.ts';
+import { reportWallView, startWallReport } from './report.ts';
+import { startWallCommands } from './commands.ts';
 import { ListenPlayer } from './music/ListenPlayer.tsx';
 import { useWindowFollow } from './watch/useWindowFollow.ts';
 import { startMedia, useMedia, youtubeOpen } from './media/media.ts';
@@ -229,6 +230,10 @@ function WallStage() {
   useWatchSummons(shown !== 'watch' && !hasWindow, () => setView('watch'));
   useEffect(startMedia, []);
   useEffect(startWallReport, []);
+  useEffect(() => reportWallView(shown), [shown]);
+  // Commands an agent queued for the wall (Gonzi: "show the calendar", "dim the screen").
+  const showRef = useRef<(view: WallView) => void>(() => {});
+  useEffect(() => startWallCommands((v) => showRef.current(v)), []);
   useWindowFollow();
   const [youtubeAsked, setYoutubeAsked] = useState({ at: 0, problem: '' });
   const openWatch = useCallback((item?: string) => {
@@ -242,6 +247,7 @@ function WallStage() {
       window.setTimeout(() => setYoutubeAsked({ at: 0, problem: '' }), 6000);
     });
   }, [hasWindow, setView]);
+  showRef.current = (v: WallView) => (v === 'watch' ? openWatch() : setView(v));
   // Software dimming (a monitor without HDMI brightness) and tap-to-wake at night (settings/useDisplay.ts).
   const { dim } = useDisplay();
 

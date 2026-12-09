@@ -116,6 +116,8 @@ into "something went wrong", and never retry the same request.
 | `GET /api/media/:id` | `core:read` | raw bytes; every module votes on who may fetch them |
 | `GET /api/me/activity` | `core:read` | the bound person's own activity — there is no `?user=` |
 | `GET /api/wall/status` | `core:read` | how the kitchen Pi is doing, from the wall's last minute report: `{ online, last_seen, seconds_since, helper: { system: { uptime_s, cpu_temp_c, load, memory_mb, disk_gb }, touch, display, audio, bluetooth, services, playing }, page }`. Kept in memory only; `online` is false after 3 quiet minutes or a restart |
+| `GET /api/wall/now` | `core:read` | what the kitchen wall is showing, in words: `{ wall: { online, showing, screen_on, brightness, volume }, weather, calendar, tasks, dinner, groceries_needed, music, video, verse, note_board, photos }` (server/wall-now.ts) |
+| `POST /api/wall/command` | `core:write` | ask the wall to act: `{ kind: 'show', view: home\|day\|family\|house\|note\|music\|watch }`, `{ kind: 'wake' }`, `{ kind: 'screen', on }`, `{ kind: 'brightness', level: 0–100 }`, `{ kind: 'volume', level: 0–100 }`. Kept in memory for a minute; the wall carries it out within a few seconds (server/wall-commands.ts); audited as `wall.command` |
 
 Nobody, Keeper included, reads another person's home screen or perch, so the
 agent lane gets no wider reach there either. A media id is the sha256 of the
@@ -402,6 +404,7 @@ and LAN only; requests carrying untrusted reverse-proxy headers (`cf-connecting-
 | `DELETE /api/session` | end that cookie session |
 | `GET /api/panel` | ambient house panel payload (`tz`, `branding`, and all 8 module blocks) |
 | `POST /api/panel/wall/report` | the wall's minute report on the Pi; `BURROW_WALL_NETS` only, trimmed, kept in memory |
+| `GET /api/panel/wall/commands?after=` | commands queued for the wall since `after`; `BURROW_WALL_NETS` only; with no `after`, none plus where the queue is |
 | `ANY /api/panel/m/grocery/…` | grocery panel API prefix; LAN only |
 | `GET /api/panel/m/calendar/month?month=YYYY-MM` | the kitchen wall's whole month; LAN only, writes nothing |
 | `GET /api/panel/m/calendar/week?from=YYYY-MM-DD` | the kitchen wall's Week page: seven days from `from`; LAN only, writes nothing |

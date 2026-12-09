@@ -9,6 +9,12 @@ import { HELPER_URL } from './settings/helper.ts';
 
 const EVERY_MS = 60_000;
 const pageStarted = Date.now();
+let view = 'home';
+
+/** The page the wall is showing, for the report (WallPage sets it). */
+export function reportWallView(next: string): void {
+  view = next;
+}
 
 async function once(): Promise<void> {
   let report: unknown;
@@ -19,7 +25,7 @@ async function once(): Promise<void> {
   } catch {
     return;
   }
-  const page = { uptime_s: Math.round((Date.now() - pageStarted) / 1000), width: innerWidth, height: innerHeight, visible: document.visibilityState === 'visible' };
+  const page = { uptime_s: Math.round((Date.now() - pageStarted) / 1000), width: innerWidth, height: innerHeight, visible: document.visibilityState === 'visible', view };
   await call('/api/panel/wall/report', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ helper: report, page }) }).catch(() => {});
 }
 

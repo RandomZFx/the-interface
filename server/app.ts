@@ -62,6 +62,8 @@ import { namePeople } from './lib/guests.ts';
 import { encodeStatic } from './lib/static-encoding.ts';
 import type { BurrowModule, Ctx, SeasonCtx } from './module.ts';
 import { saveWallReport, wallStatus } from './wall-report.ts';
+import { queueWallCommand, readWallCommand, wallCommandsAfter } from './wall-commands.ts';
+import { wallNow } from './wall-now.ts';
 
 /** What every surface paints: the season's name and the `data-theme` word. */
 export type HouseSeason = { name: string; theme: string };
@@ -368,7 +370,8 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
   }
 
   // ── the ambient wall panel: no login, by design (ISC-12) ──
-  if (path === '/api/panel' && req.method === 'GET') {
+  // The wall's whole payload: the wall itself reads it here, and `GET /api/wall/now` reads it for agents.
+  const panelPayload = async () => {
     const today = new Date();
     const blocks: Record<string, unknown> = {};
     for (const m of MODULES) {
@@ -376,7 +379,17 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
     }
     // The wall belongs to the house, not a guest surface: it wears the house season.
     const season = houseSeason(db, { userId: null, family: true, today });
-    return json({ today: today.toISOString(), tz: houseTimeZone(), season, branding: readBranding(), blocks });
+    return { today: today.toISOString(), tz: houseTimeZone(), season, branding: readBranding(), blocks };
+  };
+  if (path === '/api/panel' && req.method === 'GET') {
+    return json(await panelPayload());
+  }
+
+  // Commands an agent queued for the wall (server/wall-commands.ts): wall networks only, read every few seconds.
+  if (path === '/api/panel/wall/commands' && req.method === 'GET') {
+    if (!inNets(ip, process.env.BURROW_WALL_NETS)) throw forbidden('only the kitchen wall reads its commands');
+    const after = url.searchParams.get('after');
+    return json(wallCommandsAfter(after && /^\d{1,16}$/.test(after) ? Number(after) : null));
   }
 
   // The wall's minute report on the Pi (server/wall-report.ts): wall networks only, kept in memory.
@@ -509,6 +522,27 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
   if (path === '/api/wall/status' && req.method === 'GET') {
     requireScope(actor, 'core:read');
     return json(wallStatus());
+  }
+
+  // What the kitchen wall is showing right now, cut down to words (server/wall-now.ts).
+  if (path === '/api/wall/now' && req.method === 'GET') {
+    requireScope(actor, 'core:read');
+    return json(wallNow(await panelPayload(), wallStatus()));
+  }
+
+  // Ask the wall to show a page, wake, sleep, or change brightness or volume (server/wall-commands.ts).
+  if (path === '/api/wall/command' && req.method === 'POST') {
+    requireScope(actor, 'core:write');
+    let command;
+    try {
+      command = readWallCommand(await body<unknown>());
+    } catch (e) {
+      throw badRequest((e as Error).message);
+    }
+    const by = actor.kind === 'user' ? actor.user.name : actor.kind === 'agent' ? actor.name : 'someone';
+    const queued = queueWallCommand(command, by);
+    audit(db, actor, 'wall.command', String(queued.id), { ...command });
+    return json({ ok: true, id: queued.id, note: wallStatus().online ? 'the wall picks it up within a few seconds' : 'queued, but the wall has not reported in the last 3 minutes' });
   }
 
   if (path === '/api/people' && req.method === 'GET') {
