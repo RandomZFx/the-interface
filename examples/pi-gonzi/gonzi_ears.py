@@ -16,13 +16,23 @@ It listens on 127.0.0.1 only and answers only the wall's own origin
                 nothing was said
   POST /stop    finish the recording now (it is still sent)
   POST /cancel  throw the recording away
-  GET  /level   {"state": "idle" | "listening", "level": 0..1, "left": ms | null}
+  POST /test    {"seconds": 6}: the meter runs, nothing is kept (Settings' mic test)
+  POST /mic     {"name": node name}: record from this microphone from now on
+  POST /gain    {"level": 0..100}: the chosen microphone's input level
+  GET  /level   {"state": "idle" | "listening" | "testing", "level": 0..1, "left": ms | null}
+  GET  /status  the microphones the Pi has, which one Gonzi uses, its input level
+
+Which microphone: the one chosen in the wall's Settings (kept in
+~/.config/gonzi-ears.json), else the first USB one. A Bluetooth speaker's own
+microphone is used only when chosen: recording through it turns the speaker's
+music down to phone-call quality. The Pi's default microphone is left alone.
 """
 import array
 import io
 import json
 import math
 import os
+import re
 import subprocess
 import threading
 import time
@@ -31,7 +41,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(os.environ.get("GONZI_EARS_PORT", "7783"))
 ORIGINS = {o.strip() for o in os.environ.get("INTERFACE_ORIGINS", "http://192.168.1.85:7780").split(",") if o.strip()}
-MIC = os.environ.get("GONZI_MIC", "").strip()
+CONFIG = os.path.expanduser("~/.config/gonzi-ears.json")
 RATE = 16000
 STEP = 1600  # 100 ms
 MAX_SECONDS = 60
@@ -83,18 +93,73 @@ def rms(samples):
     return math.sqrt(sum(s * s for s in samples) / len(samples)) / 32768.0
 
 
+def _run(args, timeout=5):
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=timeout).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def chosen():
+    try:
+        with open(CONFIG) as f:
+            name = json.load(f).get("mic")
+        return name if isinstance(name, str) else None
+    except (OSError, ValueError):
+        return None
+
+
+def mics():
+    """Every microphone PipeWire has: [{id, name, label, bluetooth}]."""
+    try:
+        dump = json.loads(_run(["pw-dump"], timeout=8) or "[]")
+    except ValueError:
+        dump = []
+    out = []
+    for o in dump:
+        props = ((o.get("info") or {}).get("props")) or {}
+        if props.get("media.class") != "Audio/Source":
+            continue
+        name = props.get("node.name") or ""
+        label = props.get("node.nick") or props.get("node.description") or name
+        label = re.sub(r"\s+(Analog|Digital)\s+(Stereo|Mono|Surround.*)$", "", label)
+        out.append({"id": o.get("id"), "name": name, "label": label, "bluetooth": name.startswith("bluez_")})
+    return out
+
+
+def current(found=None):
+    """The microphone Gonzi records from, or None when the Pi has none it may use."""
+    found = mics() if found is None else found
+    want = chosen()
+    for m in found:
+        if m["name"] == want:
+            return m
+    usb = [m for m in found if not m["bluetooth"] and "usb" in m["name"]]
+    wired = [m for m in found if not m["bluetooth"]]
+    return (usb or wired or [None])[0]
+
+
+def gain(m):
+    if not m:
+        return None
+    hit = re.search(r"Volume:\s*([0-9.]+)", _run(["wpctl", "get-volume", str(m["id"])]))
+    return round(float(hit.group(1)) * 100) if hit else None
+
+
 def mic():
-    args = ["pw-record", "--rate", str(RATE), "--channels", "1", "--format", "s16", "--latency", "100ms"]
-    if MIC:
-        args += ["--target", MIC]
+    m = current()
+    if not m:
+        raise OSError("no microphone")
+    args = ["pw-record", "--target", m["name"], "--rate", str(RATE), "--channels", "1", "--format", "s16", "--latency", "100ms"]
     return subprocess.Popen(args + ["-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0)
 
 
-def record(pause_s):
-    """Raw PCM from now until a pause, a stop or the time limit; None if nothing was said or it was cancelled."""
+def record(pause_s, test_s=0):
+    """Raw PCM from now until a pause, a stop or the time limit; None if nothing was said or it was cancelled.
+    With test_s, only the meter runs, for that long, and nothing is kept."""
     _stop.clear()
     _cancel.clear()
-    watch = PauseWatch(int(pause_s * 1000)) if pause_s > 0 else None
+    watch = PauseWatch(int(pause_s * 1000)) if pause_s > 0 and not test_s else None
     proc = mic()
     pcm = bytearray()
     t0 = time.monotonic()
@@ -108,19 +173,20 @@ def record(pause_s):
                 if not part:
                     raise OSError("the microphone stopped")
                 chunk += part
-            pcm += chunk
+            if not test_s:
+                pcm += chunk
             samples = array.array("h", chunk)
             level = rms(samples)
             now_ms = (time.monotonic() - t0) * 1000
             step = watch.step(level, now_ms) if watch else ("speaking" if level > 0.01 else "waiting")
             spoke = spoke or step == "speaking"
             with _lock:
-                _now.update(state="listening", level=round(min(1.0, level * 6), 3), left=watch.left(now_ms) if watch else None)
-            if _cancel.is_set():
+                _now.update(state="testing" if test_s else "listening", level=round(min(1.0, level * 6), 3), left=watch.left(now_ms) if watch else None)
+            if _cancel.is_set() or (test_s and now_ms >= test_s * 1000):
                 return None
             if _stop.is_set() or step == "stop" or now_ms >= MAX_SECONDS * 1000:
                 break
-            if not spoke and now_ms >= NO_SPEECH_SECONDS * 1000:
+            if not spoke and not test_s and now_ms >= NO_SPEECH_SECONDS * 1000:
                 return None
     finally:
         proc.kill()
@@ -171,6 +237,12 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/level":
             with _lock:
                 return self._send(200, dict(_now))
+        if self.path == "/status":
+            found = mics()
+            m = current(found)
+            with _lock:
+                state = _now["state"]
+            return self._send(200, {"mics": [{"name": x["name"], "label": x["label"], "bluetooth": x["bluetooth"]} for x in found], "mic": m["name"] if m else None, "gain": gain(m), "state": state})
         self._send(404, {"error": "no such route"})
 
     def do_POST(self):
@@ -186,11 +258,41 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/cancel":
             _cancel.set()
             return self._send(200, {"ok": True})
+        if self.path == "/mic":
+            name = body.get("name") if isinstance(body, dict) else None
+            if not any(m["name"] == name for m in mics()):
+                return self._send(400, {"error": "no such microphone"})
+            os.makedirs(os.path.dirname(CONFIG), exist_ok=True)
+            with open(CONFIG, "w") as f:
+                json.dump({"mic": name}, f)
+            return self._send(200, {"ok": True})
+        if self.path == "/gain":
+            level = body.get("level") if isinstance(body, dict) else None
+            m = current()
+            if not m or not isinstance(level, (int, float)):
+                return self._send(400, {"error": "no microphone, or no level"})
+            _run(["wpctl", "set-volume", str(m["id"]), f"{max(0, min(100, level)) / 100:.2f}"])
+            return self._send(200, {"ok": True, "gain": gain(m)})
+        if self.path == "/test":
+            with _lock:
+                if _now["state"] != "idle":
+                    return self._send(409, {"error": "the microphone is busy"})
+                _now["state"] = "testing"
+            seconds = body.get("seconds", 6) if isinstance(body, dict) else 6
+            seconds = min(15.0, max(1.0, float(seconds))) if isinstance(seconds, (int, float)) else 6.0
+            def run():
+                try:
+                    record(0, seconds)
+                except OSError:
+                    with _lock:
+                        _now.update(state="idle", level=0.0, left=None)
+            threading.Thread(target=run, daemon=True).start()
+            return self._send(200, {"ok": True})
         if self.path != "/listen":
             return self._send(404, {"error": "no such route"})
         with _lock:
-            if _now["state"] == "listening":
-                return self._send(409, {"error": "already listening"})
+            if _now["state"] != "idle":
+                return self._send(409, {"error": "the microphone is busy"})
             _now["state"] = "listening"
         pause = body.get("pause", 2.5) if isinstance(body, dict) else 2.5
         pause = min(6.0, max(0.0, float(pause))) if isinstance(pause, (int, float)) else 2.5

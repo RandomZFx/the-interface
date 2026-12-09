@@ -1,6 +1,6 @@
 /* SETTINGS on the wall (2026-12). Tokens only; nothing transitions a colour; touch targets 64 px and up. */
 .wall-settings { position: absolute; inset: 0; display: flex; flex-direction: column; color: var(--on-bg); }
-.wall-set-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 28px 32px 32px; }
+.wall-set-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.25fr 1fr 1fr 0.95fr; gap: 24px; padding: 28px 32px 32px; }
 .wall-set-card {
   min-height: 0; overflow: clip; display: flex; flex-direction: column; gap: 18px; padding: 30px 32px;
   border-radius: 20px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); border: 1px solid var(--line-soft);
@@ -60,3 +60,8 @@
 }
 .wall-gear svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .wall-dim { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; background: var(--wheel-black); }
+
+/* The Microphone card (MicCard.tsx): a level bar that follows the voice during a test. */
+.wall-set-meter { height: 16px; border-radius: 8px; background: var(--surface-3); overflow: clip; }
+.wall-set-meter > span { display: block; height: 100%; border-radius: 8px; background: var(--accent-2); }
+.wall-set-foot { margin-top: auto; }

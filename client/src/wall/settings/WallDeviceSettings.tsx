@@ -10,11 +10,13 @@ import {
   type HelperDevice,
   type HelperStatus,
 } from './helper.ts';
+import { MicCard } from './MicCard.tsx';
 import './wall-settings.css';
 
 /**
  * SETTINGS on the wall (2026-12): where the sound goes and how loud, Bluetooth
- * speakers and phones, and the screen's brightness and overnight sleep. Every
+ * speakers and phones, the screen's brightness and overnight sleep, and the
+ * microphone Gonzi listens through (MicCard, via the Pi's ears). Every
  * change goes to the Pi's own helper (examples/pi-helper), which answers with
  * the new state; the wall shows only what the helper says is so.
  *
@@ -141,6 +143,8 @@ export function WallDeviceSettings({ onHome }: { onHome: () => void }) {
           <p className="wall-set-hint">At night a touch wakes the screen for 10 minutes.</p>
           <button type="button" className="wall-btn" disabled={busy !== null} onClick={() => void act('off', '/display/screen', { on: false })}>Turn the screen off now</button>
         </section>
+
+        <MicCard />
       </div>
     </div>
   );
