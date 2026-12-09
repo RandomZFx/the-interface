@@ -64,6 +64,8 @@ import type { BurrowModule, Ctx, SeasonCtx } from './module.ts';
 import { saveWallReport, wallStatus } from './wall-report.ts';
 import { queueWallCommand, readWallCommand, wallCommandsAfter } from './wall-commands.ts';
 import { wallNow } from './wall-now.ts';
+import { gonziConfig, gonziDecide, GonziError, gonziSpeak, gonziTurn } from './gonzi.ts';
+import { HttpError } from './lib/http.ts';
 
 /** What every surface paints: the season's name and the `data-theme` word. */
 export type HouseSeason = { name: string; theme: string };
@@ -399,6 +401,43 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
     if (JSON.stringify(raw ?? {}).length > 32_000) throw badRequest('that report is too big');
     saveWallReport(raw ?? {});
     return json({ ok: true });
+  }
+
+  // Gonzi at the wall (server/gonzi.ts): wall networks only; this server holds the key.
+  if (path === '/api/panel/gonzi' && req.method === 'GET') {
+    return json({ ready: inNets(ip, process.env.BURROW_WALL_NETS) && gonziConfig() !== null });
+  }
+  if (path.startsWith('/api/panel/gonzi/') && req.method === 'POST') {
+    if (!inNets(ip, process.env.BURROW_WALL_NETS)) throw forbidden('only the kitchen wall talks to Gonzi');
+    const cfg = gonziConfig();
+    if (!cfg) throw new HttpError(409, 'Gonzi is not set up for the wall yet (GONZI_URL, GONZI_WALL_KEY).');
+    try {
+      if (path === '/api/panel/gonzi/turn') {
+        const conv = url.searchParams.get('conversation');
+        const parts: Uint8Array[] = [];
+        for await (const chunk of await readRequestBody(req, { format: 'binary', maxBytes: 4 * 1024 * 1024 })) parts.push(chunk);
+        const audio = Buffer.concat(parts);
+        // Magic bytes, not a name: a WAV starts RIFF....WAVE.
+        if (audio.length < 44 || audio.toString('latin1', 0, 4) !== 'RIFF' || audio.toString('latin1', 8, 12) !== 'WAVE') throw badRequest('that is not a WAV recording');
+        return json(await gonziTurn(cfg, new Uint8Array(audio), conv && /^[A-Za-z0-9_-]{1,40}$/.test(conv) ? conv : null));
+      }
+      if (path === '/api/panel/gonzi/decide') {
+        const b = await body<{ id?: unknown; decision?: unknown }>();
+        return json(await gonziDecide(cfg, typeof b.id === 'string' ? b.id : '', b.decision === 'confirm' ? 'confirm' : 'decline'));
+      }
+      if (path === '/api/panel/gonzi/speak') {
+        const b = await body<{ text?: unknown; language?: unknown }>();
+        const text = typeof b.text === 'string' ? b.text.trim() : '';
+        if (!text) throw badRequest('nothing to say');
+        const wav = await gonziSpeak(cfg, text, typeof b.language === 'string' ? b.language : 'en');
+        if (!wav) return new Response(null, { status: 204 });
+        return new Response(wav as Uint8Array<ArrayBuffer>, { headers: { 'content-type': 'audio/wav', 'cache-control': 'no-store' } });
+      }
+    } catch (e) {
+      if (e instanceof GonziError) throw new HttpError(e.status, e.message);
+      throw e;
+    }
+    throw notFound('no such Gonzi route');
   }
 
   if (path.startsWith('/api/panel/m/')) {
