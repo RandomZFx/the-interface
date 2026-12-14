@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import media
 
 PORT = int(os.environ.get("INTERFACE_HELPER_PORT", "7781"))
-ORIGINS = {o.strip() for o in os.environ.get("INTERFACE_ORIGINS", "http://192.168.1.85:7780").split(",") if o.strip()}
+ORIGINS = {o.strip() for o in os.environ.get("INTERFACE_ORIGINS", "http://192.168.4.2:7780").split(",") if o.strip()}
 STATE_PATH = os.path.expanduser("~/.config/interface-helper.json")
 MAC = re.compile(r"^[0-9A-F]{2}(:[0-9A-F]{2}){5}$")
 HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")

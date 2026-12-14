@@ -47,7 +47,7 @@ x-casaos:
   title:
     en_us: The Interface
     custom: ""
-  icon: http://192.168.1.85:7780/icon.svg
+  icon: http://192.168.4.2:7780/icon.svg
   index: /
   port_map: "7780"
   scheme: http

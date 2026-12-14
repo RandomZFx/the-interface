@@ -6,7 +6,7 @@
  * key and talks to Gonzi, so nothing on the wall page can be lifted to reach
  * Gonzi from anywhere else. Wall networks only (BURROW_WALL_NETS).
  *
- *   GONZI_URL       Gonzi's address, e.g. https://192.168.1.85:7790
+ *   GONZI_URL       Gonzi's address, e.g. https://192.168.4.2:7790
  *   GONZI_WALL_KEY  the key made in Gonzi → Admin → Integrations → Kitchen wall
  *   GONZI_CA        a file holding Gonzi's own TLS certificate (PEM): Gonzi's
  *                   certificate is its own, so the server trusts it and nothing else

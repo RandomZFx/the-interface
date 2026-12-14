@@ -40,7 +40,7 @@ import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(os.environ.get("GONZI_EARS_PORT", "7783"))
-ORIGINS = {o.strip() for o in os.environ.get("INTERFACE_ORIGINS", "http://192.168.1.85:7780").split(",") if o.strip()}
+ORIGINS = {o.strip() for o in os.environ.get("INTERFACE_ORIGINS", "http://192.168.4.2:7780").split(",") if o.strip()}
 CONFIG = os.path.expanduser("~/.config/gonzi-ears.json")
 RATE = 16000
 STEP = 1600  # 100 ms
