@@ -71,8 +71,9 @@ function positive(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
 }
 
-/** `0:00:12.34500` → 12. Null for anything that is not a duration. */
+/** `0:00:12.34500` → 12, and Immich 3's milliseconds, `12345` → 12. Null for anything that is not a duration. */
 export function durationSeconds(value: unknown): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? Math.round(value / 1000) : null;
   if (typeof value !== 'string' || !/^\d+(:\d+){0,2}(\.\d+)?$/.test(value)) return null;
   const seconds = value.split(':').reduce((sum, part) => sum * 60 + Number.parseFloat(part), 0);
   return Number.isFinite(seconds) ? Math.round(seconds) : null;
