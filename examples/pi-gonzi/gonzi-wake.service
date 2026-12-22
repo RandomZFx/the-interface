@@ -1,0 +1,13 @@
+[Unit]
+Description=The Interface: Hey Gonzi wake-word listener on the Pi microphone
+After=pipewire.service wireplumber.service gonzi-ears.service
+
+[Service]
+ExecStart=%h/gonzi-ears/venv/bin/python %h/gonzi-ears/gonzi_wake.py
+Environment=INTERFACE_ORIGINS=http://192.168.4.2:7780,http://localhost:5178
+Restart=always
+RestartSec=3
+StandardOutput=null
+
+[Install]
+WantedBy=default.target

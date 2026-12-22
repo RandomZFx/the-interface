@@ -5,6 +5,7 @@ import type { WallPlaceId } from './places.ts';
 import { HeaderWeather } from '../weather/HeaderWeather.tsx';
 import { HeaderRoomGate, useHeaderRoom } from '../weather/HeaderRoom.tsx';
 import { TimerControl } from '../timer-start/TimerControl.tsx';
+import { GonziTalk } from '../gonzi/GonziTalk.tsx';
 
 export type WallHeaderProps = {
   now: Date;
@@ -27,7 +28,8 @@ export type WallHeaderProps = {
  *
  * Two places wait on it (places.ts, run ISA wall-kit): the
  * Timer control after the timers (lane I) and the weather before the date
- * (lane D3). The weather shares the row with one running timer at most and
+ * (lane D3). Talk to Gonzi sits beside Settings when the live wall passes
+ * `onSettings` (client/src/wall/gonzi). The weather shares the row with one running timer at most and
  * never with the quiet notice (weather/HeaderRoom.tsx, the rule agreed with the
  * timers' owner): with two or more running, or the notice standing, it steps
  * out and the header is laid out exactly as with no weather, the date beside
@@ -73,9 +75,12 @@ function WallHeaderRow({ now, lost, weather, places = [], onSettings }: WallHead
           <div className="wall-clock">{clock.time}<span>{clock.half}</span></div>
         </div>
         {onSettings ? (
-          <button type="button" className="wall-gear" data-wall-settings="" aria-label="Settings: sound, Bluetooth and display" onClick={onSettings}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></svg>
-          </button>
+          <>
+            <GonziTalk />
+            <button type="button" className="wall-gear" data-wall-settings="" aria-label="Settings: sound, Bluetooth and display" onClick={onSettings}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></svg>
+            </button>
+          </>
         ) : null}
       </div>
     </header>

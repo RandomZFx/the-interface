@@ -1,0 +1,221 @@
+/**
+ * Tap-to-talk with Gonzi: the header button, and the sheet it opens over the
+ * board. A sheet that is open holds the wall (`useWallHold`). The Pi records;
+ * this page never sees a microphone.
+ */
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { WALL_PREVIEW } from '../preview.ts';
+import { useWallHold } from '../hold.ts';
+import { WALL_IDLE_MS } from '../views/auto-view.ts';
+import { earsCancel, earsLevel, earsListen, earsStatus, earsStop } from '../settings/ears.ts';
+import { failedWords, gonziDecide, gonziReady, gonziSpeak, gonziTurn, wakePause } from './calls.ts';
+import { CLOSED, MIC_BUSY, NO_EARS, NOT_CONNECTED, gonziBusy, gonziReduce, type GonziTalkState } from './flow.ts';
+import { GonziButtonView, GonziSheetView } from './GonziSheet.tsx';
+
+export function GonziTalk() {
+  const [state, setState] = useState<GonziTalkState>(CLOSED);
+  const [stage, setStage] = useState<HTMLElement | null>(null);
+  const [level, setLevel] = useState(0);
+  const [touches, setTouches] = useState(0);
+  const gen = useRef(0);
+  const conversation = useRef<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  conversation.current = state.conversationId;
+
+  useWallHold(state.open, 'gonzi-talk', touches);
+
+  useEffect(() => {
+    if (!state.open || gonziBusy(state) || state.phase === 'confirm') return undefined;
+    const id = window.setTimeout(() => {
+      gen.current += 1;
+      void earsCancel();
+      const audio = audioRef.current;
+      audioRef.current = null;
+      if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); }
+      setState(CLOSED);
+      setLevel(0);
+    }, WALL_IDLE_MS);
+    return () => window.clearTimeout(id);
+  }, [state.open, state.phase, touches]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (state.phase !== 'listening') {
+      setLevel(0);
+      return undefined;
+    }
+    const id = window.setInterval(async () => {
+      const now = await earsLevel();
+      if (now && now.state === 'listening') setLevel(now.level);
+    }, 150);
+    return () => window.clearInterval(id);
+  }, [state.phase]);
+
+  const stopAudio = () => {
+    const audio = audioRef.current;
+    audioRef.current = null;
+    if (!audio) return;
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+  };
+
+  const close = () => {
+    gen.current += 1;
+    void earsCancel();
+    stopAudio();
+    setState(CLOSED);
+    setLevel(0);
+  };
+
+  const speakReply = async (text: string, language: string, current: number) => {
+    if (!text.trim() || WALL_PREVIEW) {
+      setState((s) => gonziReduce(s, { kind: 'spoke' }));
+      return;
+    }
+    try {
+      const wav = await gonziSpeak(text, language);
+      if (current !== gen.current) return;
+      if (!wav) {
+        setState((s) => gonziReduce(s, { kind: 'spoke' }));
+        return;
+      }
+      const url = URL.createObjectURL(wav);
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      const finish = () => {
+        URL.revokeObjectURL(url);
+        if (audioRef.current === audio) audioRef.current = null;
+        if (current === gen.current) setState((s) => gonziReduce(s, { kind: 'spoke' }));
+      };
+      audio.addEventListener('ended', finish, { once: true });
+      audio.addEventListener('error', finish, { once: true });
+      audio.addEventListener('loadedmetadata', () => {
+        const ms = Number.isFinite(audio.duration) ? audio.duration * 1000 + 400 : 8000;
+        void wakePause(ms);
+      });
+      await audio.play();
+    } catch {
+      if (current === gen.current) setState((s) => gonziReduce(s, { kind: 'spoke' }));
+    }
+  };
+
+  const runTurn = async (current: number) => {
+    const ready = await gonziReady();
+    if (current !== gen.current) return;
+    if (!ready) {
+      setState((s) => gonziReduce(s, { kind: 'blocked', error: NOT_CONNECTED }));
+      return;
+    }
+    const ears = await earsStatus();
+    if (current !== gen.current) return;
+    if (!ears) {
+      setState((s) => gonziReduce(s, { kind: 'blocked', error: NO_EARS }));
+      return;
+    }
+    if (ears.state !== 'idle') {
+      setState((s) => gonziReduce(s, { kind: 'blocked', error: MIC_BUSY }));
+      return;
+    }
+    const recorded = await earsListen();
+    if (current !== gen.current) return;
+    if (recorded.kind === 'missing') {
+      setState((s) => gonziReduce(s, { kind: 'blocked', error: NO_EARS }));
+      return;
+    }
+    if (recorded.kind === 'error') {
+      setState((s) => gonziReduce(s, { kind: 'failed', error: recorded.error }));
+      return;
+    }
+    if (recorded.kind === 'empty') {
+      setState((s) => gonziReduce(s, { kind: 'empty' }));
+      return;
+    }
+    setState((s) => gonziReduce(s, { kind: 'heard' }));
+    try {
+      const turn = await gonziTurn(recorded.data, conversation.current);
+      if (current !== gen.current) return;
+      setState((s) => gonziReduce(s, {
+        kind: 'answer',
+        heard: turn.heard,
+        reply: turn.reply,
+        conversationId: turn.conversationId,
+        confirm: turn.confirm,
+        error: turn.error,
+      }));
+      const language = turn.language === 'es' ? 'es' : 'en';
+      if (turn.reply && !turn.error) await speakReply(turn.reply, language, current);
+    } catch (error) {
+      if (current !== gen.current) return;
+      setState((s) => gonziReduce(s, { kind: 'failed', error: failedWords(error) }));
+    }
+  };
+
+  const open = (found: HTMLElement | null) => {
+    if (state.open) return;
+    const current = ++gen.current;
+    setStage(found);
+    setTouches((count) => count + 1);
+    setState((s) => gonziReduce(s, { kind: 'open' }));
+    void runTurn(current);
+  };
+
+  const again = () => {
+    const current = ++gen.current;
+    setTouches((count) => count + 1);
+    setState((s) => gonziReduce(s, { kind: 'again' }));
+    void runTurn(current);
+  };
+
+  const decide = (decision: 'confirm' | 'decline') => {
+    const id = state.confirm?.id;
+    if (!id) return;
+    const current = gen.current;
+    setTouches((count) => count + 1);
+    setState((s) => gonziReduce(s, { kind: 'decide' }));
+    void (async () => {
+      try {
+        const out = await gonziDecide(id, decision);
+        if (current !== gen.current) return;
+        const result = typeof out.result === 'string' ? out.result.trim() : '';
+        if (result) {
+          setState((s) => gonziReduce(s, {
+            kind: 'answer',
+            heard: s.heard,
+            reply: result,
+            conversationId: s.conversationId,
+            confirm: null,
+            error: null,
+          }));
+          await speakReply(result, 'en', current);
+        } else {
+          setState((s) => gonziReduce(s, { kind: 'rest' }));
+        }
+      } catch (error) {
+        if (current !== gen.current) return;
+        setState((s) => gonziReduce(s, { kind: 'failed', error: failedWords(error) }));
+      }
+    })();
+  };
+
+  return (
+    <>
+      <GonziButtonView live={state.open} onOpen={open} />
+      {state.open && stage
+        ? createPortal(
+          <GonziSheetView
+            state={state}
+            level={level}
+            onClose={close}
+            onStop={() => { setTouches((count) => count + 1); void earsStop(); }}
+            onAgain={again}
+            onYes={() => decide('confirm')}
+            onNo={() => decide('decline')}
+            onTouch={() => setTouches((count) => count + 1)}
+          />,
+          stage,
+        )
+        : null}
+    </>
+  );
+}
