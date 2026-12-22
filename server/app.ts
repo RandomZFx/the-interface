@@ -65,7 +65,7 @@ import type { BurrowModule, Ctx, SeasonCtx } from './module.ts';
 import { saveWallReport, wallStatus } from './wall-report.ts';
 import { queueWallCommand, readWallCommand, wallCommandsAfter } from './wall-commands.ts';
 import { wallNow } from './wall-now.ts';
-import { gonziConfig, gonziDecide, GonziError, gonziSpeak, gonziTurn, gonziTurnStream } from './gonzi.ts';
+import { gonziConfig, gonziDecide, GonziError, gonziReminders, gonziReminderSeen, gonziSpeak, gonziTurn, gonziTurnStream } from './gonzi.ts';
 import { HttpError } from './lib/http.ts';
 
 /** What every surface paints: the season's name and the `data-theme` word. */
@@ -436,6 +436,12 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
       if (path === '/api/panel/gonzi/decide') {
         const b = await body<{ id?: unknown; decision?: unknown }>();
         return json(await gonziDecide(cfg, typeof b.id === 'string' ? b.id : '', b.decision === 'confirm' ? 'confirm' : 'decline'));
+      }
+      if (path === '/api/panel/gonzi/reminders') return json({ reminders: await gonziReminders(cfg) });
+      if (path === '/api/panel/gonzi/reminders/seen') {
+        const b = await body<{ id?: unknown }>();
+        await gonziReminderSeen(cfg, typeof b.id === 'string' ? b.id : '');
+        return json({ ok: true });
       }
       if (path === '/api/panel/gonzi/speak') {
         const b = await body<{ text?: unknown; language?: unknown }>();

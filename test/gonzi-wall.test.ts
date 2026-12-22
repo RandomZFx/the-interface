@@ -32,6 +32,8 @@ beforeAll(() => {
         return new Response(lines.map((l) => JSON.stringify(l) + '\n').join(''), { headers: { 'content-type': 'application/x-ndjson' } });
       }
       if (path === '/api/device/turn') return Response.json({ conversationId: 'c_1', reply: 'Milk is on the list.', state: 'happy', tools: ['burrow_grocery_add'], confirm: null, error: null });
+      if (path === '/api/device/reminders') return Response.json({ reminders: [{ id: 'rem_1', text: 'Water the plants', dueAt: 5 }, { id: 2 }] });
+      if (path === '/api/device/reminders/rem_1/seen') return Response.json({ ok: true });
       return Response.json({ error: 'no' }, { status: 404 });
     },
   });
@@ -63,6 +65,15 @@ async function post(path: string, body: Uint8Array<ArrayBuffer>, ip = WALL_IP) {
 }
 
 describe('Gonzi at the wall', () => {
+  test('due reminders reach the wall only, and can be closed', async () => {
+    process.env.BURROW_WALL_NETS = WALL_IP;
+    process.env.GONZI_URL = `http://127.0.0.1:${gonzi.port}`;
+    process.env.GONZI_WALL_KEY = KEY;
+    const list = await post('/api/panel/gonzi/reminders', new Uint8Array(0));
+    expect(list.json).toEqual({ reminders: [{ id: 'rem_1', text: 'Water the plants', dueAt: 5 }] });
+    expect((await post('/api/panel/gonzi/reminders', new Uint8Array(0), '203.0.113.9')).status).toBe(403);
+  });
+
   test('the key must look like a wall key, and the address must be plain', () => {
     expect(gonziConfig({ GONZI_URL: 'https://192.168.1.85:7790/x?y', GONZI_WALL_KEY: KEY })).toEqual({ url: 'https://192.168.1.85:7790', key: KEY, ca: null });
     expect(gonziConfig({ GONZI_URL: 'https://u:p@192.168.1.85:7790', GONZI_WALL_KEY: KEY })).toBeNull();

@@ -17,6 +17,7 @@
  */
 
 import { audit } from '../../../audit.ts';
+import { getUser } from '../../../auth.ts';
 import type { DB } from '../../../db.ts';
 import { HttpError, badRequest, forbidden, json, matchPath, notFound } from '../../../lib/http.ts';
 import type { Ctx, PanelApiCtx, Route, ViewCtx } from '../../../module.ts';
@@ -89,6 +90,18 @@ function phoneEditor(ctx: Ctx): { actor: Ctx['actor']; userId: string; parent: b
   if (ctx.actor.kind !== 'user' || ctx.actor.user.role === 'guest') throw forbidden('The calendar is changed by the household.');
   return { actor: ctx.actor, userId: ctx.actor.user.id, parent: isStandaloneCalendar(ctx.db) || ctx.actor.user.role === 'admin' };
 }
+/**
+ * Who an add belongs to. A person at their phone, or (on the house's own calendar only) a token bound
+ * to one of the household holding calendar:write, which is how Gonzi adds what it was asked to (2026-12).
+ * Changing and removing stay with people.
+ */
+function adderOf(ctx: Ctx): string {
+  if (ctx.actor.kind === 'agent' && ctx.actor.user_id && isStandaloneCalendar(ctx.db)) {
+    const user = getUser(ctx.db, ctx.actor.user_id);
+    if (user && user.role !== 'guest') return user.id;
+  }
+  return phoneEditor(ctx).userId;
+}
 const phoneDays = (db: DB) => (isStandaloneCalendar(db) ? { daysAhead: PHONE_DAYS_AHEAD } : {});
 
 export const ROUTES: Route[] = [
@@ -96,10 +109,10 @@ export const ROUTES: Route[] = [
   {
     method: 'POST', path: '/events', scope: 'calendar:write',
     handler: async (ctx) => {
-      const me = phoneEditor(ctx);
+      const adder = adderOf(ctx);
       const fields = readAddBody(await ctx.body(), Date.now(), { db: ctx.db, ...phoneDays(ctx.db) });
       const answer = await addEvent(ctx.db, {
-        ...fields, adder: me.userId, via: 'wall', actor: ctx.actor,
+        ...fields, adder, via: 'wall', actor: ctx.actor,
         record: (db, id, outcome) => audit(db, ctx.actor, 'calendar.wall.add', id, { via: 'phone', outcome }),
       });
       return json(answer.body, { status: answer.status });

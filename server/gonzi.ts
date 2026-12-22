@@ -176,6 +176,21 @@ export async function gonziDecide(cfg: GonziConfig, id: string, decision: 'confi
   return { status: typeof j.status === 'string' ? j.status : 'unknown', ...(typeof j.result === 'string' ? { result: j.result.slice(0, 500) } : {}) };
 }
 
+export type GonziReminder = { id: string; text: string; dueAt: number };
+
+/** Reminders that have come due and nobody has closed: the wall profile's own and the shared ones. */
+export async function gonziReminders(cfg: GonziConfig): Promise<GonziReminder[]> {
+  const r = await call(cfg, '/api/device/reminders', '{}', 'application/json', 8_000);
+  const j = (await r.json()) as { reminders?: unknown };
+  return (Array.isArray(j.reminders) ? j.reminders : []).slice(0, 10).flatMap((x: Partial<GonziReminder>) =>
+    typeof x?.id === 'string' && typeof x.text === 'string' && typeof x.dueAt === 'number' ? [{ id: x.id, text: x.text.slice(0, 300), dueAt: x.dueAt }] : []);
+}
+
+export async function gonziReminderSeen(cfg: GonziConfig, id: string): Promise<void> {
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) throw new GonziError('no such reminder', 400);
+  await call(cfg, `/api/device/reminders/${id}/seen`, '{}', 'application/json', 8_000);
+}
+
 /** Gonzi's own voice (Piper) for a reply, and how much faster to play it; null when Gonzi has no Piper voice set. */
 export async function gonziSpeak(cfg: GonziConfig, text: string, language: string): Promise<{ wav: Uint8Array; pitch: number } | null> {
   try {

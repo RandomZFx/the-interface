@@ -48,7 +48,7 @@ const isCoreAdmin = (row: ReachRow): boolean =>
  * phone's own calendar changes, which are signed by the person who made them.
  */
 const PEOPLE_ONLY = [
-  'DELETE /api/m/calendar/events/:id', 'PATCH /api/m/calendar/events/:id', 'POST /api/m/calendar/events',
+  'DELETE /api/m/calendar/events/:id', 'PATCH /api/m/calendar/events/:id',
   'POST /api/m/tasks/people/:id/pin',
 ];
 const isPeopleOnly = (row: { method: string; path: string }): boolean => PEOPLE_ONLY.includes(`${row.method} ${row.path}`);

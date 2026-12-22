@@ -141,6 +141,10 @@ export const CORE_ROUTES: RouteProbe[] = [
   // media, so it belongs in the matrix. A placeholder id answers 404.
   { group: 'core', method: 'GET', path: '/api/media/:id', admin: false, scope: 'core:read', klass: 'token' },
   { group: 'core', method: 'GET', path: '/api/me/activity', admin: false, scope: 'core:read', klass: 'token' },
+  { group: 'core', method: 'GET', path: '/api/rev', admin: false, scope: 'core:read', klass: 'token' },
+  { group: 'core', method: 'GET', path: '/api/wall/status', admin: false, scope: 'core:read', klass: 'token' },
+  { group: 'core', method: 'GET', path: '/api/wall/now', admin: false, scope: 'core:read', klass: 'token' },
+  { group: 'core', method: 'POST', path: '/api/wall/command', admin: false, scope: 'core:write', klass: 'token' },
   { group: 'core', method: 'GET', path: '/api/audit', admin: true, scope: 'core:read', klass: 'token' },
 ];
 
@@ -182,6 +186,16 @@ export function panelRoutes(): RouteProbe[] {
       klass: 'panel' as const,
       note: 'no login, LAN only, not a token route',
     },
+    // The wall's own core routes: its change stamp, what it reports and is told, and Gonzi at the wall.
+    ...['rev', 'wall/commands', 'wall/report', 'gonzi', 'gonzi/turn', 'gonzi/decide', 'gonzi/speak', 'gonzi/reminders', 'gonzi/reminders/seen'].map((path) => ({
+      group: 'core',
+      method: 'ANY',
+      path: `/api/panel/${path}`,
+      admin: false,
+      scope: '—',
+      klass: 'panel' as const,
+      note: 'no login, LAN only, not a token route',
+    })),
     ...MODULES.filter((module) => module.panelApi).map((module) => ({
       group: module.id,
       method: 'ANY',
