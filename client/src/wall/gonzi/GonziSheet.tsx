@@ -6,7 +6,7 @@
 import { gonziHow, type GonziTalkState } from './flow.ts';
 import './wall-gonzi.css';
 
-export function GonziButtonView({ live, onOpen }: { live: boolean; onOpen: (stage: HTMLElement | null) => void }) {
+export function GonziButtonView({ live, onOpen }: { live: boolean; onOpen: () => void }) {
   return (
     <button
       type="button"
@@ -14,10 +14,7 @@ export function GonziButtonView({ live, onOpen }: { live: boolean; onOpen: (stag
       data-gonzi="button"
       aria-label="Talk to Gonzi"
       aria-pressed={live}
-      onClick={(event) => {
-        const stage = event.currentTarget.closest<HTMLElement>('[data-wall="stage"]');
-        onOpen(stage);
-      }}
+      onClick={onOpen}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3a3.2 3.2 0 0 0-3.2 3.2v6.1a3.2 3.2 0 1 0 6.4 0V6.2A3.2 3.2 0 0 0 12 3z" />

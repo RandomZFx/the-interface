@@ -5,7 +5,7 @@ import type { WallPlaceId } from './places.ts';
 import { HeaderWeather } from '../weather/HeaderWeather.tsx';
 import { HeaderRoomGate, useHeaderRoom } from '../weather/HeaderRoom.tsx';
 import { TimerControl } from '../timer-start/TimerControl.tsx';
-import { GonziTalk } from '../gonzi/GonziTalk.tsx';
+import { GonziButton } from '../gonzi/door.tsx';
 
 export type WallHeaderProps = {
   now: Date;
@@ -76,7 +76,7 @@ function WallHeaderRow({ now, lost, weather, places = [], onSettings }: WallHead
         </div>
         {onSettings ? (
           <>
-            <GonziTalk />
+            <GonziButton />
             <button type="button" className="wall-gear" data-wall-settings="" aria-label="Settings: sound, Bluetooth and display" onClick={onSettings}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></svg>
             </button>

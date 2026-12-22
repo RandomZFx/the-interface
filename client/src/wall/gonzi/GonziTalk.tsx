@@ -1,17 +1,17 @@
 /**
- * Tap-to-talk with Gonzi: the header button, and the sheet it opens over the
- * board. A sheet that is open holds the wall (`useWallHold`). The Pi records;
+ * Talking with Gonzi: the sheet that the header button (door.tsx) or "Hey
+ * Gonzi" (wake.ts) opens over whatever the wall is showing. A sheet that is open holds the wall (`useWallHold`). The Pi records;
  * this page never sees a microphone.
  */
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { WALL_PREVIEW } from '../preview.ts';
 import { useWallHold } from '../hold.ts';
 import { WALL_IDLE_MS } from '../views/auto-view.ts';
 import { earsCancel, earsLevel, earsListen, earsStatus, earsStop } from '../settings/ears.ts';
 import { failedWords, gonziDecide, gonziReady, gonziSpeak, gonziTurn, wakePause } from './calls.ts';
 import { CLOSED, MIC_BUSY, NO_EARS, NOT_CONNECTED, gonziBusy, gonziReduce, type GonziTalkState } from './flow.ts';
-import { GonziButtonView, GonziSheetView } from './GonziSheet.tsx';
+import { GonziSheetView } from './GonziSheet.tsx';
+import { onGonziAsked, setGonziLive } from './door.tsx';
 import { duck, ducks } from './duck.ts';
 import { useHeyGonzi } from './wake.ts';
 import { helperDo } from '../settings/helper.ts';
@@ -20,7 +20,6 @@ import { sentenceVoice, type SentenceVoice } from './voice.ts';
 
 export function GonziTalk() {
   const [state, setState] = useState<GonziTalkState>(CLOSED);
-  const [stage, setStage] = useState<HTMLElement | null>(null);
   const [level, setLevel] = useState(0);
   const [touches, setTouches] = useState(0);
   const gen = useRef(0);
@@ -172,10 +171,9 @@ export function GonziTalk() {
     }
   };
 
-  const open = (found: HTMLElement | null) => {
+  const open = () => {
     if (state.open) return;
     const current = ++gen.current;
-    setStage(found);
     setTouches((count) => count + 1);
     setState((s) => gonziReduce(s, { kind: 'open' }));
     void runTurn(current);
@@ -227,27 +225,25 @@ export function GonziTalk() {
     void helperDo('/display/wake');
     if (mediaNow()?.youtube.shown) void youtubeDo('hide');
     if (state.open) again();
-    else open(document.querySelector<HTMLElement>('[data-wall="stage"]'));
+    else open();
   }, !WALL_PREVIEW);
 
+  const opening = useRef(open);
+  opening.current = open;
+  useEffect(() => onGonziAsked(() => opening.current()), []);
+  useEffect(() => { setGonziLive(state.open); }, [state.open]);
+
+  if (!state.open) return null;
   return (
-    <>
-      <GonziButtonView live={state.open} onOpen={open} />
-      {state.open && stage
-        ? createPortal(
-          <GonziSheetView
-            state={state}
-            level={level}
-            onClose={close}
-            onStop={() => { setTouches((count) => count + 1); void earsStop(); }}
-            onAgain={again}
-            onYes={() => decide('confirm')}
-            onNo={() => decide('decline')}
-            onTouch={() => setTouches((count) => count + 1)}
-          />,
-          stage,
-        )
-        : null}
-    </>
+    <GonziSheetView
+      state={state}
+      level={level}
+      onClose={close}
+      onStop={() => { setTouches((count) => count + 1); void earsStop(); }}
+      onAgain={again}
+      onYes={() => decide('confirm')}
+      onNo={() => decide('decline')}
+      onTouch={() => setTouches((count) => count + 1)}
+    />
   );
 }

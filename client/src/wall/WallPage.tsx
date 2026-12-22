@@ -15,6 +15,7 @@ import { HomeBoard } from './home/HomeBoard.tsx';
 import { CLOCK_TICK_MS, houseDay, houseLostLine } from './home/header.ts';
 import { createPanelReader, todaysPanel } from './home/reader.ts';
 import { buildMark, createFreshWatch, documentBuildMark, FRESH_REQUEST_MS, type FreshReloaded } from './home/fresh.ts';
+import { GonziTalk } from './gonzi/GonziTalk.tsx';
 import { WallViewHost, useWallAutoView } from './views/WallViewHost.tsx';
 import { TimersLayer, TimersProvider, useTimersNow } from './timers/Timers.tsx';
 import { wallMayReload } from './reload-rule.ts';
@@ -360,6 +361,7 @@ function WallStage() {
           )}
         {memories && <WallMemories opened={memories.opened} slides={memories.slides} onClose={closeMemories} />}
         <TimersLayer home={view === 'home'} />
+        <GonziTalk />
         <YoutubeOpening asked={youtubeAsked.at} problem={youtubeAsked.problem} />
         <TouchLost />
       </div>
