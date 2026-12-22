@@ -182,7 +182,8 @@ def ask(path, words, seconds):
         hush(int(seconds * 1000) + 2000)
         time.sleep(0.3)
         print("  … listening", flush=True)
-        if record(path, seconds) > 200:
+        # This microphone hears a quiet room at about 500.
+        if record(path, seconds) > 800:
             print("  got it")
             return
         print("  I didn't hear anything, let's try that one again.")
