@@ -2,7 +2,7 @@
  * Gonzi's sentences, spoken in order as they arrive. Each one's voice is asked
  * for at once, so the next is usually ready when the one before it ends.
  */
-export function sentenceVoice(fetchWav: (text: string) => Promise<Blob | null>, play: (wav: Blob) => Promise<void>) {
+export function sentenceVoice<T = Blob>(fetchWav: (text: string) => Promise<T | null>, play: (wav: T) => Promise<void>) {
   let chain: Promise<void> = Promise.resolve();
   let stopped = false;
   let said = 0;
@@ -26,4 +26,4 @@ export function sentenceVoice(fetchWav: (text: string) => Promise<Blob | null>, 
   };
 }
 
-export type SentenceVoice = ReturnType<typeof sentenceVoice>;
+export type SentenceVoice<T = Blob> = ReturnType<typeof sentenceVoice<T>>;

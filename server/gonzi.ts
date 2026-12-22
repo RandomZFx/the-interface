@@ -173,11 +173,12 @@ export async function gonziDecide(cfg: GonziConfig, id: string, decision: 'confi
   return { status: typeof j.status === 'string' ? j.status : 'unknown', ...(typeof j.result === 'string' ? { result: j.result.slice(0, 500) } : {}) };
 }
 
-/** Gonzi's own voice (Piper) for a reply; null when Gonzi has no Piper voice set. */
-export async function gonziSpeak(cfg: GonziConfig, text: string, language: string): Promise<Uint8Array | null> {
+/** Gonzi's own voice (Piper) for a reply, and how much faster to play it; null when Gonzi has no Piper voice set. */
+export async function gonziSpeak(cfg: GonziConfig, text: string, language: string): Promise<{ wav: Uint8Array; pitch: number } | null> {
   try {
     const r = await call(cfg, '/api/device/speak', JSON.stringify({ text: text.slice(0, 600), language: language === 'es' ? 'es' : 'en' }), 'application/json', 30_000);
-    return new Uint8Array(await r.arrayBuffer());
+    const pitch = Number(r.headers.get('x-gonzi-pitch')) || 1;
+    return { wav: new Uint8Array(await r.arrayBuffer()), pitch: Math.min(2, Math.max(0.5, pitch)) };
   } catch (e) {
     if (e instanceof GonziError && e.status === 409) return null;
     throw e;

@@ -8,8 +8,8 @@ import { WALL_PREVIEW } from '../preview.ts';
 import { useWallHold } from '../hold.ts';
 import { WALL_IDLE_MS } from '../views/auto-view.ts';
 import { earsCancel, earsLevel, earsListen, earsStatus, earsStop } from '../settings/ears.ts';
-import { failedWords, gonziDecide, gonziReady, gonziSpeak, gonziTurn, wakePause } from './calls.ts';
-import { CLOSED, MIC_BUSY, NO_EARS, NOT_CONNECTED, gonziBusy, gonziReduce, type GonziTalkState } from './flow.ts';
+import { failedWords, gonziDecide, gonziReady, gonziSpeak, gonziTurn, wakePause, type Spoken } from './calls.ts';
+import { CLOSED, FOLLOW_UP_WAIT_MS, MAX_FOLLOW_UPS, MIC_BUSY, NO_EARS, NOT_CONNECTED, gonziBusy, gonziReduce, type GonziTalkState } from './flow.ts';
 import { GonziSheetView } from './GonziSheet.tsx';
 import { onGonziAsked, setGonziLive } from './door.tsx';
 import { duck, ducks } from './duck.ts';
@@ -25,7 +25,8 @@ export function GonziTalk() {
   const gen = useRef(0);
   const conversation = useRef<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const voiceRef = useRef<SentenceVoice | null>(null);
+  const voiceRef = useRef<SentenceVoice<Spoken> | null>(null);
+  const followUps = useRef(0);
   conversation.current = state.conversationId;
 
   useWallHold(state.open, 'gonzi-talk', touches);
@@ -78,12 +79,16 @@ export function GonziTalk() {
   };
 
   /** Plays one sentence; settles when it ends, fails or is silenced. */
-  const play = async (wav: Blob): Promise<void> => {
+  const play = async ({ wav, pitch }: Spoken): Promise<void> => {
     const url = URL.createObjectURL(wav);
     const audio = new Audio(url);
     audioRef.current = audio;
+    // His character: higher and faster, the pitch not held, as the Gonzi app plays him.
+    audio.preservesPitch = false;
+    audio.defaultPlaybackRate = pitch;
+    audio.playbackRate = pitch;
     audio.addEventListener('loadedmetadata', () => {
-      const ms = Number.isFinite(audio.duration) ? audio.duration * 1000 + 400 : 8000;
+      const ms = Number.isFinite(audio.duration) ? (audio.duration / pitch) * 1000 + 400 : 8000;
       void wakePause(ms);
     });
     try {
@@ -97,34 +102,50 @@ export function GonziTalk() {
     }
   };
 
-  const newVoice = (language: string): SentenceVoice => {
+  const newVoice = (language: string): SentenceVoice<Spoken> => {
     const voice = sentenceVoice(async (text) => (WALL_PREVIEW ? null : gonziSpeak(text, language)), play);
     voiceRef.current = voice;
     return voice;
   };
 
-  /** Once the last sentence has been spoken, the sheet moves on. */
-  const afterSpeaking = async (voice: SentenceVoice, current: number) => {
+  /**
+   * Once the last sentence has been spoken he listens again, so a conversation
+   * needs no taps. A "shall I?" still waits for Yes or No.
+   */
+  const afterSpeaking = async (voice: SentenceVoice<Spoken>, current: number, asking: boolean) => {
     await voice.done();
-    if (current === gen.current) setState((s) => gonziReduce(s, { kind: 'spoke' }));
+    if (current !== gen.current) return;
+    if (asking || WALL_PREVIEW || followUps.current >= MAX_FOLLOW_UPS) {
+      setState((s) => gonziReduce(s, { kind: 'spoke' }));
+      return;
+    }
+    await new Promise((done) => window.setTimeout(done, FOLLOW_UP_WAIT_MS));
+    if (current !== gen.current) return;
+    followUps.current += 1;
+    setTouches((count) => count + 1);
+    setState((s) => gonziReduce(s, { kind: 'followup' }));
+    void runTurn(current, true);
   };
 
-  const runTurn = async (current: number) => {
-    const ready = await gonziReady();
-    if (current !== gen.current) return;
-    if (!ready) {
-      setState((s) => gonziReduce(s, { kind: 'blocked', error: NOT_CONNECTED }));
-      return;
-    }
-    const ears = await earsStatus();
-    if (current !== gen.current) return;
-    if (!ears) {
-      setState((s) => gonziReduce(s, { kind: 'blocked', error: NO_EARS }));
-      return;
-    }
-    if (ears.state !== 'idle') {
-      setState((s) => gonziReduce(s, { kind: 'blocked', error: MIC_BUSY }));
-      return;
+  const runTurn = async (current: number, followUp = false) => {
+    // A follow-up starts recording at once: the checks were made a moment ago.
+    if (!followUp) {
+      const ready = await gonziReady();
+      if (current !== gen.current) return;
+      if (!ready) {
+        setState((s) => gonziReduce(s, { kind: 'blocked', error: NOT_CONNECTED }));
+        return;
+      }
+      const ears = await earsStatus();
+      if (current !== gen.current) return;
+      if (!ears) {
+        setState((s) => gonziReduce(s, { kind: 'blocked', error: NO_EARS }));
+        return;
+      }
+      if (ears.state !== 'idle') {
+        setState((s) => gonziReduce(s, { kind: 'blocked', error: MIC_BUSY }));
+        return;
+      }
     }
     const recorded = await earsListen();
     if (current !== gen.current) return;
@@ -137,11 +158,13 @@ export function GonziTalk() {
       return;
     }
     if (recorded.kind === 'empty') {
+      // Nothing more to say: a conversation ends by itself.
+      if (followUp) return close();
       setState((s) => gonziReduce(s, { kind: 'empty' }));
       return;
     }
     setState((s) => gonziReduce(s, { kind: 'heard' }));
-    let voice: SentenceVoice | null = null;
+    let voice: SentenceVoice<Spoken> | null = null;
     try {
       const turn = await gonziTurn(recorded.data, conversation.current, (text, heard, language) => {
         if (current !== gen.current) return;
@@ -150,6 +173,8 @@ export function GonziTalk() {
         setState((s) => gonziReduce(s, { kind: 'said', heard, text }));
       });
       if (current !== gen.current) return;
+      // A noise that was not words ends a conversation too.
+      if (followUp && !turn.heard && !turn.error) return close();
       if (turn.error) stopAudio();
       setState((s) => gonziReduce(s, {
         kind: 'answer',
@@ -160,10 +185,10 @@ export function GonziTalk() {
         error: turn.error,
       }));
       if (turn.error || !turn.reply) return;
-      const spoken: SentenceVoice = voice ?? newVoice(turn.language);
+      const spoken: SentenceVoice<Spoken> = voice ?? newVoice(turn.language);
       // Nothing came sentence by sentence: say the whole reply.
       if (!spoken.count()) spoken.say(turn.reply);
-      await afterSpeaking(spoken, current);
+      await afterSpeaking(spoken, current, Boolean(turn.confirm));
     } catch (error) {
       if (current !== gen.current) return;
       stopAudio();
@@ -174,6 +199,7 @@ export function GonziTalk() {
   const open = () => {
     if (state.open) return;
     const current = ++gen.current;
+    followUps.current = 0;
     setTouches((count) => count + 1);
     setState((s) => gonziReduce(s, { kind: 'open' }));
     void runTurn(current);
@@ -181,6 +207,7 @@ export function GonziTalk() {
 
   const again = () => {
     const current = ++gen.current;
+    followUps.current = 0;
     setTouches((count) => count + 1);
     setState((s) => gonziReduce(s, { kind: 'again' }));
     void runTurn(current);
@@ -208,7 +235,7 @@ export function GonziTalk() {
           }));
           const voice = newVoice('en');
           voice.say(result);
-          await afterSpeaking(voice, current);
+          await afterSpeaking(voice, current, false);
         } else {
           setState((s) => gonziReduce(s, { kind: 'rest' }));
         }

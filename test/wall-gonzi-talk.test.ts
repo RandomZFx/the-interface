@@ -161,6 +161,16 @@ describe('Gonzi tap-to-talk · state', () => {
     expect(wakeCall(null, 101_000)).toBeNull();
   });
 
+  test('after answering he listens again, the last exchange still showing', () => {
+    let s = step(step(CLOSED, { kind: 'open' }), { kind: 'heard' });
+    s = step(s, { kind: 'answer', heard: 'what is for dinner', reply: 'Tacos.', conversationId: 'c_4', confirm: null, error: null });
+    s = step(s, { kind: 'followup' });
+    expect(s).toMatchObject({ phase: 'listening', heard: 'what is for dinner', reply: 'Tacos.', conversationId: 'c_4' });
+    s = step(step(s, { kind: 'heard' }), { kind: 'said', heard: 'and tomorrow', text: 'Soup.' });
+    expect(s.reply).toBe('Soup.');
+    expect(step(CLOSED, { kind: 'followup' })).toEqual(CLOSED);
+  });
+
   test('events that do not apply leave the sheet alone', () => {
     expect(step(CLOSED, { kind: 'heard' })).toEqual(CLOSED);
     expect(step(CLOSED, { kind: 'empty' })).toEqual(CLOSED);

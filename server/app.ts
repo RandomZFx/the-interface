@@ -432,9 +432,9 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
         const b = await body<{ text?: unknown; language?: unknown }>();
         const text = typeof b.text === 'string' ? b.text.trim() : '';
         if (!text) throw badRequest('nothing to say');
-        const wav = await gonziSpeak(cfg, text, typeof b.language === 'string' ? b.language : 'en');
-        if (!wav) return new Response(null, { status: 204 });
-        return new Response(wav as Uint8Array<ArrayBuffer>, { headers: { 'content-type': 'audio/wav', 'cache-control': 'no-store' } });
+        const spoken = await gonziSpeak(cfg, text, typeof b.language === 'string' ? b.language : 'en');
+        if (!spoken) return new Response(null, { status: 204 });
+        return new Response(spoken.wav as Uint8Array<ArrayBuffer>, { headers: { 'content-type': 'audio/wav', 'cache-control': 'no-store', 'x-gonzi-pitch': String(spoken.pitch) } });
       }
     } catch (e) {
       if (e instanceof GonziError) throw new HttpError(e.status, e.message);

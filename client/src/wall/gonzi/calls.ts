@@ -92,8 +92,10 @@ export async function gonziDecide(id: string, decision: 'confirm' | 'decline'): 
   });
 }
 
-/** Piper's WAV for a reply; null when Gonzi has no Piper voice, or 204. */
-export async function gonziSpeak(text: string, language: string): Promise<Blob | null> {
+export type Spoken = { wav: Blob; pitch: number };
+
+/** Piper's WAV for a reply, and how much faster to play it; null when Gonzi has no Piper voice, or 204. */
+export async function gonziSpeak(text: string, language: string): Promise<Spoken | null> {
   const res = await fetch('/api/panel/gonzi/speak', {
     method: 'POST',
     credentials: 'same-origin',
@@ -103,7 +105,7 @@ export async function gonziSpeak(text: string, language: string): Promise<Blob |
   });
   if (res.status === 204) return null;
   if (!res.ok) await refused(res);
-  return res.blob();
+  return { wav: await res.blob(), pitch: Number(res.headers.get('x-gonzi-pitch')) || 1 };
 }
 
 /** Pause "Hey Gonzi" while Gonzi talks back. Missing wake is fine. */

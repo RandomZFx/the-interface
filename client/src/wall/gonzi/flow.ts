@@ -36,6 +36,8 @@ export type GonziEvent =
     }
   | { kind: 'failed'; error: string }
   | { kind: 'spoke' }
+  /** He has finished answering and listens for what comes next, the last exchange still up. */
+  | { kind: 'followup' }
   | { kind: 'decide' }
   | { kind: 'rest' }
   | { kind: 'again' }
@@ -96,6 +98,9 @@ export function gonziReduce(state: GonziTalkState, event: GonziEvent): GonziTalk
     case 'spoke':
       if (state.phase !== 'speaking') return state;
       return { ...state, phase: state.confirm ? 'confirm' : 'idle' };
+    case 'followup':
+      if (state.phase !== 'speaking') return state;
+      return { ...state, phase: 'listening', confirm: null, error: null };
     case 'decide':
       if (state.phase !== 'confirm' || !state.confirm) return state;
       return { ...state, phase: 'thinking', confirm: null, error: null };
@@ -111,6 +116,11 @@ export function gonziReduce(state: GonziTalkState, event: GonziEvent): GonziTalk
 }
 
 /** Whether the sheet is in the middle of a recording or an answer: do not idle-close it. */
+/** How many times in a row he listens again before waiting for a tap or his name. */
+export const MAX_FOLLOW_UPS = 6;
+/** The speaker is a moment behind the page: listening sooner would hear the end of his own sentence. */
+export const FOLLOW_UP_WAIT_MS = 600;
+
 export function gonziBusy(state: GonziTalkState): boolean {
   return state.phase === 'listening' || state.phase === 'thinking' || state.phase === 'speaking';
 }
