@@ -37,6 +37,18 @@ export type GonziSheetViewProps = {
   onTouch: () => void;
 };
 
+/** His reply without the markdown marks: the bubble shows plain words. Stars between numbers are sums and stay. */
+export function plainReply(reply: string): string {
+  return reply
+    .replace(/```\w*\n?/g, '')
+    .replace(/`/g, '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/^\s*#{1,6}\s+/gm, '')
+    .replace(/^(\s*)\*\s+/gm, '$1• ')
+    .replace(/\*\*|__/g, '')
+    .replace(/(?<![\w*])\*(?=\S)([^*\n]*?\S)\*(?![\w*])/g, '$1');
+}
+
 /** His face for what is going on. */
 export function bearMood(state: GonziTalkState): AvatarState {
   if (state.phase === 'listening' || state.phase === 'thinking' || state.phase === 'speaking') return state.phase;
@@ -60,7 +72,7 @@ export function GonziSheetView({ state, level, onClose, onStop, onAgain, onYes, 
         {/* A long answer keeps its newest words in sight. */}
         <div className="wall-gz-body">
           {state.heard ? <p className="wall-gz-heard" data-gonzi="heard">You said: {state.heard}</p> : null}
-          {state.reply ? <p className="wall-gz-reply" data-gonzi="reply">{state.reply}</p> : null}
+          {state.reply ? <p className="wall-gz-reply" data-gonzi="reply">{plainReply(state.reply)}</p> : null}
           {state.error && state.error !== how ? <p className="wall-gz-error" data-gonzi="error" role="alert">{state.error}</p> : null}
         </div>
         {listening ? (
