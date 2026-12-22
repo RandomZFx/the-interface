@@ -361,13 +361,15 @@ def wake(minutes=10):
 # ── touchscreen ──────────────────────────────────────────────────────────────
 # The touch half of the monitor is a USB device of its own, so a loose cable leaves a
 # picture that does not answer a finger. Watch for that, restart its USB port (which
-# usb-ports.rules lets this user do), and let the wall say so. Software cannot push a
+# usb-ports.rules lets this user do), and let the wall say so. Some drop-outs only clear
+# when the Pi's USB power is cut, and a Pi 4 cuts it only with every socket off at once, so
+# that is the next step when restarting the one socket has not helped. Software cannot push a
 # plug back in: when the cable is out, this keeps trying and the touchscreen works again
 # as soon as it is in.
 
 SYS = "/sys"
 USB_NAME = re.compile(r"^\d+-\d+(\.\d+)*$")
-_touch = {"present": False, "port": None, "lost_at": None, "tries": 0, "next_try": 0}
+_touch = {"present": False, "port": None, "lost_at": None, "tries": 0, "next_try": 0, "all_at": 0, "all_wait": 0}
 
 
 def find_touch():
@@ -416,8 +418,42 @@ def restart_port(port, rest=2):
     return off and on
 
 
+def all_ports():
+    """Every socket of a Pi 4, USB 2 and USB 3, or nothing on any other machine."""
+    try:
+        with open(f"{SYS}/bus/usb/devices/1-1/idVendor") as v, open(f"{SYS}/bus/usb/devices/1-1/idProduct") as d:
+            if (v.read().strip(), d.read().strip()) != ("2109", "3431"):
+                return []
+    except OSError:
+        return []
+    ports = glob.glob(f"{SYS}/bus/usb/devices/1-1:1.0/1-1-port*") + glob.glob(f"{SYS}/bus/usb/devices/2-0:1.0/usb2-port*")
+    return sorted(port for port in ports if os.access(f"{port}/disable", os.W_OK))
+
+
+def usb_drive():
+    """Is a disk on USB? Its power must not be cut under it."""
+    return any("/usb" in os.path.realpath(path) for path in glob.glob(f"{SYS}/block/sd*"))
+
+
+def restart_all(rest=6):
+    """Cut the Pi's USB power and restore it: the same as unplugging the screen. The camera and microphone blink too."""
+    ports = all_ports()
+    if not ports or usb_drive():
+        return False
+    print("touchscreen: restarting every USB port", flush=True)
+    try:
+        for port in ports:
+            write_port(port, "1")
+        time.sleep(rest)
+    finally:
+        for port in ports:
+            write_port(port, "0")
+    return True
+
+
 def touch_pass(now):
-    """One look. Lost for 5 s: restart the port, then again after 15 s, 30 s, a minute, and up to every 5 minutes."""
+    """One look. Lost for 5 s: restart the port, then again after 15 s, 30 s, a minute, and up to every 5 minutes.
+    From the third try, restart every port instead, at most after 5 minutes, then 10, 20, 40 and once an hour."""
     present, port = find_touch()
     if present:
         if _touch["lost_at"] is not None:
@@ -431,17 +467,22 @@ def touch_pass(now):
     if not _touch["port"]:
         return  # this screen has never had a touchscreen
     if _touch["lost_at"] is None:
-        _touch.update(lost_at=now, tries=0, next_try=now + 5)
+        _touch.update(lost_at=now, tries=0, next_try=now + 5, all_at=0, all_wait=0)
         print("touchscreen lost", flush=True)
     elif now >= _touch["next_try"]:
-        restart_port(_touch["port"])
         _touch["tries"] += 1
+        if _touch["tries"] >= 3 and now >= _touch["all_at"] and restart_all():
+            _touch["all_wait"] = min(3600, max(300, _touch["all_wait"] * 2))
+            _touch["all_at"] = now + _touch["all_wait"]
+        else:
+            restart_port(_touch["port"])
         _touch["next_try"] = now + min(300, 15 * 2 ** (_touch["tries"] - 1))
 
 
 def touch_loop():
-    if _touch["port"]:
-        write_port(_touch["port"], "0")  # in case this stopped between off and on
+    for port in [_touch["port"], *all_ports()]:  # in case this stopped between off and on
+        if port:
+            write_port(port, "0")
     while True:
         try:
             touch_pass(time.monotonic())

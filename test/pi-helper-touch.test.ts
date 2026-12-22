@@ -59,3 +59,55 @@ print(json.dumps(out))
     rmSync(sys, { recursive: true, force: true });
   }
 });
+
+test('when restarting its own port does not help, every Pi port goes off and on, ever more rarely', () => {
+  const sys = mkdtempSync(join(tmpdir(), 'pi-sys-'));
+  try {
+    const hub = join(sys, 'bus/usb/devices/1-1');
+    const ports = [
+      join(sys, 'bus/usb/devices/1-1:1.0/1-1-port1'),
+      join(sys, 'bus/usb/devices/1-1:1.0/1-1-port3'),
+      join(sys, 'bus/usb/devices/2-0:1.0/usb2-port1'),
+    ];
+    mkdirSync(hub, { recursive: true });
+    writeFileSync(join(hub, 'idVendor'), '2109\n');
+    writeFileSync(join(hub, 'idProduct'), '3431\n');
+    for (const port of ports) {
+      mkdirSync(port, { recursive: true });
+      writeFileSync(join(port, 'disable'), '0');
+    }
+    const run = Bun.spawnSync(['python3', '-B', '-c', `
+import json, os, sys
+sys.path.insert(0, ${JSON.stringify(join(import.meta.dir, '../examples/pi-helper'))})
+import interface_helper as h
+h.SYS = ${JSON.stringify(sys)}
+h.print = lambda *a, **k: None
+h.time.sleep = lambda s: None
+h._touch['port'] = h.SYS + '/bus/usb/devices/1-1:1.0/1-1-port3'
+alls = []
+real = h.restart_all
+def spy():
+    done = real()
+    if done: alls.append(now)
+    return done
+h.restart_all = spy
+for now in range(0, 9000, 2): h.touch_pass(now)
+out = {'alls': alls}
+# a disk on USB: its power is never cut
+disk = h.SYS + '/devices/usb1/1-1/1-1.2/block/sda'
+os.makedirs(disk); os.makedirs(h.SYS + '/block'); os.symlink(disk, h.SYS + '/block/sda')
+out['withDisk'] = real()
+print(json.dumps(out))
+`]);
+    expect(run.stderr.toString()).toBe('');
+    const out = JSON.parse(run.stdout.toString());
+    expect(out.alls[0]).toBeLessThan(60);
+    const gaps = out.alls.slice(1).map((at: number, i: number) => at - out.alls[i]);
+    expect(gaps.length).toBeGreaterThanOrEqual(4);
+    for (const [i, least] of [300, 600, 1200, 2400].entries()) expect(gaps[i]).toBeGreaterThanOrEqual(least);
+    expect(out.withDisk).toBe(false);
+    for (const port of ports) expect(readFileSync(join(port, 'disable'), 'utf8')).toBe('0');
+  } finally {
+    rmSync(sys, { recursive: true, force: true });
+  }
+});
