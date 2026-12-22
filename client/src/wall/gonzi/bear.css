@@ -1,0 +1,53 @@
+/* How Gonzi moves: copied from his app (gonzi: web/src/styles.css). Colours are tokens. */
+
+.gonzi svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 6px var(--g-shadow)); }
+.gonzi * { transform-box: fill-box; transform-origin: center; }
+.gonzi .g-line { fill: none; stroke: var(--g-eye); stroke-linecap: round; }
+.gonzi .g-fluff { fill: none; stroke: var(--g-fur-light); stroke-width: 3; stroke-linecap: round; opacity: 0.8; }
+.gonzi .g-bob { animation: g-bob 3.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.gonzi .g-eye { animation: g-blink 5.5s infinite; }
+.gonzi .g-ear-left { transform-origin: 80% 80%; }
+.gonzi .g-ear-right { transform-origin: 20% 80%; }
+.gonzi .g-think circle { fill: var(--g-cream); stroke: var(--g-fur-deep); stroke-width: 2; animation: g-pop-in 1.8s ease-in-out infinite; }
+.gonzi .g-think circle:nth-child(2) { animation-delay: 0.2s; }
+.gonzi .g-think circle:nth-child(3) { animation-delay: 0.4s; }
+.gonzi .g-zzz text, .gonzi .g-question { font: 800 22px system-ui, sans-serif; fill: var(--g-rose); }
+.gonzi .g-zzz text { animation: g-float 2.6s ease-in-out infinite; }
+.gonzi .g-zzz text:nth-child(2) { animation-delay: 0.5s; font-size: 18px; }
+.gonzi .g-zzz text:nth-child(3) { animation-delay: 1s; font-size: 14px; }
+.gonzi .g-question { font-size: 40px; animation: g-wobble 1.2s ease-in-out infinite; }
+.gonzi .g-float-hearts path { fill: var(--g-rose); animation: g-float 1.6s ease-in-out infinite; }
+.gonzi .g-float-hearts path:nth-child(2) { animation-delay: 0.4s; }
+.gonzi .g-float-hearts path:nth-child(3) { animation-delay: 0.8s; }
+.gonzi .g-listen-ring { fill: none; stroke: var(--g-rose-soft); stroke-width: 4; animation: g-ring 1.6s ease-out infinite; }
+.gonzi[data-state='listening'] .g-ear-left { animation: g-perk-left 1.6s ease-in-out infinite; }
+.gonzi[data-state='listening'] .g-ear-right { animation: g-perk-right 1.6s ease-in-out infinite; }
+.gonzi[data-state='thinking'] .g-bob { animation: g-tilt 2.4s ease-in-out infinite; }
+.gonzi[data-state='thinking'] .g-brow-right { transform: translateY(-3px); }
+.gonzi[data-state='speaking'] .g-talk { animation: g-talk 0.26s ease-in-out infinite alternate; }
+.gonzi[data-state='speaking'] .g-bob { animation-duration: 1.4s; }
+.gonzi[data-state='happy'] .g-bob { animation: g-hop 0.7s ease-out 2; }
+.gonzi[data-state='excited'] .g-bob { animation: g-hop 0.55s ease-out infinite; }
+.gonzi[data-state='excited'] .g-heart-eye { animation: g-beat 0.55s ease-in-out infinite; }
+.gonzi[data-state='confused'] .g-bob { transform: rotate(-8deg); animation: none; }
+.gonzi[data-state='confused'] .g-brow-left { transform: translateY(-5px) rotate(-10deg); }
+.gonzi[data-state='confused'] .g-brow-right { transform: translateY(2px) rotate(8deg); }
+.gonzi[data-state='sleeping'] .g-bob { animation: g-breathe 4s ease-in-out infinite; }
+.gonzi[data-state='sleeping'] svg { filter: saturate(0.85) drop-shadow(0 4px 6px var(--g-shadow)); }
+@keyframes g-bob { 50% { transform: translateY(-2.5%); } }
+@keyframes g-blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.08); } }
+@keyframes g-tilt { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(4deg); } }
+@keyframes g-talk { from { transform: scaleY(1); } to { transform: scaleY(0.35); } }
+@keyframes g-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-9%) scale(1.03, 0.97); } }
+@keyframes g-breathe { 50% { transform: scale(1.025); } }
+@keyframes g-beat { 50% { transform: scale(1.2); } }
+@keyframes g-perk-left { 50% { transform: rotate(-12deg); } }
+@keyframes g-perk-right { 50% { transform: rotate(12deg); } }
+@keyframes g-ring { from { opacity: 0.9; transform: scale(0.9); } to { opacity: 0; transform: scale(1.08); } }
+@keyframes g-float { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+@keyframes g-pop-in { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes g-wobble { 50% { transform: rotate(12deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gonzi, .gonzi * { animation: none !important; }
+}

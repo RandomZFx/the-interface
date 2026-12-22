@@ -1,8 +1,10 @@
 /**
- * Tap Gonzi on the kitchen wall: the header's button and the sheet it opens.
+ * Tap Gonzi on the kitchen wall: the header's button, and the bear with his
+ * speech bubble that it brings up in the corner, the board still showing.
  * Plain functions of their props, so every look can be checked directly.
  * Touch surfaces are HTML buttons; the mic mark is a picture inside them.
  */
+import { Bear, type AvatarState } from './Bear.tsx';
 import { gonziHow, type GonziTalkState } from './flow.ts';
 import './wall-gonzi.css';
 
@@ -35,6 +37,13 @@ export type GonziSheetViewProps = {
   onTouch: () => void;
 };
 
+/** His face for what is going on. */
+export function bearMood(state: GonziTalkState): AvatarState {
+  if (state.phase === 'listening' || state.phase === 'thinking' || state.phase === 'speaking') return state.phase;
+  if (state.phase === 'blocked' || state.error) return 'confused';
+  return state.phase === 'idle' && state.reply ? 'happy' : 'idle';
+}
+
 export function GonziSheetView({ state, level, onClose, onStop, onAgain, onYes, onNo, onTouch }: GonziSheetViewProps) {
   const how = gonziHow(state);
   const listening = state.phase === 'listening';
@@ -43,60 +52,42 @@ export function GonziSheetView({ state, level, onClose, onStop, onAgain, onYes, 
   const bar = Math.min(100, Math.round(Math.sqrt(Math.max(0, level)) * 100));
   return (
     <div className="wall-gz" data-gonzi="layer" data-phase={state.phase}>
-      <button
-        type="button"
-        className="wall-gz-scrim"
-        data-gonzi="scrim"
-        data-no-press=""
-        aria-label="Close Gonzi"
-        disabled={listening || state.phase === 'thinking' || state.phase === 'speaking'}
-        onClick={onClose}
-      />
-      <section className="wall-gz-sheet" data-gonzi="sheet" role="dialog" aria-modal="true" aria-label="Talk to Gonzi" onPointerDown={onTouch}>
-        <div className="wall-gz-head">
-          <h1 className="wall-gz-title">
-            <span>Gonzi</span>
-            <em data-gonzi="how" aria-live="polite">{how}</em>
-          </h1>
-          <button type="button" className="wall-gz-close" data-gonzi="close" onClick={onClose}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
-            Close
-          </button>
-        </div>
+      <section className="wall-gz-bubble" data-gonzi="sheet" role="dialog" aria-label="Talk to Gonzi" onPointerDown={onTouch}>
+        <button type="button" className="wall-gz-close" data-gonzi="close" aria-label="Close Gonzi" onClick={onClose}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+        </button>
+        <em className="wall-gz-how" data-gonzi="how" aria-live="polite">{how}</em>
+        {/* A long answer keeps its newest words in sight. */}
         <div className="wall-gz-body">
-          {listening ? (
-            <div className="wall-gz-meter" data-gonzi="meter" aria-hidden="true">
-              <span style={{ width: `${bar}%` }} />
-            </div>
-          ) : null}
           {state.heard ? <p className="wall-gz-heard" data-gonzi="heard">You said: {state.heard}</p> : null}
           {state.reply ? <p className="wall-gz-reply" data-gonzi="reply">{state.reply}</p> : null}
-          {state.error ? (
-            <p className="wall-gz-error" data-gonzi="error" role="alert">
-              <span className="wall-gz-error-mark" aria-hidden="true">!</span>
-              {state.error}
-            </p>
-          ) : null}
+          {state.error && state.error !== how ? <p className="wall-gz-error" data-gonzi="error" role="alert">{state.error}</p> : null}
         </div>
-        <div className="wall-gz-actions">
-          {listening ? (
-            <button type="button" className="wall-gz-action wall-gz-action-primary" data-gonzi="stop" onClick={onStop}>
-              I'm done
-            </button>
-          ) : null}
-          {confirm ? (
-            <>
-              <button type="button" className="wall-gz-action wall-gz-action-primary" data-gonzi="yes" onClick={onYes}>Yes</button>
-              <button type="button" className="wall-gz-action" data-gonzi="no" onClick={onNo}>No</button>
-            </>
-          ) : null}
-          {canAgain ? (
-            <button type="button" className="wall-gz-action wall-gz-action-primary" data-gonzi="again" onClick={onAgain}>
-              Talk again
-            </button>
-          ) : null}
-        </div>
+        {listening ? (
+          <div className="wall-gz-meter" data-gonzi="meter" aria-hidden="true">
+            <span style={{ width: `${bar}%` }} />
+          </div>
+        ) : null}
+        {listening || confirm || canAgain ? (
+          <div className="wall-gz-actions">
+            {listening ? (
+              <button type="button" className="wall-gz-action" data-gonzi="stop" onClick={onStop}>I'm done</button>
+            ) : null}
+            {confirm ? (
+              <>
+                <button type="button" className="wall-gz-action wall-gz-action-primary" data-gonzi="yes" onClick={onYes}>Yes</button>
+                <button type="button" className="wall-gz-action" data-gonzi="no" onClick={onNo}>No</button>
+              </>
+            ) : null}
+            {canAgain ? (
+              <button type="button" className="wall-gz-action wall-gz-action-primary" data-gonzi="again" onClick={onAgain}>Talk again</button>
+            ) : null}
+          </div>
+        ) : null}
       </section>
+      <div className="wall-gz-bear" data-gonzi="bear">
+        <Bear state={bearMood(state)} size={340} />
+      </div>
     </div>
   );
 }

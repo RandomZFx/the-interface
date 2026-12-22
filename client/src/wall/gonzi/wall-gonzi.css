@@ -2,12 +2,12 @@
    THE KITCHEN WALL — tap to talk with Gonzi (2026-12).
 
    The header button sits on the jewel ground, so its mark takes --ink on a
-   cream pill (it paints its own surface). The sheet paints cream, so its
-   words take --ink*. Every colour is a token; nothing transitions a colour;
+   cream pill (it paints its own surface). The bubble is Gonzi's own pink, with
+   his own ink (--g-*). Every colour is a token; nothing transitions a colour;
    no text is under 20 px; everything a finger presses is 64 px or more.
 
-   Stacking, on the stage: the scrim (43) and the sheet (44) sit under the
-   timers' list, same as the timer sheet, so a ringing timer still shows.
+   Stacking, on the stage: he sits at 43, under the timers' list, so a ringing
+   timer still shows.
    ============================================================ */
 
 .wall-gz-button {
@@ -22,68 +22,38 @@
 .wall-gz-button[aria-pressed="true"] { background: var(--soft-accent); color: var(--accent-ink); }
 .wall-gz-button:focus-visible { outline: 3px solid var(--on-accent); outline-offset: 4px; }
 
-.wall-gz { position: absolute; inset: 0; z-index: 43; pointer-events: auto; }
-.wall-gz-scrim {
-  position: absolute; inset: 0; margin: 0; padding: 0; border: 0; background-color: var(--backdrop);
-  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+/* The bear and his bubble sit in the corner; the board behind stays lit and works. */
+.wall-gz {
+  position: absolute; z-index: 43; right: 40px; bottom: 24px; display: flex; align-items: flex-end; gap: 12px; pointer-events: none;
 }
-.wall-gz-scrim:disabled { cursor: default; }
-.wall-gz-sheet {
-  position: absolute; z-index: 44; left: 480px; top: 140px; width: 960px; height: 800px; box-sizing: border-box;
-  display: flex; flex-direction: column; gap: 24px; padding: 36px 44px 32px;
-  border-radius: 20px; background: var(--surface); color: var(--ink); font-family: var(--body);
-  box-shadow: var(--shadow); border: 1px solid var(--line-soft); overflow: clip;
+.wall-gz-bear { flex: none; pointer-events: none; }
+.wall-gz-bubble {
+  position: relative; box-sizing: border-box; min-width: 420px; max-width: 700px; max-height: 760px; margin-bottom: 170px;
+  display: flex; flex-direction: column; gap: 12px; padding: 28px 32px; pointer-events: auto;
+  border-radius: 32px 32px 6px 32px; background: var(--g-bubble); color: var(--g-ink); font-family: var(--body);
+  box-shadow: var(--shadow); overflow: clip;
 }
-.wall-gz-sheet :where(button) {
+.wall-gz-bubble :where(button) {
   font: inherit; margin: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none;
 }
-
-.wall-gz-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
-.wall-gz-title {
-  min-width: 0; display: flex; flex-direction: column; gap: 8px; margin: 0;
-  font-size: 40px; font-weight: 700; letter-spacing: -.01em; color: var(--ink);
-}
-.wall-gz-title > em {
-  font-style: normal; font-size: 24px; font-weight: 500; line-height: 1.3; color: var(--ink-2);
-}
+.wall-gz-bubble button:focus-visible { outline: 3px solid var(--g-ink); outline-offset: 4px; }
 .wall-gz-close {
-  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 12px;
-  min-width: 72px; min-height: 72px; padding: 0 28px;
-  border: 2px solid var(--line); border-radius: 16px; background: var(--surface-2); color: var(--ink);
-  font-size: 26px; font-weight: 600;
+  position: absolute; top: 12px; right: 12px; width: 72px; height: 72px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; background: var(--g-bubble-2); color: var(--g-ink);
 }
-.wall-gz-close svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; pointer-events: none; }
-.wall-gz-sheet :is(.wall-gz-close, .wall-gz-action):focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 4px; }
-
-.wall-gz-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 18px; overflow: clip; }
-.wall-gz-meter {
-  flex: none; height: 18px; border-radius: 9px; background: var(--surface-3); overflow: clip;
+.wall-gz-close svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; pointer-events: none; }
+.wall-gz-how {
+  flex: none; min-height: 48px; padding-right: 80px; font-style: normal; font-size: 24px; font-weight: 500; line-height: 1.3; color: var(--g-ink-2);
 }
-.wall-gz-meter > span { display: block; height: 100%; border-radius: 9px; background: var(--accent-2); }
-.wall-gz-heard {
-  margin: 0; font-size: 22px; font-weight: 500; line-height: 1.35; color: var(--ink-2);
-}
-.wall-gz-reply {
-  margin: 0; font-size: 32px; font-weight: 600; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere;
-}
-.wall-gz-error {
-  display: flex; align-items: flex-start; gap: 14px; margin: 0;
-  font-size: 24px; font-weight: 500; line-height: 1.3; color: var(--ink);
-}
-.wall-gz-error-mark {
-  flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
-  border: 3px solid var(--accent-ink); color: var(--accent-ink); font-size: 26px; font-weight: 700;
-}
-
-.wall-gz-actions { flex: none; display: flex; gap: 16px; }
+.wall-gz-body { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; overflow: clip; }
+.wall-gz-heard { margin: 0; font-size: 22px; font-weight: 500; line-height: 1.35; color: var(--g-ink-2); }
+.wall-gz-reply, .wall-gz-error { margin: 0; font-size: 32px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.wall-gz-error { font-size: 26px; }
+.wall-gz-meter { flex: none; height: 14px; border-radius: 7px; background: var(--g-bubble-2); overflow: clip; }
+.wall-gz-meter > span { display: block; height: 100%; border-radius: 7px; background: var(--g-rose); }
+.wall-gz-actions { flex: none; display: flex; gap: 16px; margin-top: 8px; }
 .wall-gz-action {
-  flex: 1; min-height: 72px; padding: 0 24px; border-radius: 16px;
-  border: 2px solid var(--line); background: var(--surface-2); color: var(--ink);
-  font-size: 28px; font-weight: 600;
+  flex: 1; min-height: 72px; padding: 0 24px; border: 0; border-radius: 20px; background: var(--g-bubble-2); color: var(--g-ink);
+  font-size: 28px; font-weight: 700;
 }
-.wall-gz-action-primary { border-color: var(--accent); background: var(--accent); color: var(--on-fill); }
-
-@media (prefers-reduced-motion: no-preference) {
-  .wall-gz[data-phase="listening"] .wall-gz-title > em { animation: wall-gz-pulse 1.6s var(--ease-in-out) infinite; }
-}
-@keyframes wall-gz-pulse { 50% { opacity: 0.65; } }
+.wall-gz-action-primary { background: var(--g-ink-2); color: var(--g-shine); }

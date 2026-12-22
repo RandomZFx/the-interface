@@ -560,3 +560,28 @@
       touches nothing else. If a theme needs a layout change, the design
       is wrong, not the theme.
    ============================================================ */
+
+/* Gonzi the bear (client/src/wall/gonzi/Bear.tsx), the same colours as in his own app. */
+:root {
+  --g-fur: #f3b4c6;
+  --g-fur-light: #fad3de;
+  --g-fur-deep: #e294ab;
+  --g-cream: #f9e8de;
+  --g-blush: #ee9cb4;
+  --g-nose: #c8607d;
+  --g-eye: #4b2a22;
+  --g-eye-deep: #7a4632;
+  --g-mouth: #8f2f4c;
+  --g-tongue: #f08fa8;
+  --g-rose: #c9587a;
+  --g-rose-soft: #e89ab1;
+  --g-camo-1: #f4c3cf;
+  --g-camo-2: #e7a6b8;
+  --g-camo-3: #d4899f;
+  --g-shine: #ffffff;
+  --g-shadow: rgba(150, 60, 90, 0.18);
+  --g-bubble: #fdf1f4;
+  --g-bubble-2: #f4d5de;
+  --g-ink: #4b2a22;
+  --g-ink-2: #8a3f58;
+}
