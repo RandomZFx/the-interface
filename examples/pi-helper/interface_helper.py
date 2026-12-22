@@ -264,10 +264,20 @@ def bt_discoverable(on, seconds=180):
 
 # ── display ──────────────────────────────────────────────────────────────────
 
+_ddc_lock = threading.Lock()   # one request to the monitor at a time: two at once collide
+_seen_lock = threading.Lock()
+_seen = {}                     # VCP code → (when to ask again, what it said)
+
+
 def ddc(*args, timeout=10):
     if not shutil.which("ddcutil"):
         return False, "ddcutil missing"
-    return run(["ddcutil", "--noverify", *args], timeout=timeout)
+    with _ddc_lock:
+        out = run(["ddcutil", "--noverify", *args], timeout=timeout)
+    if args[0] == "setvcp":
+        with _seen_lock:
+            _seen.pop(args[1], None)
+    return out
 
 
 def vcp(code):
@@ -276,9 +286,20 @@ def vcp(code):
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
+def remembered(code):
+    """A monitor reading, asked for again after ten minutes (a minute if it failed) or once it is set here.
+    Every page asks for the settings once a minute; the monitor need not hear of it."""
+    with _seen_lock:
+        until, value = _seen.get(code, (0, None))
+        if time.monotonic() >= until:
+            value = vcp(code)
+            _seen[code] = (time.monotonic() + (600 if value else 60), value)
+        return value
+
+
 def display():
-    bright = vcp("10")
-    vol = vcp("62")
+    bright = remembered("10")
+    vol = remembered("62")
     return {
         "brightness": round(bright[0] * 100 / max(1, bright[1])) if bright else _state["soft_brightness"],
         "hardware_brightness": bright is not None,
@@ -291,7 +312,7 @@ def display():
 
 def set_brightness(level):
     level = max(5, min(100, int(level)))
-    cur = vcp("10")
+    cur = remembered("10")
     if cur:
         ok, out = ddc("setvcp", "10", str(round(level * cur[1] / 100)))
         if ok:
@@ -304,7 +325,7 @@ def set_brightness(level):
 
 
 def set_monitor_volume(level):
-    cur = vcp("62")
+    cur = remembered("62")
     if not cur:
         return False, "This monitor does not take volume over HDMI."
     ok, out = ddc("setvcp", "62", str(round(max(0, min(100, int(level))) * cur[1] / 100)))
