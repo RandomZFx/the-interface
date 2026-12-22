@@ -15,7 +15,7 @@ fi
 "$HOME/gonzi-ears/venv/bin/pip" install -q --upgrade pip
 # Wheels only: numpy 1.x has no cp313 aarch64 wheel and compiling it on the Pi takes forever.
 "$HOME/gonzi-ears/venv/bin/pip" install -q --only-binary=:all: numpy onnxruntime
-"$HOME/gonzi-ears/venv/bin/pip" install -q openwakeword
+"$HOME/gonzi-ears/venv/bin/pip" install -q openwakeword==0.4.0
 systemctl --user daemon-reload
 systemctl --user enable --now gonzi-ears.service
 systemctl --user restart gonzi-ears.service

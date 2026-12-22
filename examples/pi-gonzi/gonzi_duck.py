@@ -1,8 +1,8 @@
 """
-Turns the Pi's other sound down while Gonzi listens and talks, and back up
-after: Spotify, AirPlay, anything else playing through PipeWire. The wall's own
-browser is left alone, because Gonzi's voice comes from it; the wall turns its
-own music down (client/src/wall/gonzi/duck.ts).
+Mutes the Pi's other sound while Gonzi listens and talks, so the microphone
+does not pick up the music, and brings it back after: Spotify, AirPlay, anything else playing through PipeWire. The wall's own
+browser is left alone, because Gonzi's voice comes from it; the wall mutes its
+own music (client/src/wall/gonzi/duck.ts).
 
 Each app's volume from before is kept in ~/.config/gonzi-duck.json until it is
 put back, so a restart mid-sentence does not leave the music quiet. A volume
@@ -16,8 +16,8 @@ import threading
 import time
 
 SAVED = os.path.expanduser("~/.config/gonzi-duck.json")
-# wpctl's scale is cubic: 0.4 of a volume is about 24 dB quieter.
-FRACTION = 0.4
+# How much of an app's volume is left while ducked: none.
+FRACTION = 0.0
 # A wall that went away mid-talk must not leave the house quiet. It asks again while it is still talking.
 LASTS_SECONDS = 90
 

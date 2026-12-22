@@ -13,6 +13,9 @@ import { failedWords, gonziDecide, gonziReady, gonziSpeak, gonziTurn, wakePause 
 import { CLOSED, MIC_BUSY, NO_EARS, NOT_CONNECTED, gonziBusy, gonziReduce, type GonziTalkState } from './flow.ts';
 import { GonziButtonView, GonziSheetView } from './GonziSheet.tsx';
 import { duck, ducks } from './duck.ts';
+import { useHeyGonzi } from './wake.ts';
+import { helperDo } from '../settings/helper.ts';
+import { mediaNow, youtubeDo } from '../media/media.ts';
 import { sentenceVoice, type SentenceVoice } from './voice.ts';
 
 export function GonziTalk() {
@@ -217,6 +220,15 @@ export function GonziTalk() {
       }
     })();
   };
+
+  // "Hey Gonzi" does what the button does, and first makes sure the sheet can be seen.
+  useHeyGonzi(() => {
+    if (state.open && state.phase !== 'idle' && state.phase !== 'blocked') return;
+    void helperDo('/display/wake');
+    if (mediaNow()?.youtube.shown) void youtubeDo('hide');
+    if (state.open) again();
+    else open(document.querySelector<HTMLElement>('[data-wall="stage"]'));
+  }, !WALL_PREVIEW);
 
   return (
     <>

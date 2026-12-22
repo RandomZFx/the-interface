@@ -51,7 +51,8 @@ _error = None
 def ears_busy():
     """True while a tap recording or mic test holds the microphone."""
     try:
-        with urllib.request.urlopen(EARS + "/status", timeout=0.4) as r:
+        # /level, not /status: /status asks PipeWire for every microphone, far too much to do all day.
+        with urllib.request.urlopen(EARS + "/level", timeout=0.4) as r:
             state = json.load(r).get("state")
         return state in ("listening", "testing")
     except (OSError, ValueError, urllib.error.URLError):
@@ -91,7 +92,19 @@ def load_model():
     if not MODEL_PATH.is_file():
         raise FileNotFoundError(f"wake model missing: {MODEL_PATH}")
     from openwakeword.model import Model
-    return Model(wakeword_models=[str(MODEL_PATH)], inference_framework="onnx")
+    try:
+        return Model(wakeword_models=[str(MODEL_PATH)], inference_framework="onnx")
+    except TypeError:
+        # openwakeword 0.4, the newest that installs on the Pi's Python.
+        return Model(wakeword_model_paths=[str(MODEL_PATH)])
+
+
+def forget(model):
+    """Push out what the model last heard, so it cannot fire again on it after a pause."""
+    import numpy as np
+    silence = np.zeros(CHUNK, dtype=np.int16)
+    for _ in range(40):
+        model.predict(silence)
 
 
 def score_of(pred):
@@ -140,6 +153,7 @@ def listen_loop():
             continue
         if proc is None:
             try:
+                forget(model)
                 proc = capture()
             except OSError:
                 time.sleep(1)
@@ -208,6 +222,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._origin_ok():
             return self._send(403, {"error": "not this origin"})
+        # Asked twice a second by the wall, so it does no work.
+        if self.path == "/heard":
+            with _lock:
+                return self._send(200, {"heard": _heard_at is not None, "at": _heard_at})
+        if self.path != "/status":
+            return self._send(404, {"error": "no such route"})
         found = mics()
         m = wake_mic(found)
         with _lock:
@@ -223,11 +243,7 @@ class Handler(BaseHTTPRequestHandler):
                 "at": heard_at,
                 "score": _score,
             }
-        if self.path == "/status":
-            return self._send(200, body)
-        if self.path == "/heard":
-            return self._send(200, {"heard": heard_at is not None, "at": heard_at})
-        self._send(404, {"error": "no such route"})
+        self._send(200, body)
 
     def do_POST(self):
         origin = self.headers.get("Origin")

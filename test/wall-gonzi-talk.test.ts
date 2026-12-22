@@ -12,6 +12,7 @@ import {
 } from '../client/src/wall/gonzi/flow.ts';
 import { readTurn } from '../client/src/wall/gonzi/calls.ts';
 import { duck, ducks, DUCKED_VOLUME, musicVolume } from '../client/src/wall/gonzi/duck.ts';
+import { wakeCall } from '../client/src/wall/gonzi/wake.ts';
 import { sentenceVoice } from '../client/src/wall/gonzi/voice.ts';
 import { GonziButtonView, GonziSheetView } from '../client/src/wall/gonzi/GonziSheet.tsx';
 import { WallHeader } from '../client/src/wall/home/WallHeader.tsx';
@@ -151,6 +152,13 @@ describe('Gonzi tap-to-talk · state', () => {
       globalThis.fetch = real;
     }
     expect(asked).toEqual(['http://127.0.0.1:7783/duck {"on":true}', 'http://127.0.0.1:7783/duck {"on":false}']);
+  });
+
+  test('"Hey Gonzi" is acted on only when it was just said', () => {
+    expect(wakeCall({ heard: true, at: 100 }, 101_000)).toBe('act');
+    expect(wakeCall({ heard: true, at: 100 }, 200_000)).toBe('stale');
+    expect(wakeCall({ heard: false, at: null }, 101_000)).toBeNull();
+    expect(wakeCall(null, 101_000)).toBeNull();
   });
 
   test('events that do not apply leave the sheet alone', () => {
