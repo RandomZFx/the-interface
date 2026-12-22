@@ -4,7 +4,7 @@
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p ~/gonzi-ears/models ~/.config/systemd/user
-cp "$HERE/gonzi_ears.py" "$HERE/gonzi_duck.py" "$HERE/gonzi_wake.py" ~/gonzi-ears/
+cp "$HERE/gonzi_ears.py" "$HERE/gonzi_duck.py" "$HERE/gonzi_wake.py" "$HERE/gonzi_voices.py" ~/gonzi-ears/
 cp "$HERE/gonzi-ears.service" "$HERE/gonzi-wake.service" ~/.config/systemd/user/
 if [ -f "$HERE/models/hey_gonzi.onnx" ]; then
   cp "$HERE/models/hey_gonzi.onnx" ~/gonzi-ears/models/

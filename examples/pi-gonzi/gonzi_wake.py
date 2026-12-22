@@ -11,6 +11,9 @@ POST /pause covers Gonzi talking back so his own voice does not wake him.
 
 The wall hook (Hey Gonzi = tap) is separate: poll GET /heard and POST /ack.
 
+Voices taught with gonzi_voices.py can also wake him when the general model is
+unsure; they never stop anyone else from waking him.
+
   GET  /status  ready, model, mic, paused, ears, heard, score, and recent tries
                 (the last times the score rose, for tuning GONZI_WAKE_THRESHOLD)
   GET  /heard   {heard, at}  — does not clear
@@ -119,6 +122,48 @@ def score_of(pred):
     return float(max(pred.values()))
 
 
+VOICES = Path(os.environ.get("GONZI_VOICES", str(HERE / "voices"))).expanduser()
+# The general model must at least stir before a taught voice is asked about.
+STIR = float(os.environ.get("GONZI_WAKE_STIR", "0.02"))
+
+_voices = (None, None, 0.0)  # (file time, verifier, how sure it must be)
+
+
+def taught():
+    """The voices learned by gonzi_voices.py and how sure to be, or (None, 0); read again when retrained."""
+    global _voices
+    try:
+        at = (VOICES / "verifier.json").stat().st_mtime
+    except OSError:
+        _voices = (None, None, 0.0)
+        return None, 0.0
+    if at != _voices[0]:
+        try:
+            import pickle
+            bar = float(json.loads((VOICES / "verifier.json").read_text())["bar"])
+            _voices = (at, pickle.loads((VOICES / "verifier.pkl").read_bytes()), bar)
+        except Exception as e:
+            print(f"voices not loaded: {e}", file=sys.stderr)
+            _voices = (at, None, 0.0)
+    return _voices[1], _voices[2]
+
+
+def known_voice(model, value):
+    """How sure a taught voice is that this was the call, 0..1."""
+    verifier, _ = taught()
+    if verifier is None or value < STIR:
+        return 0.0
+    try:
+        return float(verifier.predict_proba(model.preprocessor.get_features(model.model_inputs["hey_gonzi"]))[0][-1])
+    except Exception:
+        return 0.0
+
+
+def is_call(value, voice, bar):
+    """One frame's verdict: the general model, or a voice it was taught."""
+    return value >= THRESHOLD or (bar > 0 and value >= STIR and voice >= bar)
+
+
 def listen_loop():
     global _ready, _error, _score, _heard_at
     model = None
@@ -179,6 +224,8 @@ def listen_loop():
         except Exception:
             continue
         value = score_of(pred)
+        voice = known_voice(model, value)
+        bar = taught()[1]
         now = time.monotonic()
         with _lock:
             _score = round(value, 3)
@@ -188,7 +235,7 @@ def listen_loop():
                 else:
                     _recent.append([round(time.time()), _score])
                     del _recent[:-20]
-        if value >= THRESHOLD:
+        if is_call(value, voice, bar):
             streak += 1
         else:
             streak = 0
@@ -253,6 +300,7 @@ class Handler(BaseHTTPRequestHandler):
                 "at": heard_at,
                 "score": _score,
                 "recent": list(_recent),
+                "voices": sorted(d.name for d in VOICES.glob("*") if d.is_dir()),
             }
         self._send(200, body)
 
