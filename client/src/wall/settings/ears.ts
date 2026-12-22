@@ -54,7 +54,7 @@ export type EarsListen =
  * Record one thing said; answers when the room goes quiet (`pause` seconds)
  * or when `/stop` is posted. Up to a minute. 204 is nothing said.
  */
-export async function earsListen(pause = 2.5, signal?: AbortSignal): Promise<EarsListen> {
+export async function earsListen(pause = 1.5, signal?: AbortSignal): Promise<EarsListen> {
   try {
     const res = await fetch(`${EARS_URL}/listen`, {
       method: 'POST',
