@@ -29,6 +29,30 @@ export async function gonziReady(): Promise<boolean> {
   }
 }
 
+export type GonziDue = { id: string; text: string; dueAt: number };
+
+// Plain fetches: `call` counts a POST as a change and would refresh the board at every check.
+const post = (path: string, body: unknown) =>
+  fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(10_000) });
+
+/** Reminders that are due; null when nothing answered. */
+export async function gonziReminders(): Promise<GonziDue[] | null> {
+  try {
+    const res = await post('/api/panel/gonzi/reminders', {});
+    return res.ok ? ((await res.json()) as { reminders: GonziDue[] }).reminders : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function gonziReminderSeen(id: string): Promise<void> {
+  try {
+    await post('/api/panel/gonzi/reminders/seen', { id });
+  } catch {
+    /* still due: the next check brings it back */
+  }
+}
+
 type TurnLine =
   | { type: 'heard'; heard: string; language: string }
   | { type: 'say'; text: string }

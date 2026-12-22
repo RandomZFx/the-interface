@@ -57,3 +57,10 @@
   font-size: 28px; font-weight: 700;
 }
 .wall-gz-action-primary { background: var(--g-ink-2); color: var(--g-shine); }
+
+/* A due reminder, in the same bubble. */
+.wall-gz-when { flex: none; font-style: normal; font-size: 24px; font-weight: 500; line-height: 1.3; color: var(--g-ink-2); }
+.wall-gz-done {
+  min-width: 200px; min-height: 72px; padding: 0 32px; border: 0; border-radius: 999px; background: var(--g-rose); color: var(--g-shine);
+  font-size: 28px; font-weight: 700;
+}

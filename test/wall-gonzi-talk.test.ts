@@ -11,6 +11,7 @@ import {
   CLOSED, HEARD_NOTHING, NO_EARS, NOT_CONNECTED, gonziBusy, gonziHow, gonziReduce, type GonziTalkState,
 } from '../client/src/wall/gonzi/flow.ts';
 import { readTurn } from '../client/src/wall/gonzi/calls.ts';
+import { GonziReminderView, reminderLabel } from '../client/src/wall/gonzi/GonziReminder.tsx';
 import { duck, ducks, DUCKED_VOLUME, musicVolume } from '../client/src/wall/gonzi/duck.ts';
 import { nextAsk, wakeCall } from '../client/src/wall/gonzi/wake.ts';
 import { sentenceVoice } from '../client/src/wall/gonzi/voice.ts';
@@ -240,5 +241,21 @@ describe('Hey Gonzi · how often the wall asks', () => {
     expect(nextAsk(0, true)).toBeLessThanOrEqual(400);
     expect(nextAsk(9, true)).toBeLessThanOrEqual(2000);
     expect(nextAsk(9, false)).toBe(60_000);
+  });
+});
+
+describe('a due reminder on the wall', () => {
+  const now = new Date(2026, 11, 22, 15, 0).getTime();
+  test('says when it was due, and plainly when it is old', () => {
+    expect(reminderLabel(now - 60_000, now)).toBe('Reminder · 2:59 PM');
+    expect(reminderLabel(now - 3 * 3_600_000, now)).toBe('Reminder · from earlier today, 12:00 PM');
+    expect(reminderLabel(now - 86_400_000, now)).toBe('Reminder · from Monday, Dec 21, 3:00 PM');
+  });
+
+  test('shows the text, how many wait, and a way to close it', () => {
+    const html = renderToStaticMarkup(createElement(GonziReminderView, { due: { id: 'r', text: 'Water the plants.', dueAt: now }, more: 2, onDone: () => {} }));
+    expect(html).toContain('Water the plants.');
+    expect(html).toContain('2 more after this one');
+    expect(html).toContain('Got it');
   });
 });

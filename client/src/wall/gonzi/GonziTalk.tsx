@@ -16,6 +16,7 @@ import { duck, ducks } from './duck.ts';
 import { useHeyGonzi } from './wake.ts';
 import { helperDo } from '../settings/helper.ts';
 import { mediaNow, youtubeDo } from '../media/media.ts';
+import { GonziReminder } from './GonziReminder.tsx';
 import { sentenceVoice, type SentenceVoice } from './voice.ts';
 
 export function GonziTalk() {
@@ -271,7 +272,8 @@ export function GonziTalk() {
   useEffect(() => onGonziAsked(() => opening.current()), []);
   useEffect(() => { setGonziLive(state.open); }, [state.open]);
 
-  if (!state.open) return null;
+  // A due reminder waits its turn while he is in a conversation.
+  if (!state.open) return <GonziReminder />;
   return (
     <GonziSheetView
       state={state}
