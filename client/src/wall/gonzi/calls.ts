@@ -27,14 +27,61 @@ export async function gonziReady(): Promise<boolean> {
   }
 }
 
-export async function gonziTurn(audio: Blob, conversationId: string | null): Promise<GonziReply> {
-  const q = conversationId && /^[A-Za-z0-9_-]{1,40}$/.test(conversationId) ? `?conversation=${encodeURIComponent(conversationId)}` : '';
-  return call<GonziReply>(`/api/panel/gonzi/turn${q}`, {
+type TurnLine =
+  | { type: 'heard'; heard: string; language: string }
+  | { type: 'say'; text: string }
+  | ({ type: 'done' } & GonziReply)
+  | { type: 'failed'; error: string };
+
+/**
+ * One turn. `onSay` gets each sentence as Gonzi finishes writing it; the
+ * answer is the whole reply, once he is done.
+ */
+export async function gonziTurn(
+  audio: Blob,
+  conversationId: string | null,
+  onSay: (text: string, heard: string, language: string) => void,
+): Promise<GonziReply> {
+  const q = conversationId && /^[A-Za-z0-9_-]{1,40}$/.test(conversationId) ? `&conversation=${encodeURIComponent(conversationId)}` : '';
+  const res = await fetch(`/api/panel/gonzi/turn?stream=1${q}`, {
     method: 'POST',
+    credentials: 'same-origin',
     headers: { 'content-type': 'audio/wav' },
     body: audio,
     signal: AbortSignal.timeout(120_000),
   });
+  if (!res.ok) await refused(res);
+  return readTurn(res, onSay);
+}
+
+/** The server's lines (server/gonzi.ts), or one whole object from a server that does not stream. */
+export async function readTurn(res: Response, onSay: (text: string, heard: string, language: string) => void): Promise<GonziReply> {
+  if (!res.headers.get('content-type')?.includes('ndjson') || !res.body) return (await res.json()) as GonziReply;
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let held = '';
+  let heard = '';
+  let language = 'en';
+  for (;;) {
+    const { done, value } = await reader.read();
+    held += value ? decoder.decode(value, { stream: true }) : '';
+    const parts = held.split('\n');
+    held = done ? '' : (parts.pop() ?? '');
+    for (const part of parts) {
+      if (!part.trim()) continue;
+      const line = JSON.parse(part) as TurnLine;
+      if (line.type === 'heard') ({ heard, language } = line);
+      else if (line.type === 'say') onSay(line.text, heard, language);
+      else if (line.type === 'failed') throw new Error(line.error);
+      else if (line.type === 'done') return line;
+    }
+    if (done) throw new Error("Gonzi didn't finish answering.");
+  }
+}
+
+async function refused(res: Response): Promise<never> {
+  const body = (await res.json().catch(() => null)) as { message?: unknown } | null;
+  throw new Error(typeof body?.message === 'string' ? body.message : `Gonzi said no (${res.status}).`);
 }
 
 export async function gonziDecide(id: string, decision: 'confirm' | 'decline'): Promise<{ status: string; result?: string }> {
@@ -55,10 +102,7 @@ export async function gonziSpeak(text: string, language: string): Promise<Blob |
     signal: AbortSignal.timeout(30_000),
   });
   if (res.status === 204) return null;
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { message?: unknown } | null;
-    throw new Error(typeof body?.message === 'string' ? body.message : `Gonzi said no (${res.status}).`);
-  }
+  if (!res.ok) await refused(res);
   return res.blob();
 }
 

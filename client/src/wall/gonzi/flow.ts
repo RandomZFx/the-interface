@@ -24,6 +24,8 @@ export type GonziEvent =
   | { kind: 'blocked'; error: string }
   | { kind: 'empty' }
   | { kind: 'heard' }
+  /** One sentence of an answer that is still being written. */
+  | { kind: 'said'; heard: string; text: string }
   | {
       kind: 'answer';
       heard: string;
@@ -68,8 +70,12 @@ export function gonziReduce(state: GonziTalkState, event: GonziEvent): GonziTalk
     case 'heard':
       if (state.phase !== 'listening') return state;
       return { ...state, phase: 'thinking', error: null };
+    case 'said':
+      if (state.phase === 'thinking') return { ...state, phase: 'speaking', heard: event.heard, reply: event.text, error: null };
+      if (state.phase === 'speaking') return { ...state, reply: `${state.reply} ${event.text}` };
+      return state;
     case 'answer': {
-      if (state.phase !== 'thinking') return state;
+      if (state.phase !== 'thinking' && state.phase !== 'speaking') return state;
       const conversationId = event.conversationId ?? state.conversationId;
       if (event.error) {
         return { ...state, phase: 'idle', heard: event.heard, reply: event.reply, conversationId, confirm: null, error: event.error };

@@ -42,14 +42,14 @@ export class GonziError extends Error {
   }
 }
 
-async function call(cfg: GonziConfig, path: string, body: BodyInit, type: string, timeoutMs: number): Promise<Response> {
+async function call(cfg: GonziConfig, path: string, body: BodyInit, type: string, timeoutMs: number, stop?: AbortSignal): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(`${cfg.url}${path}`, {
       method: 'POST',
       headers: { authorization: `Bearer ${cfg.key}`, 'x-gonzi': '1', 'content-type': type },
       body,
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: stop ? AbortSignal.any([stop, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
       ...(cfg.ca ? { tls: { ca: cfg.ca } } : {}),
     } as RequestInit);
   } catch {
@@ -73,17 +73,20 @@ export type GonziReply = {
   error: string | null;
 };
 
-/** What was said (a WAV) → what Gonzi heard → Gonzi's whole answer. */
-export async function gonziTurn(cfg: GonziConfig, audio: Uint8Array, conversationId: string | null): Promise<GonziReply> {
-  const heardRes = await call(cfg, '/api/device/hear', audio as Uint8Array<ArrayBuffer>, 'audio/wav', 60_000);
-  const heard = (await heardRes.json()) as { text?: unknown; language?: unknown };
-  const text = typeof heard.text === 'string' ? heard.text.trim() : '';
-  const language = heard.language === 'es' ? 'es' : 'en';
-  if (!text) return { heard: '', language, conversationId, reply: '', state: 'idle', tools: [], confirm: null, error: null };
-  const turnRes = await call(cfg, '/api/device/turn', JSON.stringify({ text, language, ...(conversationId ? { conversationId } : {}) }), 'application/json', 120_000);
-  const t = (await turnRes.json()) as Partial<GonziReply>;
+async function hear(cfg: GonziConfig, audio: Uint8Array): Promise<{ text: string; language: 'en' | 'es' }> {
+  const res = await call(cfg, '/api/device/hear', audio as Uint8Array<ArrayBuffer>, 'audio/wav', 60_000);
+  const heard = (await res.json()) as { text?: unknown; language?: unknown };
+  return { text: typeof heard.text === 'string' ? heard.text.trim() : '', language: heard.language === 'es' ? 'es' : 'en' };
+}
+
+function ask(cfg: GonziConfig, text: string, language: string, conversationId: string | null, stream: boolean, stop?: AbortSignal): Promise<Response> {
+  const body = JSON.stringify({ text, language, ...(conversationId ? { conversationId } : {}), ...(stream ? { stream: true } : {}) });
+  return call(cfg, '/api/device/turn', body, 'application/json', 120_000, stop);
+}
+
+function replyFrom(t: Partial<GonziReply>, heard: string, language: string, conversationId: string | null): GonziReply {
   return {
-    heard: text,
+    heard,
     language,
     conversationId: typeof t.conversationId === 'string' ? t.conversationId : conversationId,
     reply: typeof t.reply === 'string' ? t.reply : '',
@@ -92,6 +95,74 @@ export async function gonziTurn(cfg: GonziConfig, audio: Uint8Array, conversatio
     confirm: t.confirm && typeof t.confirm.id === 'string' && typeof t.confirm.summary === 'string' ? { id: t.confirm.id, summary: t.confirm.summary } : null,
     error: typeof t.error === 'string' ? t.error : null,
   };
+}
+
+const nothingHeard = (language: string, conversationId: string | null): GonziReply => ({ heard: '', language, conversationId, reply: '', state: 'idle', tools: [], confirm: null, error: null });
+
+/** What was said (a WAV) → what Gonzi heard → Gonzi's whole answer. */
+export async function gonziTurn(cfg: GonziConfig, audio: Uint8Array, conversationId: string | null): Promise<GonziReply> {
+  const { text, language } = await hear(cfg, audio);
+  if (!text) return nothingHeard(language, conversationId);
+  const res = await ask(cfg, text, language, conversationId, false);
+  return replyFrom((await res.json()) as Partial<GonziReply>, text, language, conversationId);
+}
+
+async function* lines(body: AsyncIterable<Uint8Array>): AsyncGenerator<string> {
+  const decoder = new TextDecoder();
+  let held = '';
+  for await (const chunk of body) {
+    held += decoder.decode(chunk, { stream: true });
+    const parts = held.split('\n');
+    held = parts.pop() ?? '';
+    for (const part of parts) if (part.trim()) yield part;
+  }
+  if (held.trim()) yield held;
+}
+
+/**
+ * The same turn, told as it happens, one JSON object a line: `heard`, a `say`
+ * for each sentence Gonzi finishes writing, then `done` with the whole reply,
+ * or `failed`. Hearing happens before this returns, so a wall that Gonzi
+ * cannot hear gets an ordinary error.
+ */
+export async function gonziTurnStream(cfg: GonziConfig, audio: Uint8Array, conversationId: string | null): Promise<ReadableStream<Uint8Array>> {
+  const { text, language } = await hear(cfg, audio);
+  const stop = new AbortController();
+  return new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const enc = new TextEncoder();
+      const line = (o: object) => {
+        try {
+          controller.enqueue(enc.encode(`${JSON.stringify(o)}\n`));
+        } catch {}
+      };
+      try {
+        if (!text) return line({ type: 'done', ...nothingHeard(language, conversationId) });
+        line({ type: 'heard', heard: text, language });
+        const res = await ask(cfg, text, language, conversationId, true, stop.signal);
+        // A Gonzi that does not stream answers with one object: that is the whole turn.
+        if (!res.headers.get('content-type')?.includes('ndjson') || !res.body) {
+          return line({ type: 'done', ...replyFrom((await res.json()) as Partial<GonziReply>, text, language, conversationId) });
+        }
+        for await (const raw of lines(res.body as unknown as AsyncIterable<Uint8Array>)) {
+          const event = JSON.parse(raw) as Partial<GonziReply> & { type?: unknown; text?: unknown };
+          if (event.type === 'say' && typeof event.text === 'string') line({ type: 'say', text: event.text.slice(0, 600) });
+          else if (event.type === 'done') return line({ type: 'done', ...replyFrom(event, text, language, conversationId) });
+          else if (event.type === 'failed') break;
+        }
+        line({ type: 'failed', error: "Gonzi didn't finish answering." });
+      } catch (e) {
+        line({ type: 'failed', error: e instanceof GonziError ? e.message : "Gonzi didn't finish answering." });
+      } finally {
+        try {
+          controller.close();
+        } catch {}
+      }
+    },
+    cancel() {
+      stop.abort();
+    },
+  });
 }
 
 /** "Yes, do it" or "no" to a "shall I?" Gonzi asked on the wall. */

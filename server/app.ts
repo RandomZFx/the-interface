@@ -64,7 +64,7 @@ import type { BurrowModule, Ctx, SeasonCtx } from './module.ts';
 import { saveWallReport, wallStatus } from './wall-report.ts';
 import { queueWallCommand, readWallCommand, wallCommandsAfter } from './wall-commands.ts';
 import { wallNow } from './wall-now.ts';
-import { gonziConfig, gonziDecide, GonziError, gonziSpeak, gonziTurn } from './gonzi.ts';
+import { gonziConfig, gonziDecide, GonziError, gonziSpeak, gonziTurn, gonziTurnStream } from './gonzi.ts';
 import { HttpError } from './lib/http.ts';
 
 /** What every surface paints: the season's name and the `data-theme` word. */
@@ -419,7 +419,10 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
         const audio = Buffer.concat(parts);
         // Magic bytes, not a name: a WAV starts RIFF....WAVE.
         if (audio.length < 44 || audio.toString('latin1', 0, 4) !== 'RIFF' || audio.toString('latin1', 8, 12) !== 'WAVE') throw badRequest('that is not a WAV recording');
-        return json(await gonziTurn(cfg, new Uint8Array(audio), conv && /^[A-Za-z0-9_-]{1,40}$/.test(conv) ? conv : null));
+        const conversationId = conv && /^[A-Za-z0-9_-]{1,40}$/.test(conv) ? conv : null;
+        if (url.searchParams.get('stream') !== '1') return json(await gonziTurn(cfg, new Uint8Array(audio), conversationId));
+        const told = await gonziTurnStream(cfg, new Uint8Array(audio), conversationId);
+        return new Response(told, { headers: { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } });
       }
       if (path === '/api/panel/gonzi/decide') {
         const b = await body<{ id?: unknown; decision?: unknown }>();

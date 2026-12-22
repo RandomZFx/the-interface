@@ -27,6 +27,10 @@ beforeAll(() => {
       seen.push({ path, auth: req.headers.get('authorization') });
       if (req.headers.get('authorization') !== `Bearer ${KEY}`) return Response.json({ error: 'not the wall' }, { status: 401 });
       if (path === '/api/device/hear') return Response.json({ text: 'add milk to the list', language: 'en' });
+      if (path === '/api/device/turn' && ((await req.json()) as { stream?: boolean }).stream) {
+        const lines = [{ type: 'say', text: 'Milk is on the list.' }, { type: 'done', conversationId: 'c_1', reply: 'Milk is on the list.', state: 'happy', tools: [], confirm: null, error: null }];
+        return new Response(lines.map((l) => JSON.stringify(l) + '\n').join(''), { headers: { 'content-type': 'application/x-ndjson' } });
+      }
       if (path === '/api/device/turn') return Response.json({ conversationId: 'c_1', reply: 'Milk is on the list.', state: 'happy', tools: ['burrow_grocery_add'], confirm: null, error: null });
       return Response.json({ error: 'no' }, { status: 404 });
     },
@@ -87,6 +91,19 @@ describe('Gonzi at the wall', () => {
     expect(seen.map((s) => s.path)).toEqual(['/api/device/hear', '/api/device/turn']);
     expect(seen.every((s) => s.auth === `Bearer ${KEY}`)).toBe(true);
     expect(JSON.stringify(r.json)).not.toContain(KEY);
+  });
+
+  test('asked to stream, the wall gets what was heard, each sentence, then the whole reply', async () => {
+    process.env.BURROW_WALL_NETS = `${WALL_IP}/32`;
+    process.env.GONZI_URL = `http://127.0.0.1:${gonzi.port}`;
+    process.env.GONZI_WALL_KEY = KEY;
+    const app = createApp(join(tmp, `${rid('g')}.sqlite`));
+    const res = await app.fetch(new Request('http://burrow.local/api/panel/gonzi/turn?stream=1', { method: 'POST', headers: { host: 'burrow.local', 'content-type': 'audio/wav' }, body: wav() }), WALL_IP);
+    expect(res.headers.get('content-type')).toBe('application/x-ndjson');
+    const lines = (await res.text()).trim().split('\n').map((l) => JSON.parse(l));
+    expect(lines.map((l) => l.type)).toEqual(['heard', 'say', 'done']);
+    expect(lines[0]).toMatchObject({ heard: 'add milk to the list', language: 'en' });
+    expect(lines[2]).toMatchObject({ heard: 'add milk to the list', reply: 'Milk is on the list.', conversationId: 'c_1' });
   });
 
   test('a key Gonzi no longer knows is "Gonzi isn\'t set up", not the wall\'s fault', async () => {

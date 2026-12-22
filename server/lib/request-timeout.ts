@@ -28,6 +28,9 @@ export function requestTimeoutSeconds(method: string, pathname: string, listener
     const rest = pathname.slice('/api/m/scriptorium'.length);
     if (matchPath('/study/decks/:slug/verses', rest) || matchPath('/study/verses/:id/meaning', rest)) return 75;
   }
+  // A turn with Gonzi (server/gonzi.ts) hears, thinks and may use a tool, with quiet gaps between sentences.
+  if (method === 'POST' && pathname === '/api/panel/gonzi/turn') return 130;
+  if (method === 'POST' && (pathname === '/api/panel/gonzi/decide' || pathname === '/api/panel/gonzi/speak')) return 65;
   // The wall's add waits on up to four Google calls of 6 s each (token, access proof, insert, get),
   // and a parent's check on two (wall beats F7, calendar write plan v3 section 8).
   if (method === 'POST' && (pathname === '/api/panel/m/calendar/wall/events' || pathname === '/api/m/calendar/wall/check')) return 35;

@@ -10,6 +10,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import {
   CLOSED, HEARD_NOTHING, NO_EARS, NOT_CONNECTED, gonziBusy, gonziHow, gonziReduce, type GonziTalkState,
 } from '../client/src/wall/gonzi/flow.ts';
+import { readTurn } from '../client/src/wall/gonzi/calls.ts';
+import { sentenceVoice } from '../client/src/wall/gonzi/voice.ts';
 import { GonziButtonView, GonziSheetView } from '../client/src/wall/gonzi/GonziSheet.tsx';
 import { WallHeader } from '../client/src/wall/home/WallHeader.tsx';
 
@@ -79,6 +81,57 @@ describe('Gonzi tap-to-talk · state', () => {
     s = step(s, { kind: 'failed', error: "Gonzi isn't answering right now." });
     expect(s.phase).toBe('idle');
     expect(s.error).toContain("isn't answering");
+  });
+
+  test('sentences show and are spoken while the answer is still being written', () => {
+    let s = step(step(CLOSED, { kind: 'open' }), { kind: 'heard' });
+    s = step(s, { kind: 'said', heard: 'what is for dinner', text: 'Tacos tonight.' });
+    expect(s).toMatchObject({ phase: 'speaking', heard: 'what is for dinner', reply: 'Tacos tonight.' });
+    s = step(s, { kind: 'said', heard: 'what is for dinner', text: 'Yum!' });
+    expect(s.reply).toBe('Tacos tonight. Yum!');
+    s = step(s, { kind: 'answer', heard: 'what is for dinner', reply: 'Tacos tonight. Yum!', conversationId: 'c_3', confirm: null, error: null });
+    expect(s).toMatchObject({ phase: 'speaking', conversationId: 'c_3' });
+    expect(step(s, { kind: 'spoke' }).phase).toBe('idle');
+    expect(step(CLOSED, { kind: 'said', heard: 'x', text: 'y' })).toEqual(CLOSED);
+  });
+
+  test('sentences are spoken in order even when a later voice is ready first; stopping silences the rest', async () => {
+    const played: string[] = [];
+    let release = () => {};
+    const slow = new Promise<void>((done) => { release = done; });
+    const voice = sentenceVoice(
+      async (text) => { if (text === 'one') await slow; return new Blob([text]); },
+      async (wav) => { played.push(await wav.text()); },
+    );
+    voice.say('one');
+    voice.say('two');
+    release();
+    await voice.done();
+    expect(played).toEqual(['one', 'two']);
+    voice.say('three');
+    voice.stop();
+    await voice.done();
+    expect(played).toEqual(['one', 'two']);
+  });
+
+  test('the lines from the server are read even when split anywhere', async () => {
+    const whole = [
+      { type: 'heard', heard: 'hola', language: 'es' },
+      { type: 'say', text: '¿Qué tal?' },
+      { type: 'done', heard: 'hola', language: 'es', reply: '¿Qué tal?' },
+    ].map((l) => `${JSON.stringify(l)}\n`).join('');
+    const bytes = new TextEncoder().encode(whole);
+    const body = new ReadableStream({
+      start(c) {
+        for (let i = 0; i < bytes.length; i += 7) c.enqueue(bytes.slice(i, i + 7));
+        c.close();
+      },
+    });
+    const said: string[] = [];
+    const reply = await readTurn(new Response(body, { headers: { 'content-type': 'application/x-ndjson' } }), (text, heard, language) => said.push(`${language}:${heard}:${text}`));
+    expect(said).toEqual(['es:hola:¿Qué tal?']);
+    expect(reply.reply).toBe('¿Qué tal?');
+    await expect(readTurn(new Response('', { headers: { 'content-type': 'application/x-ndjson' } }), () => {})).rejects.toThrow("didn't finish");
   });
 
   test('events that do not apply leave the sheet alone', () => {
