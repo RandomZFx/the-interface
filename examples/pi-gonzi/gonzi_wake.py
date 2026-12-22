@@ -11,7 +11,8 @@ POST /pause covers Gonzi talking back so his own voice does not wake him.
 
 The wall hook (Hey Gonzi = tap) is separate: poll GET /heard and POST /ack.
 
-  GET  /status  ready, model, mic, paused, ears, heard, score
+  GET  /status  ready, model, mic, paused, ears, heard, score, and recent tries
+                (the last times the score rose, for tuning GONZI_WAKE_THRESHOLD)
   GET  /heard   {heard, at}  — does not clear
   POST /ack     clear the last hearing
   POST /pause   {"ms": 8000} or {"off": true}
@@ -44,6 +45,7 @@ _lock = threading.Lock()
 _paused_until = 0.0
 _heard_at = None
 _score = 0.0
+_recent = []  # [[time, best score]] of the last near or full hearings; numbers only, no audio
 _ready = False
 _error = None
 
@@ -178,6 +180,12 @@ def listen_loop():
         now = time.monotonic()
         with _lock:
             _score = round(value, 3)
+            if value >= 0.1:
+                if _recent and time.time() - _recent[-1][0] < 2:
+                    _recent[-1][1] = max(_recent[-1][1], _score)
+                else:
+                    _recent.append([round(time.time()), _score])
+                    del _recent[:-20]
         if value >= THRESHOLD:
             streak += 1
         else:
@@ -242,6 +250,7 @@ class Handler(BaseHTTPRequestHandler):
                 "heard": heard_at is not None,
                 "at": heard_at,
                 "score": _score,
+                "recent": list(_recent),
             }
         self._send(200, body)
 
