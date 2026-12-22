@@ -12,6 +12,7 @@ import {
 } from '../client/src/wall/gonzi/flow.ts';
 import { readTurn } from '../client/src/wall/gonzi/calls.ts';
 import { GonziReminderView, reminderLabel } from '../client/src/wall/gonzi/GonziReminder.tsx';
+import { saysHisName } from '../client/src/wall/gonzi/flow.ts';
 import { duck, ducks, DUCKED_VOLUME, musicVolume } from '../client/src/wall/gonzi/duck.ts';
 import { nextAsk, wakeCall } from '../client/src/wall/gonzi/wake.ts';
 import { sentenceVoice } from '../client/src/wall/gonzi/voice.ts';
@@ -257,5 +258,13 @@ describe('a due reminder on the wall', () => {
     expect(html).toContain('Water the plants.');
     expect(html).toContain('2 more after this one');
     expect(html).toContain('Got it');
+  });
+});
+
+describe('cutting in while he talks', () => {
+  test('only his own name stops him listening for it', () => {
+    expect(saysHisName("I'm Gonzi, your bear.")).toBe(true);
+    expect(saysHisName('Claro, soy Gonzi.')).toBe(true);
+    expect(saysHisName('The game is on Friday.')).toBe(false);
   });
 });

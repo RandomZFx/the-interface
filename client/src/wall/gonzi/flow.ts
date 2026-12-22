@@ -116,6 +116,9 @@ export function gonziReduce(state: GonziTalkState, event: GonziEvent): GonziTalk
 }
 
 /** Whether the sheet is in the middle of a recording or an answer: do not idle-close it. */
+/** A sentence with his name in it: he stops listening for it while he says that one, or he would call himself. */
+export const saysHisName = (text: string): boolean => /gon[szc]/i.test(text);
+
 /** How many times in a row he listens again before waiting for a tap or his name. */
 export const MAX_FOLLOW_UPS = 6;
 /** The speaker is a moment behind the page: listening sooner would hear the end of his own sentence. */

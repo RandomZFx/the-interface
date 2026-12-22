@@ -67,6 +67,8 @@ export async function gonziTurn(
   audio: Blob,
   conversationId: string | null,
   onSay: (text: string, heard: string, language: string) => void,
+  /** Cut off by his name: the answer is dropped and Gonzi stops writing it. */
+  stop?: AbortSignal,
 ): Promise<GonziReply> {
   const q = conversationId && /^[A-Za-z0-9_-]{1,40}$/.test(conversationId) ? `&conversation=${encodeURIComponent(conversationId)}` : '';
   const res = await fetch(`/api/panel/gonzi/turn?stream=1${q}`, {
@@ -74,7 +76,7 @@ export async function gonziTurn(
     credentials: 'same-origin',
     headers: { 'content-type': 'audio/wav' },
     body: audio,
-    signal: AbortSignal.timeout(120_000),
+    signal: stop ? AbortSignal.any([stop, AbortSignal.timeout(120_000)]) : AbortSignal.timeout(120_000),
   });
   if (!res.ok) await refused(res);
   return readTurn(res, onSay);
