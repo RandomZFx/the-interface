@@ -83,13 +83,32 @@ def wake_mic(found=None):
     return (usb or wired or [None])[0]
 
 
+ECHO = "gonzi_echo"  # gonzi-echo.service: the microphone with the speaker's own sound taken out
+ECHO_CONF = HERE / "gonzi-echo.conf"
+
+
+def echoed(mic):
+    """The echo-cancelled source, when it is running and is made from this microphone; else None."""
+    import subprocess
+    try:
+        if f'"{mic}"' not in ECHO_CONF.read_text():
+            return None
+        found = subprocess.run(["pw-cli", "info", ECHO], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return ECHO if found.strip() else None
+
+
 def capture():
     m = wake_mic()
     if not m:
         raise OSError("no microphone")
     import subprocess
     args = [
-        "pw-record", "--target", m["name"],
+        "pw-record", "--target", echoed(m["name"]) or m["name"],
+        # Stay on it: when a Bluetooth speaker connects, the stream was moved to its microphone,
+        # which also drops the speaker to phone-call quality.
+        "-P", "{ node.dont-move = true node.dont-reconnect = true }",
         "--rate", str(RATE), "--channels", "1", "--format", "s16", "--latency", "80ms", "-",
     ]
     return subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0)

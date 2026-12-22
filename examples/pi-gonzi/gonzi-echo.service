@@ -1,0 +1,12 @@
+[Unit]
+Description=The Interface: echo cancellation so Hey Gonzi is heard over the speaker
+After=pipewire.service
+BindsTo=pipewire.service
+
+[Service]
+ExecStart=/usr/bin/pipewire -c %h/gonzi-ears/gonzi-echo.conf
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

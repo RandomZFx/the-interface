@@ -26,4 +26,14 @@ if [ -f "$HOME/gonzi-ears/models/hey_gonzi.onnx" ]; then
 else
   echo "Hey Gonzi waits for models/hey_gonzi.onnx (training on ZimaOS)."
 fi
+# Echo cancellation, so "Hey Gonzi" is heard while he talks: made from the first USB microphone.
+MIC="$(pw-cli ls Node | grep -o 'alsa_input\.usb[^"]*' | head -1 || true)"
+if [ -n "$MIC" ]; then
+  sed "s|@MIC@|$MIC|" "$HERE/gonzi-echo.conf" > ~/gonzi-ears/gonzi-echo.conf
+  cp "$HERE/gonzi-echo.service" ~/.config/systemd/user/
+  systemctl --user daemon-reload
+  systemctl --user enable --now gonzi-echo.service
+  systemctl --user restart gonzi-echo.service
+  echo GONZI-ECHO-INSTALLED
+fi
 echo GONZI-EARS-INSTALLED

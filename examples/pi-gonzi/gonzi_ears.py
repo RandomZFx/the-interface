@@ -124,7 +124,8 @@ def mics():
     out = []
     for o in dump:
         props = ((o.get("info") or {}).get("props")) or {}
-        if props.get("media.class") != "Audio/Source":
+        # gonzi_echo is the wake word's echo-cancelled copy of a microphone, not one to choose.
+        if props.get("media.class") != "Audio/Source" or props.get("node.name") == "gonzi_echo":
             continue
         name = props.get("node.name") or ""
         label = props.get("node.nick") or props.get("node.description") or name
