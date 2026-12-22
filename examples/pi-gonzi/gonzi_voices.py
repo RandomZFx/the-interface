@@ -183,10 +183,15 @@ def ask(path, words, seconds):
         time.sleep(0.3)
         print("  … listening", flush=True)
         # This microphone hears a quiet room at about 500.
-        if record(path, seconds) > 800:
+        loud = record(path, seconds)
+        # Over this the C920 is overloaded and what it records is squashed out of shape.
+        if loud > 9000:
+            print("  That came in too loud. Step back a little, or turn the microphone down in the wall's Settings.")
+        elif loud > 800:
             print("  got it")
             return
-        print("  I didn't hear anything, let's try that one again.")
+        else:
+            print("  I didn't hear anything, let's try that one again.")
 
 
 def add(who):
@@ -196,7 +201,7 @@ def add(who):
     print(f"Teaching Gonzi {who}'s voice. Music off, and stand where you usually talk to him.")
     try:
         for i, words in enumerate(CALLS, 1):
-            ask(folder / f"call-{i}.wav", words, 2.5)
+            ask(folder / f"call-{i}.wav", words, 3.5)
         for i, words in enumerate(TALK, 1):
             ask(folder / f"talk-{i}.wav", words, 6)
     except BaseException:
