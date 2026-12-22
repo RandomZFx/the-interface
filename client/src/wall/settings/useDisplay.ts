@@ -11,7 +11,7 @@ import { DISPLAY_EVENT, asleepStatus, helperDo, helperStatus, inNight, type Help
  * - inside the night window, a touch keeps the screen awake for ten more minutes.
  * Off the Pi there is no helper: nothing is dimmed and nothing is asked.
  */
-export function useDisplay(): { dim: number; asleep: boolean; wake: () => void } {
+export function useDisplay(): { dim: number; asleep: boolean; wake: () => void; isNight: () => boolean } {
   const [asleep, setAsleep] = useState(false);
   const [display, setDisplay] = useState<HelperStatus['display'] | null>(null);
   useEffect(() => {
@@ -47,5 +47,5 @@ export function useDisplay(): { dim: number; asleep: boolean; wake: () => void }
   const level = display && !display.hardware_brightness ? display.soft_brightness : 100;
   // 100% is no layer; 5% is the darkest the slider goes, still readable up close.
   const wake = () => { setAsleep(false); void helperDo('/display/wake'); };
-  return { dim: Math.min(0.85, Math.max(0, (100 - level) / 100)), asleep, wake };
+  return { dim: Math.min(0.85, Math.max(0, (100 - level) / 100)), asleep, wake, isNight: () => asleep || (display ? inNight(display.night, new Date()) : false) };
 }

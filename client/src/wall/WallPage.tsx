@@ -28,9 +28,10 @@ import { TouchLost } from './settings/TouchLost.tsx';
 import { reportWallView, startWallReport } from './report.ts';
 import { startWallCommands } from './commands.ts';
 import { useHouseChange } from '../live.ts';
-import { ListenPlayer } from './music/ListenPlayer.tsx';
+import { ListenPlayer, useListenState } from './music/ListenPlayer.tsx';
+import { PictureFrame } from './frame/PictureFrame.tsx';
 import { useWindowFollow } from './watch/useWindowFollow.ts';
-import { startMedia, useMedia, youtubeOpen } from './media/media.ts';
+import { mediaNow, startMedia, useMedia, youtubeOpen } from './media/media.ts';
 import { YoutubeOpening } from './media/YoutubeOpening.tsx';
 import './settings/wall-settings.css';
 import './wall.css';
@@ -253,7 +254,14 @@ function WallStage() {
   }, [hasWindow, setView]);
   showRef.current = (v: WallView) => (v === 'watch' ? openWatch() : setView(v));
   // Software dimming (a monitor without HDMI brightness) and tap-to-wake at night (settings/useDisplay.ts).
-  const { dim, asleep, wake } = useDisplay();
+  const { dim, asleep, wake, isNight } = useDisplay();
+
+  // Read by the picture frame, which stays away while anything plays.
+  const listening = useListenState()?.player.status === 'playing';
+  const somethingPlays = () => {
+    const media = mediaNow();
+    return listening || media?.spotify.status === 'playing' || media?.spotify.status === 'buffering' || media?.youtube.shown === true;
+  };
 
   useWallDocument();
   useLayoutEffect(() => {
@@ -363,6 +371,19 @@ function WallStage() {
             />
           )}
         {memories && <WallMemories opened={memories.opened} slides={memories.slides} onClose={closeMemories} />}
+        <PictureFrame
+          slides={wallSlides(panel?.blocks.pensieve)}
+          calendar={panel?.blocks.calendar}
+          now={now}
+          read={() => ({
+            quietMs: Date.now() - lastTouch.current,
+            home: viewNow.current === 'home',
+            timers: timersNow().holdsReload,
+            held: hold.held(),
+            playing: somethingPlays(),
+            night: isNight(),
+          })}
+        />
         <TimersLayer home={view === 'home'} />
         <GonziTalk />
         <YoutubeOpening asked={youtubeAsked.at} problem={youtubeAsked.problem} />
