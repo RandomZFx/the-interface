@@ -193,13 +193,13 @@ describe('Gonzi tap-to-talk · looks', () => {
     expect(renderToStaticMarkup(createElement(GonziButtonView, { live: false, onOpen: () => undefined }))).toContain('aria-label="Talk to Gonzi"');
   });
 
-  test('the sheet while listening has I\'m done; idle has Talk again; confirm has Yes and No', () => {
+  test('the sheet while listening has Send; idle has Talk again; confirm has Yes and No', () => {
     const listening: GonziTalkState = { ...CLOSED, open: true, phase: 'listening' };
     const listenHtml = renderToStaticMarkup(createElement(GonziSheetView, {
       state: listening, level: 0.4, onClose: () => undefined, onStop: () => undefined, onAgain: () => undefined, onYes: () => undefined, onNo: () => undefined, onTouch: () => undefined,
     }));
     expect(listenHtml).toContain('data-gonzi="stop"');
-    expect(listenHtml).toContain('m done');
+    expect(listenHtml).toContain('>Send</button>');
     expect(listenHtml).toContain('data-gonzi="meter"');
     expect(listenHtml).not.toContain('data-gonzi="again"');
 

@@ -71,6 +71,8 @@ export type GonziReply = {
   tools: string[];
   confirm: { id: string; summary: string } | null;
   error: string | null;
+  /** They signed off: say the goodbye and close. */
+  end: boolean;
 };
 
 async function hear(cfg: GonziConfig, audio: Uint8Array): Promise<{ text: string; language: 'en' | 'es' }> {
@@ -94,10 +96,11 @@ function replyFrom(t: Partial<GonziReply>, heard: string, language: string, conv
     tools: Array.isArray(t.tools) ? t.tools.filter((x): x is string => typeof x === 'string').slice(0, 10) : [],
     confirm: t.confirm && typeof t.confirm.id === 'string' && typeof t.confirm.summary === 'string' ? { id: t.confirm.id, summary: t.confirm.summary } : null,
     error: typeof t.error === 'string' ? t.error : null,
+    end: t.end === true,
   };
 }
 
-const nothingHeard = (language: string, conversationId: string | null): GonziReply => ({ heard: '', language, conversationId, reply: '', state: 'idle', tools: [], confirm: null, error: null });
+const nothingHeard = (language: string, conversationId: string | null): GonziReply => ({ heard: '', language, conversationId, reply: '', state: 'idle', tools: [], confirm: null, error: null, end: false });
 
 /** What was said (a WAV) → what Gonzi heard → Gonzi's whole answer. */
 export async function gonziTurn(cfg: GonziConfig, audio: Uint8Array, conversationId: string | null): Promise<GonziReply> {

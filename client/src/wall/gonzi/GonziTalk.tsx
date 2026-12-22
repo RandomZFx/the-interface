@@ -9,7 +9,7 @@ import { useWallHold } from '../hold.ts';
 import { WALL_IDLE_MS } from '../views/auto-view.ts';
 import { earsCancel, earsLevel, earsListen, earsStatus, earsStop } from '../settings/ears.ts';
 import { failedWords, gonziDecide, gonziReady, gonziSpeak, gonziTurn, wakePause, type Spoken } from './calls.ts';
-import { CLOSED, FOLLOW_UP_WAIT_MS, MAX_FOLLOW_UPS, MIC_BUSY, NO_EARS, NOT_CONNECTED, gonziBusy, gonziReduce, type GonziTalkState } from './flow.ts';
+import { CLOSED, FOLLOW_UP_WAIT_MS, GOODBYE_LINGER_MS, MAX_FOLLOW_UPS, MIC_BUSY, NO_EARS, NOT_CONNECTED, gonziBusy, gonziReduce, type GonziTalkState } from './flow.ts';
 import { GonziSheetView } from './GonziSheet.tsx';
 import { onGonziAsked, setGonziLive } from './door.tsx';
 import { duck, ducks } from './duck.ts';
@@ -112,11 +112,18 @@ export function GonziTalk() {
 
   /**
    * Once the last sentence has been spoken he listens again, so a conversation
-   * needs no taps. A "shall I?" still waits for Yes or No.
+   * needs no taps. A "shall I?" still waits for Yes or No, and after a goodbye
+   * he closes.
    */
-  const afterSpeaking = async (voice: SentenceVoice<Spoken>, current: number, asking: boolean) => {
+  const afterSpeaking = async (voice: SentenceVoice<Spoken>, current: number, asking: boolean, ending = false) => {
     await voice.done();
     if (current !== gen.current) return;
+    if (ending) {
+      // A moment to read his goodbye, even when nothing was spoken aloud.
+      await new Promise((done) => window.setTimeout(done, GOODBYE_LINGER_MS));
+      if (current === gen.current) close();
+      return;
+    }
     if (asking || WALL_PREVIEW || followUps.current >= MAX_FOLLOW_UPS) {
       setState((s) => gonziReduce(s, { kind: 'spoke' }));
       return;
@@ -186,11 +193,12 @@ export function GonziTalk() {
         confirm: turn.confirm,
         error: turn.error,
       }));
+      if (turn.end && !turn.reply) return close();
       if (turn.error || !turn.reply) return;
       const spoken: SentenceVoice<Spoken> = voice ?? newVoice(turn.language);
       // Nothing came sentence by sentence: say the whole reply.
       if (!spoken.count()) spoken.say(turn.reply);
-      await afterSpeaking(spoken, current, Boolean(turn.confirm));
+      await afterSpeaking(spoken, current, Boolean(turn.confirm), turn.end);
     } catch (error) {
       if (current !== gen.current) return;
       stopAudio();

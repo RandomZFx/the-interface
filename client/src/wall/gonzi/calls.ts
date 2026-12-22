@@ -16,6 +16,8 @@ export type GonziReply = {
   tools: string[];
   confirm: GonziConfirm | null;
   error: string | null;
+  /** They signed off: say the goodbye and close. */
+  end?: boolean;
 };
 
 export async function gonziReady(): Promise<boolean> {

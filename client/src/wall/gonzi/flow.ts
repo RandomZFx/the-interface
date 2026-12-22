@@ -120,6 +120,8 @@ export function gonziReduce(state: GonziTalkState, event: GonziEvent): GonziTalk
 export const MAX_FOLLOW_UPS = 6;
 /** The speaker is a moment behind the page: listening sooner would hear the end of his own sentence. */
 export const FOLLOW_UP_WAIT_MS = 600;
+/** How long his goodbye stays up once said. */
+export const GOODBYE_LINGER_MS = 1500;
 
 export function gonziBusy(state: GonziTalkState): boolean {
   return state.phase === 'listening' || state.phase === 'thinking' || state.phase === 'speaking';
