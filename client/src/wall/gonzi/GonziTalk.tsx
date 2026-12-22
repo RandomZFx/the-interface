@@ -136,9 +136,10 @@ export function GonziTalk() {
     void runTurn(current, true);
   };
 
-  const runTurn = async (current: number, followUp = false) => {
-    // A follow-up starts recording at once: the checks were made a moment ago.
-    if (!followUp) {
+  const runTurn = async (current: number, followUp = false, woken = false) => {
+    // Called by name or following up, he records at once: you are already talking. Anything
+    // wrong with Gonzi or the microphone still shows, from the recording or the answer.
+    if (!followUp && !woken) {
       const ready = await gonziReady();
       if (current !== gen.current) return;
       if (!ready) {
@@ -206,21 +207,21 @@ export function GonziTalk() {
     }
   };
 
-  const open = () => {
+  const open = (woken = false) => {
     if (state.open) return;
     const current = ++gen.current;
     followUps.current = 0;
     setTouches((count) => count + 1);
     setState((s) => gonziReduce(s, { kind: 'open' }));
-    void runTurn(current);
+    void runTurn(current, false, woken);
   };
 
-  const again = () => {
+  const again = (woken = false) => {
     const current = ++gen.current;
     followUps.current = 0;
     setTouches((count) => count + 1);
     setState((s) => gonziReduce(s, { kind: 'again' }));
-    void runTurn(current);
+    void runTurn(current, false, woken);
   };
 
   const decide = (decision: 'confirm' | 'decline') => {
@@ -261,8 +262,8 @@ export function GonziTalk() {
     if (state.open && state.phase !== 'idle' && state.phase !== 'blocked') return;
     void helperDo('/display/wake');
     if (mediaNow()?.youtube.shown) void youtubeDo('hide');
-    if (state.open) again();
-    else open();
+    if (state.open) again(true);
+    else open(true);
   }, !WALL_PREVIEW);
 
   const opening = useRef(open);
@@ -277,7 +278,7 @@ export function GonziTalk() {
       level={level}
       onClose={close}
       onStop={() => { setTouches((count) => count + 1); void earsStop(); }}
-      onAgain={again}
+      onAgain={() => again()}
       onYes={() => decide('confirm')}
       onNo={() => decide('decline')}
       onTouch={() => setTouches((count) => count + 1)}

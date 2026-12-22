@@ -12,7 +12,7 @@ import {
 } from '../client/src/wall/gonzi/flow.ts';
 import { readTurn } from '../client/src/wall/gonzi/calls.ts';
 import { duck, ducks, DUCKED_VOLUME, musicVolume } from '../client/src/wall/gonzi/duck.ts';
-import { wakeCall } from '../client/src/wall/gonzi/wake.ts';
+import { nextAsk, wakeCall } from '../client/src/wall/gonzi/wake.ts';
 import { sentenceVoice } from '../client/src/wall/gonzi/voice.ts';
 import { GonziButtonView, GonziSheetView } from '../client/src/wall/gonzi/GonziSheet.tsx';
 import { WallHeader } from '../client/src/wall/home/WallHeader.tsx';
@@ -232,5 +232,13 @@ describe('Gonzi tap-to-talk · looks', () => {
     const fonts = [...sheet.matchAll(/font-size:\s*(\d+)px/g)].map((m) => Number(m[1]));
     expect(fonts.length).toBeGreaterThan(0);
     expect(Math.min(...fonts)).toBeGreaterThanOrEqual(20);
+  });
+});
+
+describe('Hey Gonzi · how often the wall asks', () => {
+  test('a Pi that stops answering is asked again within seconds; a screen with no Pi rarely', () => {
+    expect(nextAsk(0, true)).toBeLessThanOrEqual(400);
+    expect(nextAsk(9, true)).toBeLessThanOrEqual(2000);
+    expect(nextAsk(9, false)).toBe(60_000);
   });
 });

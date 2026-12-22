@@ -152,8 +152,22 @@ def gain(m):
     return round(float(hit.group(1)) * 100) if hit else None
 
 
-def mic():
+_last_mic = None  # (microphone, when): finding it asks PipeWire for everything, which delays the recording
+MIC_KEEP_S = 30
+
+
+def quick_mic():
+    """The microphone to record from, remembered briefly so recording starts sooner."""
+    global _last_mic
+    if _last_mic and time.monotonic() - _last_mic[1] < MIC_KEEP_S and chosen() in (None, _last_mic[0]["name"]):
+        return _last_mic[0]
     m = current()
+    _last_mic = (m, time.monotonic()) if m else None
+    return m
+
+
+def mic():
+    m = quick_mic()
     if not m:
         raise OSError("no microphone")
     args = ["pw-record", "--target", m["name"], "--rate", str(RATE), "--channels", "1", "--format", "s16", "--latency", "100ms"]
@@ -177,6 +191,8 @@ def record(pause_s, test_s=0):
             while len(chunk) < want:
                 part = proc.stdout.read(want - len(chunk))
                 if not part:
+                    global _last_mic
+                    _last_mic = None
                     raise OSError("the microphone stopped")
                 chunk += part
             if not test_s:
