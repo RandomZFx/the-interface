@@ -1,5 +1,6 @@
 import { TodoHome } from './Todo.tsx';
 import { useEffect, useState } from 'react';
+import { useHouseChange } from '../live.ts';
 import {
   api,
   isRefusal,
@@ -38,6 +39,8 @@ export function Home({ me, go }: Props) {
   const [withheld, setWithheld] = useState<ReadonlySet<string>>(() => keptPage(() => api.home())?.withheld ?? NONE);
   const [homeFailed, setHomeFailed] = useState(false);
   const now = new Date();
+  const [changes, setChanges] = useState(0);
+  useHouseChange('portal', () => setChanges((n) => n + 1));
 
   useEffect(() => {
     let current = true;
@@ -53,7 +56,7 @@ export function Home({ me, go }: Props) {
     });
     api.people().then(keep(setPeople)).catch((error) => { if (current && isRefusal(error)) setPeople([]); });
     return () => { current = false; };
-  }, [me.id, me.role]);
+  }, [me.id, me.role, changes]);
   const held = { calendar: withheld.has('widgets.calendar'), failed: homeFailed };
 
   const mine = people.find((person) => person.id === me.id);

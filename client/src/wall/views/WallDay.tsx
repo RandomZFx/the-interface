@@ -6,6 +6,7 @@
  * 2026-11-21 15:30; the coming days are pass 2).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useHouseChange } from '../../live.ts';
 import { api, type GroceryPanelState } from '../../api.ts';
 import { createAnswerOrder } from '../../answer-order.ts';
 import { CalendarPanelSection } from '../../screens/CalendarToday.tsx';
@@ -139,6 +140,7 @@ function useWallGroceries() {
     const timer = window.setInterval(() => void list.poll(), 60_000);
     return () => { live.current = false; window.clearInterval(timer); };
   }, [list]);
+  useHouseChange('wall', () => void list.poll());
   const add = async (name: string) => {
     if (busyRef.current) return;
     busyRef.current = true;

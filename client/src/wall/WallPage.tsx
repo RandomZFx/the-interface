@@ -27,6 +27,7 @@ import { useDisplay } from './settings/useDisplay.ts';
 import { TouchLost } from './settings/TouchLost.tsx';
 import { reportWallView, startWallReport } from './report.ts';
 import { startWallCommands } from './commands.ts';
+import { useHouseChange } from '../live.ts';
 import { ListenPlayer } from './music/ListenPlayer.tsx';
 import { useWindowFollow } from './watch/useWindowFollow.ts';
 import { startMedia, useMedia, youtubeOpen } from './media/media.ts';
@@ -192,6 +193,8 @@ function WallStage() {
     void reader.read();
     return reader.start((run, ms) => window.setTimeout(run, ms), (id) => window.clearTimeout(id));
   }, [reader]);
+  // Something was added or ticked somewhere: read now rather than at the next poll.
+  useHouseChange('wall', () => void reader.read());
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), CLOCK_TICK_MS);

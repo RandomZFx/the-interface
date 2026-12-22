@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useHouseChange } from '../live.ts';
 import {
   api,
   type CalendarEvent,
@@ -725,6 +726,8 @@ export function Calendar({ me, go }: { me: Person; go: (href: string) => void })
     [view, cursor.year, cursor.month, week],
   );
   const today = todayIn(range?.tz ?? null);
+
+  useHouseChange('portal', () => setEdits((n) => n + 1));
 
   useEffect(() => {
     let live = true;

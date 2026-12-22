@@ -4,6 +4,7 @@ import { studySwitched } from './modules/scriptorium/study/state.ts';
 import { join } from 'node:path';
 import { readRequestBody, type JsonBodyOptions } from './lib/request-body.ts';
 import type { DB } from './db.ts';
+import { changeRevision, watchChanges } from './live.ts';
 import { openDb, defaultDbPath } from './db.ts';
 import { allMigrations, HIDDEN_FROM_NAV, MODULES, navigation } from './modules/index.ts';
 import { audit, recentAudit } from './audit.ts';
@@ -127,6 +128,7 @@ export function createApp(dbPath = defaultDbPath()): {
   fetch: (req: Request, ip?: string, secure?: boolean) => Promise<Response>;
 } {
   const db = openDb(dbPath, allMigrations());
+  watchChanges(db);
   return {
     db,
     arcade: null,
@@ -370,6 +372,13 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
       actor.kind === 'user' ? actor.user.id : agentPerson(db, actor, null);
     return json(activityForUser(db, userId));
   }
+
+  // Whether the calendar or a list has changed (server/live.ts): one short string, nothing about what.
+  if (path === '/api/rev' && req.method === 'GET') {
+    requireScope(actor, 'core:read');
+    return json({ rev: changeRevision(db) });
+  }
+  if (path === '/api/panel/rev' && req.method === 'GET') return json({ rev: changeRevision(db) });
 
   // ── the ambient wall panel: no login, by design (ISC-12) ──
   // The wall's whole payload: the wall itself reads it here, and `GET /api/wall/now` reads it for agents.

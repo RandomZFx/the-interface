@@ -13,6 +13,7 @@
  * pages a day too full even so (day-sheet.ts).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useHouseChange } from '../../live.ts';
 import type { MapWeather } from '../../api.ts';
 import { EventPeople } from '../people/EventPeople.tsx';
 import { EventRings } from '../people/EventRings.tsx';
@@ -74,6 +75,8 @@ export function useWallMonth(cursor: MonthCursor): WallMonthRead {
   }), []);
   useEffect(() => reader.start(() => current.current, (run, ms) => window.setTimeout(run, ms), (id) => window.clearTimeout(id)), [reader]);
   useEffect(() => { void reader.read(key); }, [reader, key]);
+  // A read already out may predate the change, so ask once more after it.
+  useHouseChange('wall', () => void reader.read(current.current).then(() => reader.read(current.current)));
   return { data: store.answers[key] ?? null, failed: store.failed[key] === true, kept: store.kept };
 }
 

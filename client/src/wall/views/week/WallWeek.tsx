@@ -11,6 +11,7 @@
  * the hours shown fit the page, and anything outside them is named on its day.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useHouseChange } from '../../../live.ts';
 import type { CalendarEvent, GroceryDinner, MapWeather, WallPerson } from '../../../api.ts';
 import { dinnerOn } from '../../dinner/dinner.ts';
 import { forecastFor } from '../../weather/sky.ts';
@@ -68,6 +69,8 @@ export function useWallWeek(from: string): WallWeekRead {
   }), []);
   useEffect(() => reader.start(() => current.current, (run, ms) => window.setTimeout(run, ms), (id) => window.clearTimeout(id)), [reader]);
   useEffect(() => { void reader.read(from); }, [reader, from]);
+  // A read already out may predate the change, so ask once more after it.
+  useHouseChange('wall', () => void reader.read(current.current).then(() => reader.read(current.current)));
   return { data: store.answers[from] ?? null, failed: store.failed[from] === true };
 }
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type TodoFields, type TodoRow, type TodoState } from '../api.ts';
+import { useHouseChange } from '../live.ts';
 
 /**
  * The shared list as one screen holds it. A tick shows at once and is put back
@@ -34,6 +35,7 @@ export function useTodo(at: 'wall' | 'portal', initial?: TodoState | null): Todo
     document.addEventListener('visibilitychange', seen);
     return () => { live.current = false; window.clearInterval(id); document.removeEventListener('visibilitychange', seen); };
   }, [read]);
+  useHouseChange(at, () => void read());
 
   const change = useCallback(async (path: string, method: string, body?: unknown): Promise<boolean> => {
     const mine = ++turn.current;
