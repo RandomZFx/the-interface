@@ -65,6 +65,8 @@ export function GonziTalk() {
     const audio = audioRef.current;
     audioRef.current = null;
     if (!audio) return;
+    // Cut off mid-sentence, his name must work again now, not when the sentence would have ended.
+    void wakePause(0);
     audio.pause();
     audio.removeAttribute('src');
     audio.load();

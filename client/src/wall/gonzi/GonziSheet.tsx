@@ -71,7 +71,7 @@ export function GonziSheetView({ state, level, onClose, onStop, onAgain, onYes, 
         {listening || confirm || canAgain ? (
           <div className="wall-gz-actions">
             {listening ? (
-              <button type="button" className="wall-gz-action" data-gonzi="stop" onClick={onStop}>I'm done</button>
+              <button type="button" className="wall-gz-action" data-gonzi="stop" onClick={onStop}>Send</button>
             ) : null}
             {confirm ? (
               <>
