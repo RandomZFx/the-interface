@@ -12,6 +12,7 @@ import { earsCancel, earsLevel, earsListen, earsStatus, earsStop } from '../sett
 import { failedWords, gonziDecide, gonziReady, gonziSpeak, gonziTurn, wakePause } from './calls.ts';
 import { CLOSED, MIC_BUSY, NO_EARS, NOT_CONNECTED, gonziBusy, gonziReduce, type GonziTalkState } from './flow.ts';
 import { GonziButtonView, GonziSheetView } from './GonziSheet.tsx';
+import { duck, ducks } from './duck.ts';
 import { sentenceVoice, type SentenceVoice } from './voice.ts';
 
 export function GonziTalk() {
@@ -26,6 +27,10 @@ export function GonziTalk() {
   conversation.current = state.conversationId;
 
   useWallHold(state.open, 'gonzi-talk', touches);
+
+  // The music stays down from the tap until Gonzi is done, not sentence by sentence.
+  const quiet = !WALL_PREVIEW && ducks(state.phase);
+  useEffect(() => (quiet ? duck() : undefined), [quiet]);
 
   useEffect(() => {
     if (!state.open || gonziBusy(state) || state.phase === 'confirm') return undefined;

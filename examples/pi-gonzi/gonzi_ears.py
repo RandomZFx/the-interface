@@ -16,6 +16,7 @@ It listens on 127.0.0.1 only and answers only the wall's own origin
                 nothing was said
   POST /stop    finish the recording now (it is still sent)
   POST /cancel  throw the recording away
+  POST /duck    {"on": bool}: the Pi's other sound down, or back (gonzi_duck.py)
   POST /test    {"seconds": 6}: the meter runs, nothing is kept (Settings' mic test)
   POST /mic     {"name": node name}: record from this microphone from now on
   POST /gain    {"level": 0..100}: the chosen microphone's input level
@@ -34,10 +35,14 @@ import math
 import os
 import re
 import subprocess
+import sys
 import threading
 import time
 import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gonzi_duck import Ducker  # noqa: E402
 
 PORT = int(os.environ.get("GONZI_EARS_PORT", "7783"))
 ORIGINS = {o.strip() for o in os.environ.get("INTERFACE_ORIGINS", "http://192.168.4.2:7780").split(",") if o.strip()}
@@ -53,6 +58,7 @@ _lock = threading.Lock()
 _now = {"state": "idle", "level": 0.0, "left": None}
 _stop = threading.Event()
 _cancel = threading.Event()
+_duck = Ducker()
 
 
 class PauseWatch:
@@ -258,6 +264,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/cancel":
             _cancel.set()
             return self._send(200, {"ok": True})
+        if self.path == "/duck":
+            _duck.set(isinstance(body, dict) and body.get("on") is True)
+            return self._send(200, {"ok": True})
         if self.path == "/mic":
             name = body.get("name") if isinstance(body, dict) else None
             if not any(m["name"] == name for m in mics()):
@@ -311,4 +320,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    threading.Thread(target=_duck.watch, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

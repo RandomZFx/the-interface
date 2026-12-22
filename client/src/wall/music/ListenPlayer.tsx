@@ -1,5 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { api, type ListenAction, type ListenState } from '../../api.ts';
+import { musicVolume } from '../gonzi/duck.ts';
 import { isWatchActive } from '../watch/active.ts';
 import { WALL_PREVIEW } from '../preview.ts';
 import { mediaNow, spotifyDo, useMedia, youtubeDo } from '../media/media.ts';
@@ -63,6 +64,7 @@ export function ListenPlayer() {
     const el = audio.current;
     if (!el) return;
     const tick = () => {
+      el.volume = musicVolume();
       if (!current || status === 'idle') {
         if (!el.paused) el.pause();
         if (loaded.current) { el.removeAttribute('src'); el.load(); loaded.current = null; }
@@ -75,7 +77,7 @@ export function ListenPlayer() {
       if (!hold && el.paused) void el.play().catch(() => undefined);
     };
     tick();
-    const id = window.setInterval(tick, 1000);
+    const id = window.setInterval(tick, 250);
     return () => window.clearInterval(id);
   }, [current?.id, status, seq, state?.player.position]); // eslint-disable-line react-hooks/exhaustive-deps
 

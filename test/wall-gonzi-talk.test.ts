@@ -11,6 +11,7 @@ import {
   CLOSED, HEARD_NOTHING, NO_EARS, NOT_CONNECTED, gonziBusy, gonziHow, gonziReduce, type GonziTalkState,
 } from '../client/src/wall/gonzi/flow.ts';
 import { readTurn } from '../client/src/wall/gonzi/calls.ts';
+import { duck, ducks, DUCKED_VOLUME, musicVolume } from '../client/src/wall/gonzi/duck.ts';
 import { sentenceVoice } from '../client/src/wall/gonzi/voice.ts';
 import { GonziButtonView, GonziSheetView } from '../client/src/wall/gonzi/GonziSheet.tsx';
 import { WallHeader } from '../client/src/wall/home/WallHeader.tsx';
@@ -132,6 +133,24 @@ describe('Gonzi tap-to-talk · state', () => {
     expect(said).toEqual(['es:hola:¿Qué tal?']);
     expect(reply.reply).toBe('¿Qué tal?');
     await expect(readTurn(new Response('', { headers: { 'content-type': 'application/x-ndjson' } }), () => {})).rejects.toThrow("didn't finish");
+  });
+
+  test('the music is down while Gonzi has the floor, and back after', () => {
+    expect((['listening', 'thinking', 'speaking', 'confirm'] as const).every(ducks)).toBe(true);
+    expect((['closed', 'idle', 'blocked'] as const).some(ducks)).toBe(false);
+    const real = globalThis.fetch;
+    const asked: string[] = [];
+    globalThis.fetch = (async (url: string, init?: RequestInit) => { asked.push(`${url} ${init?.body}`); return new Response('{}'); }) as typeof fetch;
+    try {
+      expect(musicVolume()).toBe(1);
+      const back = duck();
+      expect(musicVolume()).toBe(DUCKED_VOLUME);
+      back();
+      expect(musicVolume()).toBe(1);
+    } finally {
+      globalThis.fetch = real;
+    }
+    expect(asked).toEqual(['http://127.0.0.1:7783/duck {"on":true}', 'http://127.0.0.1:7783/duck {"on":false}']);
   });
 
   test('events that do not apply leave the sheet alone', () => {
