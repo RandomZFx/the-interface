@@ -253,7 +253,7 @@ function WallStage() {
   }, [hasWindow, setView]);
   showRef.current = (v: WallView) => (v === 'watch' ? openWatch() : setView(v));
   // Software dimming (a monitor without HDMI brightness) and tap-to-wake at night (settings/useDisplay.ts).
-  const { dim } = useDisplay();
+  const { dim, asleep, wake } = useDisplay();
 
   useWallDocument();
   useLayoutEffect(() => {
@@ -370,6 +370,7 @@ function WallStage() {
       </div>
       <ListenPlayer />
       {dim > 0 ? <div className="wall-dim" aria-hidden="true" style={{ opacity: dim }} /> : null}
+      {asleep ? <button type="button" className="wall-asleep" aria-label="Wake the screen" onClick={wake} /> : null}
       </WallFacesProvider>
       </WallHoldContext.Provider>
   );

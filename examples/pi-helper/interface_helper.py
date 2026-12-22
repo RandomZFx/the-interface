@@ -37,7 +37,7 @@ os.environ.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
 os.environ.setdefault("WAYLAND_DISPLAY", "wayland-0")
 
 _lock = threading.Lock()
-_state = {"soft_brightness": 100, "night": {"enabled": False, "off": "23:00", "on": "06:30"}, "screen_on": True, "woke_until": 0}
+_state = {"soft_brightness": 100, "night": {"enabled": False, "off": "23:00", "on": "06:30"}, "screen_on": None, "woke_until": 0, "day_brightness": None}
 _scan = {"until": 0}
 
 
@@ -45,7 +45,7 @@ def load_state():
     try:
         with open(STATE_PATH) as f:
             saved = json.load(f)
-        _state.update({k: v for k, v in saved.items() if k in ("soft_brightness", "night")})
+        _state.update({k: v for k, v in saved.items() if k in ("soft_brightness", "night", "day_brightness")})
         _touch["port"] = saved.get("touch_port")
     except (OSError, ValueError):
         pass
@@ -54,7 +54,7 @@ def load_state():
 def save_state():
     os.makedirs(os.path.dirname(STATE_PATH), exist_ok=True)
     with open(STATE_PATH, "w") as f:
-        json.dump({"soft_brightness": _state["soft_brightness"], "night": _state["night"], "touch_port": _touch["port"]}, f)
+        json.dump({"soft_brightness": _state["soft_brightness"], "night": _state["night"], "day_brightness": _state["day_brightness"], "touch_port": _touch["port"]}, f)
 
 
 def run(args, timeout=15):
@@ -312,10 +312,24 @@ def set_monitor_volume(level):
 
 
 def screen(on):
-    ok, out = run(["wlopm", "--on" if on else "--off", "*"], timeout=5)
-    if ok:
-        _state["screen_on"] = on
-    return ok, "" if ok else out
+    """Sleep or wake the screen without cutting the picture: the backlight goes to 0 and the wall
+    draws black over itself. Cutting the signal (wlopm --off) also powers down the monitor's USB
+    touchscreen, so no tap could ever wake it."""
+    cur = vcp("10")
+    if on:
+        run(["wlopm", "--on", "*"], timeout=5)  # in case something else turned the output off
+        day = _state["day_brightness"]
+        if day and (cur is None or cur[0] == 0):
+            ok, out = ddc("setvcp", "10", str(day))
+            if not ok:
+                return False, out  # still dark: the night loop tries again
+    elif cur and cur[0] > 0:
+        with _lock:
+            _state["day_brightness"] = cur[0]
+            save_state()
+        ddc("setvcp", "10", "0")
+    _state["screen_on"] = on
+    return True, ""
 
 
 def in_night(now=None):
@@ -579,6 +593,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(403, {"error": "not this origin"})
         if self.path == "/status":
             return self._send(200, status())
+        if self.path == "/asleep":
+            return self._send(200, {"asleep": _state["screen_on"] is False})
         if self.path == "/touch":
             return self._send(200, touch())
         if self.path == "/media":

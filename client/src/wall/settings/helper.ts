@@ -27,6 +27,16 @@ export async function helperStatus(signal?: AbortSignal): Promise<HelperStatus |
   }
 }
 
+/** Has the helper put the screen to sleep? False where there is no helper (or an older one). */
+export async function asleepStatus(): Promise<boolean> {
+  try {
+    const res = await fetch(`${HELPER_URL}/asleep`, { signal: AbortSignal.timeout(4000) });
+    return res.ok && ((await res.json()) as { asleep?: boolean }).asleep === true;
+  } catch {
+    return false;
+  }
+}
+
 /** Has the touchscreen dropped off USB? Null where there is no helper (or an older one). */
 export async function touchStatus(): Promise<{ lost: boolean; tries: number } | null> {
   try {
