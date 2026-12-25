@@ -77,6 +77,13 @@ describe('wall commands', () => {
     expect(() => readWallCommand({ kind: 'screen', on: false })).not.toThrow();
   });
 
+  test('Spotify: a song by its address, or a transport button', () => {
+    const uri = `spotify:track:${'a'.repeat(22)}`;
+    expect(readWallCommand({ kind: 'spotify', do: 'play', uri })).toEqual({ kind: 'spotify', do: 'play', uri });
+    expect(readWallCommand({ kind: 'spotify', do: 'pause' })).toEqual({ kind: 'spotify', do: 'pause' });
+    for (const bad of [{ do: 'stop' }, { do: 'pause', uri }, { do: 'play', uri: 'http://x' }]) expect(() => readWallCommand({ kind: 'spotify', ...bad })).toThrow();
+  });
+
   test('/api/wall/now is the wall in words, for core:read', async () => {
     const app = freshApp();
     const token = mintToken(app.db, 'gonzi', ['core:read'], userId('Alex')).token;

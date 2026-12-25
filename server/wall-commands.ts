@@ -1,6 +1,6 @@
 /**
  * Asking the kitchen wall to do something: show a page, wake the screen, turn
- * it off, set its brightness or the speaker's volume. An agent (Gonzi) or a
+ * it off, set its brightness or the speaker's volume, or work its Spotify speaker. An agent (Gonzi) or a
  * person queues a command with `POST /api/wall/command` (`core:write`); the
  * wall reads new commands every few seconds from
  * `GET /api/panel/wall/commands` (wall networks only) and carries them out
@@ -13,12 +13,17 @@
 export const WALL_SHOW_VIEWS = ['home', 'day', 'family', 'house', 'note', 'music', 'watch'] as const;
 export type WallShowView = (typeof WALL_SHOW_VIEWS)[number];
 
+const SPOTIFY_DOES = ['play', 'pause', 'next', 'prev'] as const;
+/** A song, album, artist or playlist, and nothing else. */
+const SPOTIFY_URI = /^spotify:(track|album|artist|playlist):[A-Za-z0-9]{22}$/;
+
 export type WallCommandBody =
   | { kind: 'show'; view: WallShowView }
   | { kind: 'wake' }
   | { kind: 'screen'; on: boolean }
   | { kind: 'brightness'; level: number }
-  | { kind: 'volume'; level: number };
+  | { kind: 'volume'; level: number }
+  | { kind: 'spotify'; do: (typeof SPOTIFY_DOES)[number]; uri?: string };
 
 export type WallCommand = WallCommandBody & { id: number; at: string; by: string };
 
@@ -58,8 +63,16 @@ export function readWallCommand(raw: unknown): WallCommandBody {
     case 'volume':
       only('level');
       return { kind: 'volume', level: level() };
+    case 'spotify': {
+      only('do', 'uri');
+      const act = SPOTIFY_DOES.find((d) => d === b.do);
+      if (!act) throw new Error(`do is one of ${SPOTIFY_DOES.join(', ')}`);
+      if (b.uri === undefined) return { kind: 'spotify', do: act };
+      if (act !== 'play' || typeof b.uri !== 'string' || !SPOTIFY_URI.test(b.uri)) throw new Error('uri is a Spotify song, album, artist or playlist, with play');
+      return { kind: 'spotify', do: act, uri: b.uri };
+    }
     default:
-      throw new Error('kind is show, wake, screen, brightness or volume');
+      throw new Error('kind is show, wake, screen, brightness, volume or spotify');
   }
 }
 

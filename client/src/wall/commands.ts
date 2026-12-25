@@ -17,7 +17,8 @@ type Command =
   | { id: number; kind: 'wake' }
   | { id: number; kind: 'screen'; on: boolean }
   | { id: number; kind: 'brightness'; level: number }
-  | { id: number; kind: 'volume'; level: number };
+  | { id: number; kind: 'volume'; level: number }
+  | { id: number; kind: 'spotify'; do: 'play' | 'pause' | 'next' | 'prev'; uri?: string };
 
 async function carryOut(c: Command, show: (view: WallShowView) => void): Promise<void> {
   switch (c.kind) {
@@ -36,6 +37,10 @@ async function carryOut(c: Command, show: (view: WallShowView) => void): Promise
       break;
     case 'volume':
       await helperDo('/audio/volume', { level: c.level });
+      break;
+    case 'spotify':
+      // The helper's "again" is what plays a named thing, taking the speaker over first.
+      await helperDo('/media/spotify', c.uri ? { do: 'again', uri: c.uri } : { do: c.do });
       break;
   }
   window.dispatchEvent(new Event(DISPLAY_EVENT));
