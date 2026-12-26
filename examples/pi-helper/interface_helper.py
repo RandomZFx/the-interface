@@ -572,7 +572,7 @@ def report():
         "bluetooth": {"powered": st["bluetooth"]["powered"], "connected": [d["name"] for d in st["bluetooth"]["devices"] if d.get("connected")]},
         "services": st["music"],
         "playing": {
-            "spotify": {"status": sp.get("status"), "title": now.get("title"), "artist": now.get("artist"), "from": (now.get("from") or {}).get("name")},
+            "spotify": {"signed_in": media.signed_in(), "status": sp.get("status"), "title": now.get("title"), "artist": now.get("artist"), "from": (now.get("from") or {}).get("name")},
             "youtube": {"open": bool(yt.get("open")), "title": ytnow.get("title"), "channel": ytnow.get("channel") or ytnow.get("author"), "playing": bool(ytnow.get("playing"))},
         },
     }

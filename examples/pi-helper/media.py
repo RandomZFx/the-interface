@@ -184,6 +184,13 @@ def ctl(*args, timeout=8):
     return run([SOLOIST, "ctl", *args], timeout=timeout)
 
 
+def signed_in():
+    """Whether a Spotify account is on the speaker; None when Soloist does not say."""
+    ok, out = ctl("status", timeout=4)
+    found = re.search(r"logged in:\s*(yes|no)", out) if ok else None
+    return found.group(1) == "yes" if found else None
+
+
 def spotify_do(body):
     """What the wall's Spotify buttons send."""
     act, args = body.get("do"), None
