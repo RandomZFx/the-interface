@@ -38,9 +38,10 @@ from gonzi_ears import ORIGINS, RATE, chosen, mics  # noqa: E402
 PORT = int(os.environ.get("GONZI_WAKE_PORT", "7784"))
 EARS = os.environ.get("GONZI_EARS_URL", "http://127.0.0.1:7783")
 MODEL_PATH = Path(os.environ.get("GONZI_WAKE_MODEL", str(HERE / "models" / "hey_gonzi.onnx"))).expanduser()
-# 0.2 for two frames running: no false wakes in 10.7 h of held-out speech and noise, and
-# real voices score well under the 0.9 the computer voices it was trained on do (2026-12).
-THRESHOLD = float(os.environ.get("GONZI_WAKE_THRESHOLD", "0.2"))
+# 0.15 for two frames running (2026-12: real calls in the kitchen were peaking at 0.18-0.19,
+# under the old 0.2, which gave no false wakes in 10.7 h of held-out speech and noise). Real
+# voices score well under the 0.9 the computer voices it was trained on do.
+THRESHOLD = float(os.environ.get("GONZI_WAKE_THRESHOLD", "0.15"))
 COOLDOWN = float(os.environ.get("GONZI_WAKE_COOLDOWN", "2.5"))
 CHUNK = 1280  # 80 ms at 16 kHz, openWakeWord's frame
 
