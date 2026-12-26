@@ -51,6 +51,7 @@ RATE = 16000
 STEP = 1600  # 100 ms
 MAX_SECONDS = 60
 NO_SPEECH_SECONDS = 8
+SPEECH = 0.5  # how sure the detector must be that a step holds a voice
 
 os.environ.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
 
@@ -59,11 +60,14 @@ _now = {"state": "idle", "level": 0.0, "left": None}
 _stop = threading.Event()
 _cancel = threading.Event()
 _duck = Ducker()
+_vad = False  # not looked for yet
 
 
 class PauseWatch:
-    """The same rule as Gonzi's chat (web/src/voice.ts): the room is the quietest
-    moment of the last 8 s, and a pause is judged against how loud you just spoke."""
+    """When you have stopped talking. With the speech detector, only a voice counts
+    (not a fan, a pan or a hum), and only one near as loud as your own, so chatter
+    across the room does not keep him listening. Without it, the rule of Gonzi's
+    chat (web/src/voice.ts): the room is the quietest moment of the last 8 s."""
 
     def __init__(self, pause_ms):
         self.pause_ms = pause_ms
@@ -72,14 +76,21 @@ class PauseWatch:
         self.spoken_ms = 0
         self.quiet_since = None
 
-    def step(self, level, now_ms):
+    def step(self, level, now_ms, speech=None):
+        """level: loudness 0..1; speech: how sure the detector is that it is a voice, or None without one."""
         self.recent.append(level)
         if len(self.recent) > 80:
             self.recent.pop(0)
         room = min(self.recent)
-        self.peak = max(level, self.peak * 0.995)
-        loud = max(0.01, room * 2, self.peak * 0.15)
-        if level > loud:
+        if speech is None:
+            self.peak = max(level, self.peak * 0.995)
+            talking = level > max(0.01, room * 2, self.peak * 0.15)
+        else:
+            voice = speech >= SPEECH
+            # Only a voice sets how loud "you" are: a slammed door must not.
+            self.peak = max(level if voice else 0.0, self.peak * 0.995)
+            talking = voice and level > max(0.008, self.peak * 0.15)
+        if talking:
             self.spoken_ms += 100
             self.quiet_since = None
             return "speaking"
@@ -91,6 +102,25 @@ class PauseWatch:
 
     def left(self, now_ms):
         return None if self.quiet_since is None else max(0, self.pause_ms - (now_ms - self.quiet_since))
+
+
+def detector():
+    """Silero's speech detector, which openWakeWord brings with it, as a function of
+    one step's samples giving 0..1; None where it is not installed."""
+    global _vad
+    if _vad is False:
+        try:
+            import numpy as np
+            from openwakeword.vad import VAD
+            _vad = (VAD(), np)
+        except Exception as e:  # ears still work, by loudness alone
+            print(f"no speech detector: {e}", file=sys.stderr)
+            _vad = None
+    if _vad is None:
+        return None
+    model, np = _vad
+    model.reset_states()
+    return lambda chunk: float(model.predict(np.frombuffer(chunk, dtype=np.int16), frame_size=800))
 
 
 def rms(samples):
@@ -181,6 +211,7 @@ def record(pause_s, test_s=0):
     _stop.clear()
     _cancel.clear()
     watch = PauseWatch(int(pause_s * 1000)) if pause_s > 0 and not test_s else None
+    hear = detector() if watch else None
     proc = mic()
     pcm = bytearray()
     t0 = time.monotonic()
@@ -201,7 +232,7 @@ def record(pause_s, test_s=0):
             samples = array.array("h", chunk)
             level = rms(samples)
             now_ms = (time.monotonic() - t0) * 1000
-            step = watch.step(level, now_ms) if watch else ("speaking" if level > 0.01 else "waiting")
+            step = watch.step(level, now_ms, hear(chunk) if hear else None) if watch else ("speaking" if level > 0.01 else "waiting")
             spoke = spoke or step == "speaking"
             with _lock:
                 _now.update(state="testing" if test_s else "listening", level=round(min(1.0, level * 6), 3), left=watch.left(now_ms) if watch else None)

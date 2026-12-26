@@ -3,7 +3,8 @@ Description=The Interface: Gonzi's ears (records one request from the Pi's mic w
 After=pipewire.service wireplumber.service
 
 [Service]
-ExecStart=/usr/bin/python3 %h/gonzi-ears/gonzi_ears.py
+# The listener's own Python, which has the speech detector.
+ExecStart=%h/gonzi-ears/venv/bin/python %h/gonzi-ears/gonzi_ears.py
 Environment=INTERFACE_ORIGINS=http://192.168.4.2:7780,http://localhost:5178
 Restart=always
 RestartSec=3
