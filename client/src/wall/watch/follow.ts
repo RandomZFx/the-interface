@@ -44,6 +44,8 @@ export function follow(was: Follow, house: WatchState, window: YoutubeState, now
     return { next, step: null };
   }
   if (!video || was.opened !== video) return { next, step: null };
+  // A cold start can take longer than OPEN_MS: a window not heard from yet has not been closed.
+  if (window.opening) return { next: { ...next, quietUntil: now + 2 * BUTTON_MS }, step: null };
   if (there === video) {
     if (window.now!.ended) return now < was.quietUntil && was.quietUntil - now <= BUTTON_MS ? { next, step: null } : say({ to: 'house', act: 'ended' });
     if (now < was.quietUntil) return { next: was.quietUntil - now > BUTTON_MS ? { ...next, quietUntil: now + BUTTON_MS } : next, step: null };

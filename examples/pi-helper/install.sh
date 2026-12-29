@@ -13,7 +13,9 @@ if ! cmp -s "$HERE/no-headphone-jack.conf" ~/.config/wireplumber/wireplumber.con
   systemctl --user restart wireplumber.service
 fi
 systemctl --user daemon-reload
-systemctl --user enable --now interface-helper.service
+systemctl --user enable interface-helper.service
+# Restarted, not just started: a helper already running would keep the old files.
+systemctl --user restart interface-helper.service
 # Spotify: Soloist comes from Spotify itself, and starts once its key is saved (spotify-key.sh).
 if sh ~/interface-helper/spotify-update.sh; then
   systemctl --user enable --now interface-spotify-update.timer
