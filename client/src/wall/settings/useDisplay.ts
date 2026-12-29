@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { WALL_PREVIEW } from '../preview.ts';
 import { DISPLAY_EVENT, asleepStatus, helperDo, helperStatus, inNight, type HelperStatus } from './helper.ts';
 
@@ -14,10 +14,13 @@ import { DISPLAY_EVENT, asleepStatus, helperDo, helperStatus, inNight, type Help
 export function useDisplay(): { dim: number; asleep: boolean; wake: () => void; isNight: () => boolean } {
   const [asleep, setAsleep] = useState(false);
   const [display, setDisplay] = useState<HelperStatus['display'] | null>(null);
+  // Whether a helper has ever answered this page: a screen with none is not asked every few seconds.
+  const found = useRef(false);
   useEffect(() => {
     let live = true;
     const read = async () => {
       const status = await helperStatus();
+      if (status) found.current = true;
       if (live) setDisplay(status?.display ?? null);
     };
     void read();
@@ -30,7 +33,13 @@ export function useDisplay(): { dim: number; asleep: boolean; wake: () => void; 
   useEffect(() => {
     if (WALL_PREVIEW) return;
     let live = true;
-    const read = async () => { const now = await asleepStatus(); if (live) setAsleep(now); };
+    let asked = 0;
+    const read = async () => {
+      // With no helper found, ask a few times as the Pi starts, then once a minute.
+      if (!found.current && asked++ > 3 && asked % 12 !== 0) return;
+      const now = await asleepStatus();
+      if (live) setAsleep(now);
+    };
     void read();
     const id = window.setInterval(read, 5_000);
     return () => { live = false; window.clearInterval(id); };
