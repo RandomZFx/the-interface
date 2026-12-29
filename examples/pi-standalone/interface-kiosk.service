@@ -1,0 +1,14 @@
+# The kitchen screen. kiosk.sh installs this only when the Pi has no kiosk of its own already.
+[Unit]
+Description=The Interface: the kitchen screen (Chromium)
+
+[Service]
+Environment=WAYLAND_DISPLAY=wayland-0
+ExecStartPre=/bin/sh -c 'for i in $$(seq 90); do [ -S "$$XDG_RUNTIME_DIR/$$WAYLAND_DISPLAY" ] && curl -fs -o /dev/null http://127.0.0.1:7780/healthz && exit 0; sleep 1; done; exit 1'
+ExecStart=/usr/bin/chromium --kiosk --ozone-platform=wayland --autoplay-policy=no-user-gesture-required --noerrdialogs --disable-infobars --disable-session-crashed-bubble --password-store=basic --check-for-update-interval=31536000 "http://localhost:7780/panel?voice=1"
+TimeoutStartSec=120
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target
