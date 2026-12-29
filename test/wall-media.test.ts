@@ -26,6 +26,14 @@ describe('the YouTube window and the phones stay in step', () => {
     expect(at(70_000, house(8, 'playing', 'two'), win('two'))).toBeNull();
     expect(at(80_000, house(9, 'idle'), win('two'))).toEqual({ to: 'window', act: 'close' });
   });
+  test('a slow start is waited for, not taken for a closed window', () => {
+    const slow = { ...win(), open: true, opening: true };
+    const waiting = follow({ seq: 2, opened: 'sent', quietUntil: 30_000 }, house(2, 'playing', 'sent'), slow, 45_000);
+    expect(waiting.step).toBeNull();
+    const up = follow(waiting.next, house(2, 'playing', 'sent'), win('sent'), 47_000);
+    expect(up.step).toBeNull();
+    expect(follow(up.next, house(2, 'playing', 'sent'), win(), 60_000).step).toEqual({ to: 'house', act: 'stop' });
+  });
   test('someone goes on to another video, or closes the window: the phone is told it stopped, once', () => {
     for (const w of [win('mine'), win()]) {
       const out = follow({ seq: 3, opened: 'sent', quietUntil: 0 }, house(3, 'playing', 'sent'), w, 50_000);

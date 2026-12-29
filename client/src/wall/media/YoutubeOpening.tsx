@@ -6,7 +6,7 @@ export function YoutubeOpening({ asked, problem }: { asked: number; problem: str
   const media = useMedia();
   const [late, setLate] = useState(true);
   useEffect(() => {
-    if (!asked) return;
+    if (!asked) { setLate(true); return; } // answered: a problem must show, not "Opening" for ever
     setLate(false);
     const id = window.setTimeout(() => setLate(true), 4000);
     return () => window.clearTimeout(id);

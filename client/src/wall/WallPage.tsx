@@ -242,15 +242,17 @@ function WallStage() {
   useWindowFollow();
   const [youtubeAsked, setYoutubeAsked] = useState({ at: 0, problem: '' });
   const openWatch = useCallback((item?: string) => {
-    if (item) void api.panelWatchControl('play', item).catch(() => undefined);
-    if (!hasWindow) { setView('watch'); return; }
-    setYoutubeAsked({ at: Date.now(), problem: '' });
-    if (item) return; // the window follows the house's player
-    void youtubeOpen().then((problem) => {
+    const say = (problem: string) => {
       if (!problem) return;
       setYoutubeAsked({ at: 0, problem });
       window.setTimeout(() => setYoutubeAsked({ at: 0, problem: '' }), 6000);
-    });
+    };
+    // A queued video is started by the house: without it, say so rather than "Opening YouTube…" and nothing.
+    if (item) void api.panelWatchControl('play', item).catch(() => say(hasWindow ? 'The wall could not reach the house. Try again in a moment.' : ''));
+    if (!hasWindow) { setView('watch'); return; }
+    setYoutubeAsked({ at: Date.now(), problem: '' });
+    if (item) return; // the window follows the house's player
+    void youtubeOpen().then(say);
   }, [hasWindow, setView]);
   showRef.current = (v: WallView) => (v === 'watch' ? openWatch() : setView(v));
   // Software dimming (a monitor without HDMI brightness) and tap-to-wake at night (settings/useDisplay.ts).
