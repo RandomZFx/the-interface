@@ -8,8 +8,15 @@ async function front(tab) {
   const made = await chrome.windows.create({ tabId: tab.id, type: 'popup', focused: true });
   await chrome.windows.update(made.id, { state: 'fullscreen' });
 }
-async function closeAll() {
-  for (const one of await chrome.windows.getAll()) await chrome.windows.remove(one.id);
+const START = 'https://www.youtube.com/';
+// Starting a browser is the slow part on the Pi, so Home only hides this one. With nothing to come
+// back to, it goes to the front page while hidden, ready for the next tap. The helper still closes
+// it after a quarter of an hour, or sooner when memory runs short (media.py).
+async function putAway(tab) {
+  await chrome.windows.update(tab.windowId, { state: 'minimized' });
+  const extra = (await chrome.tabs.query({})).filter((one) => one.id !== tab.id).map((one) => one.id);
+  if (extra.length) await chrome.tabs.remove(extra);
+  await chrome.tabs.update(tab.id, { url: START });
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
@@ -17,7 +24,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     const tab = sender.tab;
     if (message.go === 'home') {
       if (message.keep) await chrome.windows.update(tab.windowId, { state: 'minimized' });
-      else await closeAll();
+      else await putAway(tab);
       return reply(null);
     }
     const shown = (await chrome.windows.get(tab.windowId)).state !== 'minimized';

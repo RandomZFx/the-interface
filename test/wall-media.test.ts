@@ -82,11 +82,14 @@ vid = {'now': {'id': 'aqz-KE-bpKQ', 'playing': True}, 'idle': 0, 'shown': True}
 out['first'] = m.youtube_report(vid); time.sleep(.2); out['one_sound'] = calls[-1]
 m.youtube_do({'do': 'hide'}); out['told'] = m.youtube_report(vid); out['once'] = m.youtube_report(vid)
 now = time.time(); n = len(calls); m.youtube_pass(now + 1); out['kept'] = len(calls) == n
-m.youtube_report({'now': None, 'idle': 999, 'shown': False}); m._youtube['active_at'] = now - 901; m.youtube_pass(now + 1); out['closed'] = [calls[-1][:3], m.youtube()['open']]
+hidden = {'now': None, 'idle': 999, 'shown': False}
+m.youtube_report(hidden); m.memory_free = lambda: 2000; n = len(calls); m.youtube_pass(time.time() + 1); out['ready'] = len(calls) == n
+m.memory_free = lambda: 100; m.youtube_pass(time.time() + 1); out['short'] = m.youtube()['open']; m.memory_free = lambda: None
+m.youtube_open({}); m.youtube_report(hidden); m._youtube['active_at'] = now - 901; m.youtube_pass(now + 1); out['closed'] = [calls[-1][:3], m.youtube()['open']]
 print(json.dumps(out))
 `]);
   expect(run.stderr.toString()).toBe('');
-  const out = JSON.parse(run.stdout.toString());
+  const out = JSON.parse(run.stdout.toString().trim().split('\n').pop()!); // the helper's own log lines come first
   expect(out.playing).toMatchObject({ status: 'playing', volume: 40, shuffle: true, repeat: 'context', now: { title: 'Song', artist: 'A, B', duration: 200000, from: { kind: 'playlist', name: 'Mix' } }, queue: [{ title: 'Next' }], again: [{ uri: 'spotify:playlist:9', name: 'Mix' }] });
   expect(out.playing.now.cover).toMatch(/^[0-9a-f]{20}$/);
   expect(out.playing.again[0].cover).toBe(out.playing.now.cover);
@@ -94,6 +97,6 @@ print(json.dumps(out))
     moved: true, paused: 'paused', left: null, bad: [false, false, null],
     opened: '--app=https://www.youtube.com/watch?v=aqz-KE-bpKQ', opening: true,
     first: { command: null }, one_sound: ['ctl', 'pause'], told: { command: 'hide' }, once: { command: null },
-    kept: true, closed: [['systemctl', '--user', 'stop'], false],
+    kept: true, ready: true, short: false, closed: [['systemctl', '--user', 'stop'], false],
   });
 });
