@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api, call, type MapCommandResult, type MapDevice, type PensieveSlide } from '../api.ts';
 import { wallSlides } from '../screens/PensieveWall.tsx';
 import { WallMemories } from './memories/Memories.tsx';
@@ -128,6 +128,13 @@ export async function runWallMedia(deps: WallMediaDeps): Promise<void> {
   }
 }
 
+/**
+ * The stage draws again whenever a player is read (every few seconds); the home
+ * board only when something it is handed has changed. Its cards that show a
+ * player read it themselves, so they keep up on their own.
+ */
+const Board = memo(HomeBoard);
+
 /** The wall: its timers around one stage. */
 export function WallPage() {
   return (
@@ -155,7 +162,7 @@ function WallStage() {
   const [focusPerson, setFocusPerson] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
   // What the home board and the doors are handed: none of another house day's blocks as today's (ISC-178).
-  const panel = todaysPanel(board?.panel ?? null, now);
+  const panel = useMemo(() => todaysPanel(board?.panel ?? null, now), [board, now]);
   // When the wall opened, and when the house last answered (null until it first does): ISC-179.
   const [openedAt] = useState(() => Date.now());
   const [heardAt, setHeardAt] = useState<number | null>(null);
@@ -330,7 +337,11 @@ function WallStage() {
   // while there is no reading to say, the faces until one is chosen, and the countdown on a day with
   // none to come (home/places.ts); wall-places.css makes room only for these,
   // and the board draws these.
-  const placesOn = wallPlacesToday(wallPlacesOn(), panel?.blocks.grocery?.dinner, houseDay(now), panel?.blocks.map?.weather, now, panel?.blocks.pensieve?.people, panel?.blocks.calendar?.countdowns);
+  const placesOn = useMemo(() => wallPlacesToday(wallPlacesOn(), panel?.blocks.grocery?.dinner, houseDay(now), panel?.blocks.map?.weather, now, panel?.blocks.pensieve?.people, panel?.blocks.calendar?.countdowns), [panel, now]);
+  // The home board's taps, the same functions from one draw to the next so the board can sit still.
+  const openDoor = useCallback((door: WallDoor) => (door === 'watch' ? openWatch() : setView(door)), [openWatch, setView]);
+  const openRing = useCallback((id: string) => setView('family', id), [setView]);
+  const openNote = useCallback(() => setView('note'), [setView]);
   const music = useMemo(() => ({ busy: musicBusy, problem: musicProblem, onMedia: (id: string, action: 'play' | 'pause') => { void onMedia(id, action); } }), [musicBusy, musicProblem, onMedia]);
 
   return (
@@ -347,16 +358,16 @@ function WallStage() {
       >
         {view === 'home'
           ? (
-            <HomeBoard
+            <Board
               panel={panel}
               now={now}
               lost={lost}
               music={music}
-              onDoor={(door: WallDoor) => (door === 'watch' ? openWatch() : setView(door))}
+              onDoor={openDoor}
               onWatch={openWatch}
-              onRing={(id) => setView('family', id)}
+              onRing={openRing}
               onMemories={openMemories}
-              onNote={() => setView('note')}
+              onNote={openNote}
               under={memories !== null}
               places={placesOn}
             />

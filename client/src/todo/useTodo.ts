@@ -25,7 +25,8 @@ export function useTodo(at: 'wall' | 'portal', initial?: TodoState | null): Todo
 
   const read = useCallback(async () => {
     const mine = turn.current;
-    try { const next = await api.todo(at); if (live.current && mine === turn.current) setState(next); } catch { /* the last list stays; the next read tries again */ }
+    // A list that has not changed is kept as it is, so a quiet read draws nothing again.
+    try { const next = await api.todo(at); if (live.current && mine === turn.current) setState((was) => (was && JSON.stringify(was) === JSON.stringify(next) ? was : next)); } catch { /* the last list stays; the next read tries again */ }
   }, [at]);
   useEffect(() => {
     live.current = true;

@@ -18,7 +18,12 @@ const POLL_MS = 3000;
 
 let shared: ListenState | null = null;
 const listeners = new Set<() => void>();
-const publish = (next: ListenState) => { shared = next; for (const fn of listeners) fn(); };
+// The same answer again is no change: nothing is told, so nothing draws again for a read every few seconds.
+const publish = (next: ListenState) => {
+  if (shared && JSON.stringify(next) === JSON.stringify(shared)) return;
+  shared = next;
+  for (const fn of listeners) fn();
+};
 
 /** The house's music player as the wall last read it, for the Music screen and the home board. */
 export function useListenState(): ListenState | null {
