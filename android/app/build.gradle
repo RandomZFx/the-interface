@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'home.theinterface.tablet'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'home.theinterface.tablet'
+        minSdk 26
+        // Not 36: from 36 Android ignores the landscape lock on tablets.
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    buildTypes {
+        // Signed with this computer's debug key, so no key lives in the repository.
+        release { signingConfig signingConfigs.debug }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}
