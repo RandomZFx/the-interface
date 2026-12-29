@@ -1,0 +1,22 @@
+# The Interface on this Pi. install.sh fills in the @...@ words and puts this in /etc/systemd/system/.
+[Unit]
+Description=The Interface: the family server
+After=network.target
+# The desktop (and with it the kitchen screen's browser) waits until the server answers.
+Before=display-manager.service
+
+[Service]
+User=@USER@
+WorkingDirectory=@APP@
+# pi.env comes second, so what is true of this Pi wins over anything brought from another server.
+EnvironmentFile=@DATA@/.env
+EnvironmentFile=@DATA@/pi.env
+ExecStart=@BUN@ server/index.ts
+ExecStartPost=-/bin/sh -c 'for i in $$(seq 60); do curl -fs -o /dev/null http://127.0.0.1:7780/healthz && exit 0; sleep 1; done'
+TimeoutStartSec=90
+Restart=always
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

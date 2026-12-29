@@ -1038,6 +1038,8 @@ export class HomeAssistantClient {
 let configuredHomeAssistant: HomeAssistantClient | undefined;
 let environmentHomeAssistant: HomeAssistantClient | undefined;
 let environmentHomeAssistantStart: Promise<void> | undefined;
+// The last first-read failed: callers are told at once while the next try runs, not held for its timeout.
+let environmentHomeAssistantDown = false;
 
 /**
  * Inject an already-configured client (the localhost fixture in tests). Passing
@@ -1049,7 +1051,8 @@ export function configureHomeAssistant(client: HomeAssistantClient | null): void
 
 /** Whatever client exists right now, without waiting for a bootstrap. */
 export function currentHomeAssistant(): HomeAssistantClient | undefined {
-  return configuredHomeAssistant ?? environmentHomeAssistant;
+  // A house that never answered is not there, also while the next try is under way.
+  return configuredHomeAssistant ?? (environmentHomeAssistantDown ? undefined : environmentHomeAssistant);
 }
 
 /** Stop and clear the environment Home Assistant singleton (tests). */
@@ -1057,6 +1060,7 @@ export function resetSharedHomeAssistant(): void {
   environmentHomeAssistant?.stop();
   environmentHomeAssistant = undefined;
   environmentHomeAssistantStart = undefined;
+  environmentHomeAssistantDown = false;
 }
 
 /**
@@ -1079,7 +1083,8 @@ export async function sharedHomeAssistant(signal?: AbortSignal): Promise<HomeAss
     const fresh = new HomeAssistantClient(baseUrl, token);
     client = fresh;
     environmentHomeAssistant = fresh;
-    start = fresh.start().catch(() => {
+    start = fresh.start().then(() => { environmentHomeAssistantDown = false; }, () => {
+      environmentHomeAssistantDown = true;
       fresh.stop();
       if (environmentHomeAssistant === fresh) {
         environmentHomeAssistant = undefined;
@@ -1089,6 +1094,9 @@ export async function sharedHomeAssistant(signal?: AbortSignal): Promise<HomeAss
     });
     start.catch(() => {});
     environmentHomeAssistantStart = start;
+  }
+  if (environmentHomeAssistantDown) {
+    throw new HttpError(503, 'The house connection is not available.', 'house_unavailable');
   }
   if (!signal) {
     await start;
