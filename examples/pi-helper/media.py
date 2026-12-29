@@ -35,6 +35,7 @@ VIDEO_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 COVER_URL = re.compile(r"^https://[a-z0-9.-]+\.(scdn\.co|spotifycdn\.com)/[^\s]+$")
 
 IDLE_CLOSE = 15 * 60   # a window nobody plays or touches gives its memory back
+LOW_MEMORY = 400       # MB free: under this, a hidden window with no video is not worth keeping ready
 SILENT_CLOSE = 30      # no word from the page: an error page or a hang, with no Home button to leave by
 
 _lock = threading.RLock()
@@ -329,6 +330,8 @@ def youtube_report(body):
         is_playing = bool(playing and playing.get("playing"))
         if not _youtube["opened_at"]:
             _youtube["opened_at"] = now  # this helper restarted while the window was up
+        elif not _youtube["heard_at"]:
+            print(f"youtube: window up after {now - _youtube['opened_at']:.1f} s", flush=True)
         _youtube.update(heard_at=now, now=playing, shown=bool(body.get("shown")))
         if is_playing or int(body.get("idle", 0)) < 3:
             _youtube["active_at"] = now
@@ -336,6 +339,16 @@ def youtube_report(body):
     if is_playing and not was and _spotify["status"] == "playing":
         threading.Thread(target=ctl, args=("pause",), daemon=True).start()
     return command or {"command": None}
+
+
+def memory_free():
+    """MB the Pi can still give out; None where it does not say."""
+    try:
+        with open("/proc/meminfo") as f:
+            found = re.search(r"^MemAvailable:\s+(\d+)", f.read(), re.M)
+    except OSError:
+        return None
+    return int(found.group(1)) // 1024 if found else None
 
 
 def youtube_pass(now):
@@ -350,6 +363,10 @@ def youtube_pass(now):
             return
     if now - heard > SILENT_CLOSE + (30 if not _youtube["heard_at"] else 0) or now - _youtube["active_at"] > IDLE_CLOSE:
         youtube_close()
+    elif _youtube["heard_at"] and not _youtube["shown"] and not _youtube["now"]:
+        free = memory_free()
+        if free is not None and free < LOW_MEMORY:
+            youtube_close()
 
 
 def youtube_loop():
